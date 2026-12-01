@@ -53,23 +53,39 @@ const pop=$("mpPop"),btn=$("mpBtn"),close=()=>{pop.hidden=true;btn.setAttribute(
 btn.onclick=e=>{e.stopPropagation();pop.hidden=!pop.hidden;btn.setAttribute("aria-expanded",String(!pop.hidden))};
 document.addEventListener("pointerdown",e=>{if(!pop.hidden&&!e.target.closest(".mp"))close()});addEventListener("blur",()=>{if(!pop.hidden)close()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!pop.hidden){close();btn.focus()}});
-/* visualiser on a white card: one drawing per mood, driven by the sound's spectrum and by each scheduled beat */
-const wv=$("mpWave"),wx=wv.getContext("2d"),fd=new Uint8Array(128),lev=[0,0,0];let ph=0,bp=0,rings=[];
-function frame(){requestAnimationFrame(frame);if(pop.hidden)return;const W=wv.width,H=wv.height,cx=W/2,cy=H/2;
-  if(an&&playing){an.getByteFrequencyData(fd);const band=(a,b)=>{let s=0;for(let i=a;i<b;i++)s+=fd[i];return s/(b-a)/255};[band(1,6),band(6,24),band(24,80)].forEach((v,i)=>{lev[i]+=(Math.min(1,v*1.9)-lev[i])*0.3});
-    while(beats.length&&beats[0]<=AC.currentTime){beats.shift();bp=1;rings.push(0)}}else{for(let i=0;i<3;i++)lev[i]+=(0.08-lev[i])*0.06}
-  bp*=0.9;ph+=playing?0.04:0.01;rings=rings.map(r=>r+0.02).filter(r=>r<1);wx.globalCompositeOperation="source-over";wx.fillStyle="#fff";wx.fillRect(0,0,W,H);
-  if(cur==="lofi"){const n=5,bw=W*0.085,gap=W*0.05,x0=cx-(n*bw+(n-1)*gap)/2;for(let k=0;k<n;k++){const v=lev[k%3]*(0.7+0.3*Math.sin(ph*1.3+k*1.7))+bp*(k===2?0.35:k%2?0.2:0.1),h=H*(0.12+0.5*Math.min(1,v));
-      wx.fillStyle="hsl("+(18+k*9)+",90%,"+(62-k*2)+"%)";wx.beginPath();wx.roundRect(x0+k*(bw+gap),cy-h/2,bw,h,bw/2);wx.fill()}}
-  else if(cur==="ambient"){wx.globalCompositeOperation="multiply";[190,165,255].forEach((hue,k)=>{const A=H*(0.07+0.3*lev[k]+0.05*bp);wx.fillStyle="hsla("+hue+",85%,62%,.6)";wx.beginPath();wx.moveTo(0,cy);
-      for(let x=0;x<=W;x+=6){const u=x/W,env=Math.pow(Math.sin(Math.PI*u),1.5);wx.lineTo(x,cy-A*env*Math.sin(u*(4.5+k*2)+ph*(0.8+k*0.5)+k*2))}
-      for(let x=W;x>=0;x-=6){const u=x/W,env=Math.pow(Math.sin(Math.PI*u),1.5);wx.lineTo(x,cy+A*0.6*env*Math.sin(u*(3.5+k*1.6)-ph*(0.6+k*0.4)+k))}wx.closePath();wx.fill()})}
-  else if(cur==="cyber"){const cols=11,rows=7,cell=W*0.06,gx=W*0.018,x0=cx-(cols*cell+(cols-1)*gx)/2,y0=cy+rows*(cell+gx)/2;
-    for(let c=0;c<cols;c++){const v=Math.min(1,fd[2+c*5]/255*1.5*(playing?1:0)+0.1+bp*0.25*(c%3===0?1:0.4)),on=Math.max(1,Math.round(v*rows));
-      for(let r=0;r<rows;r++){wx.fillStyle=r<on?"hsl("+(300-c*11)+",95%,"+(r===on-1?52:64)+"%)":"#eef0f5";wx.fillRect(x0+c*(cell+gx),y0-(r+1)*(cell+gx),cell,cell)}}}
-  else{const R=W*(0.13+0.1*lev[0]+0.05*bp);rings.forEach(r=>{wx.strokeStyle="hsla(215,90%,55%,"+(0.5*(1-r))+")";wx.lineWidth=W*0.012;wx.beginPath();wx.arc(cx,cy,R+W*0.36*r,0,6.2832);wx.stroke()});
-    const g=wx.createRadialGradient(cx-R*0.3,cy-R*0.3,R*0.1,cx,cy,R);g.addColorStop(0,"hsl(200,95%,72%)");g.addColorStop(1,"hsl(232,85%,52%)");wx.fillStyle=g;wx.beginPath();wx.arc(cx,cy,R,0,6.2832);wx.fill()}
-  wx.globalCompositeOperation="source-over"}
+/* visualiser on a white square: one procedural drawing per mood with glow and transparency,
+   driven by the sound's spectrum and by every scheduled beat */
+const wv=$("mpWave"),wx=wv.getContext("2d"),fd=new Uint8Array(128),lev=[0,0,0],sm=new Float32Array(16),pk=new Float32Array(16);let ph=0,bp=0,rings=[],dots=[];
+for(let i=0;i<26;i++)dots.push({a:Math.random()*6.283,r:0.2+Math.random()*0.75,s:0.3+Math.random()*0.9,z:1+Math.random()*2.5});
+const glow=(c,b)=>{wx.shadowColor=c;wx.shadowBlur=b},noGlow=()=>{wx.shadowBlur=0;wx.shadowColor="transparent"};
+function frame(){requestAnimationFrame(frame);if(pop.hidden)return;const W=wv.width,H=wv.height,cx=W/2,cy=H*0.47;
+  if(an&&playing){an.getByteFrequencyData(fd);const band=(a,b)=>{let s=0;for(let i=a;i<b;i++)s+=fd[i];return s/(b-a)/255};[band(1,6),band(6,24),band(24,80)].forEach((v,i)=>{lev[i]+=(Math.min(1,Math.pow(v,0.7)*(1.6+i*0.9))-lev[i])*0.3});
+    for(let i=0;i<16;i++){let m=0;for(let k=0;k<4;k++)m=Math.max(m,fd[1+i*4+k]);const v=Math.min(1,Math.pow(m/255,0.7)*(1.25+i*0.09)+bp*0.12);sm[i]+=(v-sm[i])*0.4;pk[i]=Math.max(pk[i]-0.012,sm[i])}
+    while(beats.length&&beats[0]<=AC.currentTime){beats.shift();bp=1;rings.push(0)}}
+  else{for(let i=0;i<3;i++)lev[i]+=(0.08-lev[i])*0.06;for(let i=0;i<16;i++){sm[i]+=(0.06+0.04*Math.sin(ph*2+i)-sm[i])*0.08;pk[i]=Math.max(pk[i]-0.01,sm[i])}}
+  bp*=0.9;ph+=playing?0.035:0.01;rings=rings.map(r=>r+0.016).filter(r=>r<1);wx.globalCompositeOperation="source-over";wx.globalAlpha=1;noGlow();wx.fillStyle="#fff";wx.fillRect(0,0,W,H);
+  if(cur==="lofi"){ // warm rounded bars with a soft glow, a faint reflection and drifting dust
+    const n=9,bw=W*0.052,gap=W*0.03,x0=cx-(n*bw+(n-1)*gap)/2,base=cy+H*0.16;
+    for(let k=0;k<n;k++){const m=Math.abs(k-(n-1)/2)/((n-1)/2),v=Math.min(1,sm[1+k]*(1.15-0.35*m)+bp*0.28*(1-m)),h=H*(0.05+0.42*v),x=x0+k*(bw+gap),g=wx.createLinearGradient(0,base-h,0,base);
+      g.addColorStop(0,"hsla("+(42-k*3)+",100%,62%,.95)");g.addColorStop(1,"hsla("+(8+k*2)+",95%,62%,.85)");glow("hsla("+(24-k)+",100%,60%,.55)",W*0.05);wx.fillStyle=g;wx.beginPath();wx.roundRect(x,base-h,bw,h,bw/2);wx.fill();
+      noGlow();wx.globalAlpha=0.13;wx.beginPath();wx.roundRect(x,base+H*0.012,bw,h*0.4,bw/2);wx.fill();wx.globalAlpha=1}
+    dots.forEach((d,i)=>{const x=cx+Math.cos(d.a+ph*0.15*d.s)*W*0.42*d.r,y=((d.r*H*1.3-ph*18*d.s)%(H*0.8)+H*0.8)%(H*0.8)+H*0.06;wx.fillStyle="hsla(30,100%,60%,"+(0.1+0.25*lev[2])+")";wx.beginPath();wx.arc(x,y,d.z*W*0.004,0,6.283);wx.fill()})}
+  else if(cur==="ambient"){ // translucent layered waves with halos
+    [[188,0.5],[165,0.42],[262,0.4],[210,0.3]].forEach(([hue,al],k)=>{const A=H*(0.05+0.24*lev[k%3]+0.05*bp),g=wx.createLinearGradient(0,0,W,0);g.addColorStop(0,"hsla("+hue+",90%,62%,0)");g.addColorStop(0.5,"hsla("+hue+",90%,60%,"+al+")");g.addColorStop(1,"hsla("+(hue+40)+",90%,62%,0)");
+      glow("hsla("+hue+",95%,60%,.5)",W*0.07);wx.fillStyle=g;wx.beginPath();wx.moveTo(0,cy);
+      for(let x=0;x<=W;x+=6){const u=x/W,env=Math.pow(Math.sin(Math.PI*u),1.4);wx.lineTo(x,cy-A*env*Math.sin(u*(4+k*1.9)+ph*(0.8+k*0.45)+k*2.1))}
+      for(let x=W;x>=0;x-=6){const u=x/W,env=Math.pow(Math.sin(Math.PI*u),1.4);wx.lineTo(x,cy+A*0.7*env*Math.sin(u*(3.2+k*1.5)-ph*(0.6+k*0.4)+k))}wx.closePath();wx.fill()});noGlow()}
+  else if(cur==="cyber"){ // LED matrix: lit cells glow, peaks hang and fall, a scan line sweeps on the beat
+    const cols=14,rows=9,cell=W*0.042,gx=W*0.014,x0=cx-(cols*cell+(cols-1)*gx)/2,y0=cy+rows*(cell+gx)/2;
+    for(let c=0;c<cols;c++){const on=Math.max(1,Math.round(Math.min(1,sm[c]+bp*0.18)*rows)),pr=Math.min(rows-1,Math.round(pk[c]*rows)),hue=312-c*13;
+      for(let r=0;r<rows;r++){const x=x0+c*(cell+gx),y=y0-(r+1)*(cell+gx);if(r<on){glow("hsla("+hue+",100%,58%,.7)",W*0.03);wx.fillStyle="hsla("+hue+",100%,"+(50+r*2.5)+"%,"+(0.55+0.45*r/rows)+")"}else if(r===pr){glow("hsla("+hue+",100%,60%,.8)",W*0.035);wx.fillStyle="hsl("+hue+",100%,45%)"}else{noGlow();wx.fillStyle="#eef0f6"}
+        wx.beginPath();wx.roundRect(x,y,cell,cell,cell*0.22);wx.fill()}}
+    noGlow();const sy=y0-((ph*40)%(rows*(cell+gx)));wx.fillStyle="hsla(190,100%,55%,"+(0.12+0.3*bp)+")";wx.fillRect(x0-6,sy,cols*(cell+gx)+6,3)}
+  else{ // a breathing orb with a halo, rings leaving on every beat and slow orbiting sparks
+    const R=W*(0.15+0.07*lev[0]+0.045*bp);rings.forEach(r=>{wx.strokeStyle="hsla(218,95%,58%,"+(0.55*(1-r)*(1-r))+")";wx.lineWidth=W*0.012*(1-r)+1;glow("hsla(210,100%,60%,.5)",W*0.03);wx.beginPath();wx.arc(cx,cy,R+W*0.3*r,0,6.283);wx.stroke()});
+    glow("hsla(215,100%,58%,.75)",W*(0.1+0.1*bp));const g=wx.createRadialGradient(cx-R*0.35,cy-R*0.4,R*0.05,cx,cy,R);g.addColorStop(0,"hsl(195,100%,80%)");g.addColorStop(0.55,"hsl(214,95%,60%)");g.addColorStop(1,"hsl(245,85%,52%)");wx.fillStyle=g;wx.beginPath();wx.arc(cx,cy,R,0,6.283);wx.fill();
+    noGlow();dots.slice(0,10).forEach(d=>{const a=d.a+ph*0.5*d.s,rr=R*(1.5+d.r*1.1);wx.fillStyle="hsla(220,95%,60%,"+(0.25+0.4*lev[1])+")";wx.beginPath();wx.arc(cx+Math.cos(a)*rr,cy+Math.sin(a)*rr*0.86,d.z*W*0.005,0,6.283);wx.fill()})}
+  noGlow();wx.globalCompositeOperation="source-over";wx.globalAlpha=1}
 if(!wx.roundRect)wx.roundRect=function(x,y,w,h,r){this.rect(x,y,w,h)};
 frame();ui();
 })();

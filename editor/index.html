@@ -7,9 +7,9 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%232c2c2c%27/%3E%3Cpath d=%27M16 5l3 8 8 3-8 3-3 8-3-8-8-3 8-3z%27 fill=%27%230d99ff%27/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400;500;600&family=Inter:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="../theme.css?v=12012050">
-<link rel="stylesheet" href="style.css?v=12012050">
-<script src="../prefs.js?v=12012050"></script>
+<link rel="stylesheet" href="../theme.css?v=12012120">
+<link rel="stylesheet" href="style.css?v=12012120">
+<script src="../prefs.js?v=12012120"></script>
 </head>
 <body>
 <div id="loader" role="status" aria-label="Загрузка"><div class="ld"><i></i><i></i><b></b></div></div>
@@ -86,8 +86,10 @@
             <button class="xc pri" id="ex_sheet" title="Спрайт-лист: .png и .json, эффект целиком, как в предпросмотре"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M3.5 9.2h17M3.5 14.8h17M9.2 3.5v17M14.8 3.5v17"/></svg><b>Спрайт-лист</b><small>PNG + JSON</small></button>
             <button class="xc" id="ex_spine" title="Spine: skeleton .json, папка images и .atlas"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2.2"/><circle cx="18" cy="9" r="2.2"/><circle cx="9" cy="18" r="2.2"/><path d="M7.9 7 16 8.4M16.8 10.9 10.3 16.3M6.7 8.1 8.4 15.9"/></svg><b>Spine</b><small>JSON + images</small></button>
             <button class="xc" id="ex_json" title="Частицы: сырые данные — позиции, скорости, альфа-ключи"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 4.5c-2 0-2.5 1-2.5 2.5v2.5c0 1.2-.8 2.5-2 2.5 1.2 0 2 1.3 2 2.5V17c0 1.5.5 2.5 2.5 2.500M15.5 4.500c2 0 2.5 1 2.5 2.500v2.500c0 1.2.8 2.5 2 2.5-1.2 0-2 1.3-2 2.500V17c0 1.5-.5 2.5-2.5 2.5"/><circle cx="12" cy="12" r="1.2"/></svg><b>Частицы</b><small>JSON</small></button>
-            <button class="xc soon" disabled title="В разработке"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="3"/><path d="M8 14.500v-5M8 9.500h2.500M11.8 9.500v5M14.5 14.500v-5h3M14.5 12h2.2"/></svg><b>GIF</b><small>скоро</small></button>
-            <button class="xc soon" disabled title="В разработке"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="3"/><path d="M10.2 9.300v5.400l4.6-2.700z"/></svg><b>Видео</b><small>скоро</small></button>
+            <button class="xc" id="ex_gif" title="GIF с прозрачным фоном: частота кадров и число цветов задаются выше"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="3"/><path d="M8 14.500v-5M8 9.500h2.500M11.8 9.500v5M14.5 14.500v-5h3M14.5 12h2.2"/></svg><b>GIF</b><small>прозрачный фон</small></button>
+            <button class="xc" id="ex_video" title="Видео: MP4, если браузер умеет, иначе WebM. Фон — тёмный или светлый, как выбран на сцене"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="3"/><path d="M10.2 9.300v5.400l4.6-2.700z"/></svg><b>Видео</b><small>MP4 / WebM</small></button>
+            <button class="xc soon" disabled title="В разработке"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg><b>APNG</b><small>скоро</small></button>
+            <button class="xc soon" disabled title="В разработке"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v14H5zM9 5v14M15 5v14M5 12h14"/></svg><b>WebP</b><small>скоро</small></button>
             <button class="xc soon" disabled title="В разработке"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16c3 0 3.5-8 8-8s5 8 8 8"/><circle cx="12" cy="8" r="1.3"/></svg><b>Lottie</b><small>скоро</small></button>
           </div>
         <div id="msg" role="status"></div>
@@ -99,13 +101,13 @@
 <dialog id="bigdlg" aria-labelledby="bigh"><form method="dialog"><h2 id="bigh">Большая картинка</h2><p id="bigtxt"></p><p class="dim">Размер при выгрузке потом поднимается параметром Scale на вкладке «Экспорт».</p>
   <div class="dlg-b"><button value="cancel">Отмена</button><button value="keep" class="sec">Оставить как есть</button><button value="fit" class="pri" id="bigfit" autofocus>Уменьшить</button></div></form></dialog>
 <div id="toast" role="status" aria-live="polite"></div>
-<script src="js/config.js?v=12012050"></script>
-<script src="js/engine.js?v=12012050"></script>
-<script src="js/kit-core.js?v=12012050"></script>
-<script src="js/kit-presets.js?v=12012050"></script>
-<script src="js/kit-run.js?v=12012050"></script>
-<script src="js/spine-lite.js?v=12012050"></script>
-<script src="js/spine-fx.js?v=12012050"></script>
-<script src="js/boot.js?v=12012050"></script>
+<script src="js/config.js?v=12012120"></script>
+<script src="js/engine.js?v=12012120"></script>
+<script src="js/kit-core.js?v=12012120"></script>
+<script src="js/kit-presets.js?v=12012120"></script>
+<script src="js/kit-run.js?v=12012120"></script>
+<script src="js/spine-lite.js?v=12012120"></script>
+<script src="js/spine-fx.js?v=12012120"></script>
+<script src="js/boot.js?v=12012120"></script>
 </body>
 </html>

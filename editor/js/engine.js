@@ -321,6 +321,22 @@ function render(ctx,t,s){
   else{renderParts(ctx,t,s,fw,fh);renderBlobs(ctx,t,s);if(f==="electric")renderBolts(ctx,t,s)}
   softMask(ctx,fw,fh,s);
   ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over";
+  postFx(ctx,fw,fh,t,s);
+}
+// post-effects on the finished frame: pixelation, colour reduction, grain, scanlines
+let NOISE=null;
+function postFx(ctx,fw,fh,t,s){
+  const px=P.fxPix,po=P.fxPoster,no=P.fxNoise,sc=P.fxScan;if(!(px>1||po>1||no>0||sc>0))return;
+  const cell=px>1?Math.max(1,px*s):1;
+  if(px>1||po>1){const w=Math.max(1,Math.round(fw/cell)),h=Math.max(1,Math.round(fh/cell)),A=layer("PXA",w,h);A.imageSmoothingEnabled=true;A.imageSmoothingQuality="high";A.drawImage(ctx.canvas,0,0,fw,fh,0,0,w,h);
+    if(po>1||px>1){const im=A.getImageData(0,0,w,h),d=im.data,q=po>1?255/(Math.round(po)-1):0;
+      for(let i=0;i<d.length;i+=4){if(!d[i+3])continue;if(q){d[i]=Math.round(d[i]/q)*q;d[i+1]=Math.round(d[i+1]/q)*q;d[i+2]=Math.round(d[i+2]/q)*q}if(px>1)d[i+3]=d[i+3]>96?255:0}A.putImageData(im,0,0)}
+    ctx.clearRect(0,0,fw,fh);ctx.imageSmoothingEnabled=px<=1;ctx.drawImage(A.canvas,0,0,w,h,0,0,fw,fh);ctx.imageSmoothingEnabled=P.smooth}
+  if(no>0){if(!NOISE){NOISE=[];for(let k=0;k<4;k++){const c=mk(96,96),x=c.getContext("2d"),im=x.createImageData(96,96),d=im.data;for(let i=0;i<d.length;i+=4){const v=hash(i*0.37+k*91.7)<0.5?0:255;d[i]=d[i+1]=d[i+2]=v;d[i+3]=Math.floor(hash(i*1.13+k*17.3)*255)}x.putImageData(im,0,0);NOISE.push(c)}}
+    const tile=NOISE[Math.floor(t*18)&3],g=96*Math.max(cell,1.5*s);ctx.globalCompositeOperation="source-atop";ctx.globalAlpha=Math.min(1,no)*0.55;ctx.imageSmoothingEnabled=false;
+    for(let y=0;y<fh;y+=g)for(let x=0;x<fw;x+=g)ctx.drawImage(tile,x,y,g,g);ctx.imageSmoothingEnabled=P.smooth}
+  if(sc>0){const st=Math.max(2,Math.round(Math.max(cell,1.5*s)*2));ctx.globalCompositeOperation="source-atop";ctx.globalAlpha=1;ctx.fillStyle="rgba(0,0,0,"+Math.min(0.8,sc*0.7)+")";for(let y=0;y<fh;y+=st)ctx.fillRect(0,y,fw,Math.ceil(st/2))}
+  ctx.globalCompositeOperation="source-over";ctx.globalAlpha=1;
 }
 function renderParts(ctx,t,s,fw,fh){
   const pad=P.pad,L=layer("L",fw,fh),tc=P.tintAmt>0?P.tintCol:null;L.imageSmoothingEnabled=P.smooth;let moving=false;
@@ -475,7 +491,7 @@ function renderToon(ctx,t,s,fw,fh){
   };
   // threshold the field into bands at processing resolution (manual bilinear keeps contours clean)
   const q=Math.min(1,Math.sqrt(360000/(fw*fh))),pw=Math.max(2,Math.round(fw*q)),ph=Math.max(2,Math.round(fh*q)),Pc=layer("FP",pw,ph),im=Pc.createImageData(pw,ph),d=im.data,inv=1/(cg*s*q);
-  const c1=rgb(P.toonC1),c2=rgb(P.toonC2),c3=rgb(P.toonC3),cl=rgb(P.toonLine),gI=(1/Math.max(8,P.toonH)+P.toonRag*1.2/Math.max(8,Z))/(s*q),aa=1/(1.4*gI),lb=P.toonLineW>0?0.5+P.toonLineW*s*q*gI:0;
+  const c1=rgb(P.toonC1),c2=rgb(P.toonC2),c3=rgb(P.toonC3),cl=rgb(P.toonLine),gI=(1/Math.max(8,P.toonH)+P.toonRag*1.2/Math.max(8,Z))/(s*q),aa=1/(1.4*gI),lb=0;
   const tM=0.5+lb+0.75*(1-P.toonMid),tC=0.5+lb+0.75*(1-P.toonCore),tH=tC+0.22,hot=P.toonHot;let any=false;
   for(let py=0;py<ph;py++){const gy=Math.min(gh-1.001,Math.max(0,(py+0.5)*inv)),j=gy|0,fy=gy-j,r0=j*gw,r1=r0+gw;
     for(let px=0;px<pw;px++){const gx=Math.min(gw-1.001,Math.max(0,(px+0.5)*inv)),i=gx|0,fx=gx-i,a=F[r0+i],b=F[r0+i+1],v=a+(b-a)*fx+((F[r1+i]+(F[r1+i+1]-F[r1+i])*fx)-(a+(b-a)*fx))*fy;
@@ -491,6 +507,10 @@ function renderToon(ctx,t,s,fw,fh){
   if(P.toonGlow>0&&any){const k=Math.max(2,Z*0.45*s*q/3),gw2=Math.max(1,Math.ceil(pw/k)),gh2=Math.max(1,Math.ceil(ph/k)),G=layer("FG",gw2,gh2);G.imageSmoothingEnabled=true;G.imageSmoothingQuality="high";G.drawImage(Pc.canvas,0,0,gw2,gh2);
     const G2=layer("FG2",Math.max(1,gw2>>1),Math.max(1,gh2>>1));G2.imageSmoothingEnabled=true;G2.drawImage(G.canvas,0,0,G2.canvas.width,G2.canvas.height);
     L.globalAlpha=Math.min(1,P.toonGlow*0.75);L.drawImage(G.canvas,0,0,fw,fh);L.globalAlpha=Math.min(1,P.toonGlow*0.5);L.drawImage(G2.canvas,0,0,fw,fh);L.globalAlpha=1}
+  // outline: the flame silhouette is spread by exactly the line width in every direction, then filled with the line colour
+  if(P.toonLineW>0&&any){const w=Math.max(0.75,P.toonLineW*s),O=layer("FO",fw,fh),n=w>4?24:w>2?16:12;O.imageSmoothingEnabled=true;O.imageSmoothingQuality="high";
+    for(let i=0;i<n;i++){const a=i/n*6.2832;O.drawImage(Pc.canvas,Math.cos(a)*w,Math.sin(a)*w,fw,fh)}O.drawImage(Pc.canvas,0,0,fw,fh);
+    O.drawImage(O.canvas,0,0);O.drawImage(O.canvas,0,0);O.globalCompositeOperation="source-in";O.fillStyle=P.toonLine;O.fillRect(0,0,fw,fh);O.globalCompositeOperation="source-over";L.drawImage(O.canvas,0,0)}
   if(any)L.drawImage(Pc.canvas,0,0,fw,fh);
   if(S.blobs.length){L.globalCompositeOperation="lighter";const sp1=sprite(P.toonC3),sp2=sprite(P.toonC2);
     for(const b of S.blobs){let u=t-b.t0;if(loop)u=((u%Dur)+Dur)%Dur;if(u<0||u>=b.life)continue;const f=u/b.life,x=b.x+b.vx*u+Math.sin(u*7+b.ph)*6*IMG.K,y=b.y+b.vy*u,a=(1-f)*Math.min(1,f*8)*edgeA(x,y,x,y);if(a<=0.02)continue;

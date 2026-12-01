@@ -151,7 +151,7 @@ function buildPanel(){
   const host=$("ctrls");host.innerHTML="";DEF=defaultsOf(P.fx);
   const gk=FX[P.fx].toon?"toon":FX[P.fx].tf?"tf":FX[P.fx].kit?"kit":FX[P.fx].sp?"sp":P.fx;let gi=0;for(const g of GROUPS){if((g.fx&&!g.fx.includes(gk))||(gk==="sp"&&g.t==="Движение"))continue;const d=document.createElement("details");d.className="acc";d.open=g.t in ACC?ACC[g.t]:(gi<3||!matchMedia("(max-width:860px)").matches);gi++;
     d.innerHTML="<summary></summary><div></div>";d.firstChild.textContent=g.t;d.ontoggle=()=>{ACC[g.t]=d.open};host.appendChild(d);for(const it of g.items)addRow(d.lastChild,it)}
-  const f=FX[P.fx],ex=$("c_export");ex.innerHTML="";addRow(ex,["scale","Scale",0.25,8,0.25]);addRow(ex,["fps","FPS спрайт-листа",8,60,1]);
+  const f=FX[P.fx],ex=$("c_export");ex.innerHTML="";addRow(ex,["scale","Scale",0.25,8,0.25]);addRow(ex,["fps","Кадров в секунду",8,60,1]);addRow(ex,{k:"gifColors",l:"Цветов в GIF",type:"select",opts:[["256","256"],["128","128"],["64","64"],["32","32"],["16","16"],["8","8"]]});
   setFilter();
   $("ex_spine").disabled=!f.spine||P.reverse;$("ex_json").disabled=!f.raw||P.reverse;
   $("spnote").textContent=(P.reverse?"В режиме «задом наперёд» работает только спрайт-лист. ":"")+(FX[P.fx].sp?"Готовый Spine-эффект. Спрайт-лист выгружается отсюда; исходные файлы Spine (skeleton.json и картинки) лежат в репозитории в effects/spine/"+FX[P.fx].sp+"/.":FX[P.fx].kit?"VFX-пресет рисуется процедурно и выгружается спрайт-листом. С галочкой «Только эффект» получается чистый слой эффекта без символа.":FX[P.fx].tf?"В Spine уходит всё, кроме тени: одна кость с ключами сдвига, масштаба, поворота, наклона (shear) и затемнения. Знак наклона в Spine не проверен.":FX[P.fx].toon?"Огонь рисуется процедурно и выгружается спрайт-листом. С галочкой «Только огонь» получается отдельный слой — клади его под символ или поверх.":{
@@ -414,6 +414,42 @@ $("ex_spine").onclick=()=>run(async()=>{const b=buildSpine(),png=await pngBytes(
   if(b.round){const pr=await pngBytes(scaledImage(S.srcR));files.push({name:"images/"+nm+"_round.png",data:pr},{name:nm+"_round.png",data:pr})}
   for(const e of b.extra||[]){const pe=await pngBytes(e.canvas);files.push({name:"images/"+e.name+".png",data:pe},{name:e.name+".png",data:pe})}
   await save(zip(files),outName()+"_spine.zip")},"Spine");
+// GIF89a writer: one palette for the whole animation (median cut), transparent background, LZW
+function gifEncode(frames,w,h,delayCs,ncol){
+  const samp=[],tot=frames.length*w*h,skip=Math.max(1,Math.floor(tot/70000));let c=0;
+  for(const f of frames)for(let i=0;i<f.length;i+=4){if(f[i+3]<128)continue;if(c++%skip)continue;samp.push([f[i],f[i+1],f[i+2]])}
+  if(!samp.length)samp.push([0,0,0]);const maxC=Math.max(1,Math.min(255,ncol-1));let boxes=[samp];
+  const rng=b=>{let best=0,ch=0;for(let k=0;k<3;k++){let lo=255,hi=0;for(const p of b){if(p[k]<lo)lo=p[k];if(p[k]>hi)hi=p[k]}if(hi-lo>best){best=hi-lo;ch=k}}return[best,ch]};
+  while(boxes.length<maxC){let bi=-1,bs=0,bc=0;boxes.forEach((b,i)=>{if(b.length<2)return;const[r,ch]=rng(b),sc=r*Math.sqrt(b.length);if(sc>bs){bs=sc;bi=i;bc=ch}});if(bi<0||bs===0)break;
+    const b=boxes[bi];b.sort((p,q)=>p[bc]-q[bc]);const m=b.length>>1;boxes.splice(bi,1,b.slice(0,m),b.slice(m))}
+  const pal=boxes.map(b=>{let r=0,g=0,bl=0;for(const p of b){r+=p[0];g+=p[1];bl+=p[2]}return[Math.round(r/b.length),Math.round(g/b.length),Math.round(bl/b.length)]});
+  const bits=Math.max(2,Math.ceil(Math.log2(pal.length+1))),size=1<<bits,TR=pal.length,cache=new Map();
+  const near=(r,g,b)=>{const key=(r>>2)<<12|(g>>2)<<6|(b>>2);let v=cache.get(key);if(v!==undefined)return v;let bd=1e9;for(let i=0;i<pal.length;i++){const p=pal[i],d=(p[0]-r)*(p[0]-r)*2+(p[1]-g)*(p[1]-g)*4+(p[2]-b)*(p[2]-b)*3;if(d<bd){bd=d;v=i}}cache.set(key,v);return v};
+  const out=[],u16=v=>out.push(v&255,v>>8&255),str=s=>{for(let i=0;i<s.length;i++)out.push(s.charCodeAt(i))};
+  str("GIF89a");u16(w);u16(h);out.push(0xF0|(bits-1),TR,0);for(let i=0;i<size;i++){const p=pal[i]||[0,0,0];out.push(p[0],p[1],p[2])}
+  out.push(0x21,0xFF,11);str("NETSCAPE2.0");out.push(3,1,0,0,0);
+  for(const f of frames){const idx=new Uint8Array(w*h);for(let i=0,j=0;i<f.length;i+=4,j++)idx[j]=f[i+3]<128?TR:near(f[i],f[i+1],f[i+2]);
+    out.push(0x21,0xF9,4,(2<<2)|1);u16(delayCs);out.push(TR,0,0x2C);u16(0);u16(0);u16(w);u16(h);out.push(0,bits);
+    const clear=1<<bits,eoi=clear+1,lz=[];let cs=bits+1,next=eoi+1,cur=0,nb=0,dict=new Map();
+    const emit=code=>{cur|=code<<nb;nb+=cs;while(nb>=8){lz.push(cur&255);cur>>>=8;nb-=8}if(code===clear){cs=bits+1;next=eoi+1;dict=new Map()}else if(next>(1<<cs)-1&&cs<12)cs++};
+    emit(clear);let p=idx[0];for(let i=1;i<idx.length;i++){const k=idx[i],key=p<<8|k,v=dict.get(key);if(v!==undefined)p=v;else{emit(p);if(next<4096)dict.set(key,next++);else emit(clear);p=k}}
+    emit(p);emit(eoi);if(nb>0)lz.push(cur&255);for(let i=0;i<lz.length;i+=255){const n=Math.min(255,lz.length-i);out.push(n);for(let k=0;k<n;k++)out.push(lz[i+k])}out.push(0)}
+  out.push(0x3B);return new Uint8Array(out);
+}
+function renderFrames(){const L=sheetLayout(),c=mk(L.fw,L.fh),x=c.getContext("2d",{willReadFrequently:true}),frames=[];
+  if(L.fw*L.fh*L.n>90e6)throw new Error("Слишком много пикселей для GIF — уменьшите Scale или FPS");
+  for(let i=0;i<L.n;i++){x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,L.fw,L.fh);render(x,i/P.fps,P.scale);frames.push(x.getImageData(0,0,L.fw,L.fh).data)}return{L,frames}}
+$("ex_gif").onclick=()=>run(async()=>{const{L,frames}=renderFrames(),g=gifEncode(frames,L.fw,L.fh,Math.max(2,Math.round(100/P.fps)),parseInt(P.gifColors)||128);
+  await save(new Blob([g],{type:"image/gif"}),outName()+".gif")},"GIF");
+// video: recorded frame by frame with the browser's own encoder, MP4 where it can, otherwise WebM
+$("ex_video").onclick=()=>run(async()=>{const types=["video/mp4;codecs=avc1.42E01E","video/mp4","video/webm;codecs=vp9","video/webm"],mime=window.MediaRecorder?types.find(t=>MediaRecorder.isTypeSupported(t)):null;
+  if(!mime)throw new Error("Этот браузер не умеет записывать видео");
+  const L=sheetLayout(),c=mk(L.fw+(L.fw&1),L.fh+(L.fh&1)),x=c.getContext("2d"),b=mk(L.fw,L.fh),bx=b.getContext("2d"),bg=$("bgsel").value==="light"?"#ffffff":"#000000";
+  const st=c.captureStream(0),tr=st.getVideoTracks()[0],rec=new MediaRecorder(st,{mimeType:mime,videoBitsPerSecond:8e6}),chunks=[];rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};const done=new Promise(r=>{rec.onstop=r});
+  x.fillStyle=bg;x.fillRect(0,0,c.width,c.height);rec.start();
+  for(let i=0;i<L.n;i++){bx.setTransform(1,0,0,1,0,0);bx.clearRect(0,0,L.fw,L.fh);render(bx,i/P.fps,P.scale);x.fillStyle=bg;x.fillRect(0,0,c.width,c.height);x.drawImage(b,0,0);if(tr.requestFrame)tr.requestFrame();await new Promise(r=>setTimeout(r,1000/P.fps))}
+  await new Promise(r=>setTimeout(r,150));rec.stop();await done;use(cur);
+  await save(new Blob(chunks,{type:mime.split(";")[0]}),outName()+(mime.includes("mp4")?".mp4":".webm"))},"видео");
 $("ex_json").onclick=()=>run(async()=>{await save(new Blob([JSON.stringify(buildRaw())],{type:"application/json"}),outName()+"_particles.json")},"JSON частиц");
 
 loadImage(DEFAULT_IMG,"scarab").then(()=>{const raw=decodeURIComponent(location.hash.slice(1)),cut=raw.indexOf("~"),h=cut<0?raw:raw.slice(0,cut);if(FX[h]&&h!==cur)selectFx(h);
