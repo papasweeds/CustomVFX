@@ -7,9 +7,9 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%232c2c2c%27/%3E%3Cpath d=%27M16 5l3 8 8 3-8 3-3 8-3-8-8-3 8-3z%27 fill=%27%230d99ff%27/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400;500;600&family=Inter:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="../theme.css?v=12012305">
-<link rel="stylesheet" href="style.css?v=12012305">
-<script src="../prefs.js?v=12012305"></script>
+<link rel="stylesheet" href="../theme.css?v=12020010">
+<link rel="stylesheet" href="style.css?v=12020010">
+<script src="../prefs.js?v=12020010"></script>
 </head>
 <body>
 <div id="loader" role="status" aria-label="Загрузка"><div class="ld"><i></i><i></i><b></b></div></div>
@@ -19,7 +19,8 @@
     <div class="lib-h">
       <div class="lib-top"><div class="search"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/><path d="M13.2 13.2 17 17"/></svg><input type="search" id="q" placeholder="Поиск эффекта" aria-label="Поиск эффекта"><label class="addfx" title="Добавить эффект: .zip с экспортом Spine (json и папка images) или .json пресета"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4.5v11M4.5 10h11"/></svg><input type="file" id="lfile" accept=".zip,.json,application/json,application/zip"></label></div>
       <div class="viewsw" role="group" aria-label="Вид превью"><button id="vGrid" title="Плиткой" aria-pressed="true"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3.5" y="3.5" width="5.5" height="5.5" rx="1.5"/><rect x="11" y="3.5" width="5.5" height="5.5" rx="1.5"/><rect x="3.5" y="11" width="5.5" height="5.5" rx="1.5"/><rect x="11" y="11" width="5.5" height="5.5" rx="1.5"/></svg></button><button id="vList" title="Списком" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3.5" y="4" width="3.5" height="3.5" rx="1"/><rect x="3.5" y="12.5" width="3.5" height="3.5" rx="1"/><path d="M10 5.8h6.5M10 14.2h6.5"/></svg></button></div></div>
-      <div class="chips" id="chips" role="group" aria-label="Категории"></div>
+      <div class="chips" id="chips" role="group" aria-label="Вкладки"></div>
+      <div class="legend" id="legend" role="group" aria-label="Тип эффекта"><button data-k="code" aria-pressed="false" title="Встроенный эффект: считается кодом редактора. Клик — показать только такие"><u class="tag t-code"></u>Встроенные</button><button data-k="json" aria-pressed="false" title="JSON-пресет из слоёв. Клик — показать только такие"><u class="tag t-json"></u>JSON</button><button data-k="spine" aria-pressed="false" title="Анимация в формате Spine. Клик — показать только такие"><u class="tag t-spine"></u>Spine</button></div>
     </div>
     <div class="gal" id="gal"></div>
     <div class="rz" id="rzL" role="separator" aria-orientation="vertical" aria-label="Ширина библиотеки" tabindex="0" title="Потяните, чтобы изменить ширину. Двойной клик — сброс."></div>
@@ -36,7 +37,9 @@
       <button id="slotBtn" class="ic" disabled aria-label="Скоро здесь появится новая кнопка" title="Скоро здесь появится новая кнопка"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="6.5" stroke-dasharray="2.6 2.6"/></svg></button>
       <button id="prefsBtn" class="sec" title="Настройки интерфейса: тема, цвет, шрифт, прозрачность, звуки"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="2.6"/><path d="M10 2.8v2M10 15.2v2M2.8 10h2M15.2 10h2M4.9 4.9l1.4 1.4M13.7 13.7l1.4 1.4M4.9 15.1l1.4-1.4M13.7 6.3l1.4-1.4"/></svg><span>Оформление</span></button>
     </div>
-    <div class="view checker" id="view"><canvas id="cv"></canvas></div>
+    <div class="view checker" id="view"><canvas id="cv"></canvas>
+      <div class="zoomc" id="zoomc" role="group" aria-label="Масштаб превью"><button id="zout" title="Уменьшить ( − )" aria-label="Уменьшить"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10h10"/></svg></button><span class="zbox"><input id="zv" inputmode="decimal" autocomplete="off" aria-label="Масштаб, %" title="Масштаб: введите число"><button id="zmore" title="Готовые значения" aria-label="Готовые значения" aria-haspopup="true"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6.5 8.5 3.5 3.5 3.5-3.5"/></svg></button></span><button id="zin" title="Увеличить ( + )" aria-label="Увеличить"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 5v10M5 10h10"/></svg></button><i></i><button id="zfit" title="Вписать в окно" aria-label="Вписать в окно"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 7.5v-4h4M16.5 7.5v-4h-4M3.5 12.5v4h4M16.5 12.5v4h-4"/><rect x="7" y="7" width="6" height="6" rx="1"/></svg></button><button id="zreset" title="Исходный вид и центр ( 0 или двойной клик )" aria-label="Исходный вид"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="5"/><path d="M10 2.5v3M10 14.5v3M2.5 10h3M14.5 10h3"/><circle cx="10" cy="10" r=".8"/></svg></button><button id="zfs" title="На весь экран ( F )" aria-label="На весь экран"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12 3.5h4.5V8M8 16.5H3.5V12M16.5 3.5 11.5 8.5M3.5 16.5l5-5"/></svg></button>
+        <div class="zmenu" id="zmenu" hidden><button data-z="fit">Вписать</button><button data-z="0.25">25%</button><button data-z="0.5">50%</button><button data-z="1">100% <kbd>1</kbd></button><button data-z="2">200%</button><button data-z="4">400%</button><button data-z="8">800%</button></div></div></div>
     <div class="bar">
       <button id="play" class="sec" aria-label="Пауза"></button>
       <button id="restart" class="ic" aria-label="В начало" title="В начало"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 4v12M16 4.5v11L7.5 10z"/></svg></button>
@@ -76,6 +79,7 @@
       </div>
       <div class="pane" data-pane="exp">
         <div class="sect"><h3>Размер и кадры</h3><div id="c_export"></div>
+          <label class="chk"><input type="checkbox" id="pack" checked> <span>Плотная упаковка листа (обрезать пустоту вокруг кадров)</span></label>
           <label class="chk"><input type="checkbox" id="smooth" checked> <span>Сглаживание (выкл. — чёткий пиксель-арт)</span></label></div>
         <div class="sect"><h3>Файлы</h3>
           <div class="line"><label for="nm">Имя файлов</label><input class="txt" id="nm" value="dissolve"></div>
@@ -100,13 +104,13 @@
 <dialog id="bigdlg" aria-labelledby="bigh"><form method="dialog"><h2 id="bigh">Большая картинка</h2><p id="bigtxt"></p>
   <div class="dlg-sq"><button value="fit" class="pri" autofocus><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16.5 3.5 11 9M11 5v4h4M3.5 16.5 9 11M9 15v-4H5"/></svg><b>Уменьшить</b><small id="bigsz"></small></button><button value="keep"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3.5" y="3.5" width="13" height="13" rx="3"/><path d="m6.5 13 3-3.5 2 2 2-2.5"/></svg><b>Как есть</b><small>медленнее</small></button><button value="cancel"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5.5 5.5 9 9M14.5 5.5l-9 9"/></svg><b>Отмена</b><small>&nbsp;</small></button></div></form></dialog>
 <div id="toast" role="status" aria-live="polite"></div>
-<script src="js/config.js?v=12012305"></script>
-<script src="js/engine.js?v=12012305"></script>
-<script src="js/kit-core.js?v=12012305"></script>
-<script src="js/kit-presets.js?v=12012305"></script>
-<script src="js/kit-run.js?v=12012305"></script>
-<script src="js/spine-lite.js?v=12012305"></script>
-<script src="js/spine-fx.js?v=12012305"></script>
-<script src="js/boot.js?v=12012305"></script>
+<script src="js/config.js?v=12020010"></script>
+<script src="js/engine.js?v=12020010"></script>
+<script src="js/kit-core.js?v=12020010"></script>
+<script src="js/kit-presets.js?v=12020010"></script>
+<script src="js/kit-run.js?v=12020010"></script>
+<script src="js/spine-lite.js?v=12020010"></script>
+<script src="js/spine-fx.js?v=12020010"></script>
+<script src="js/boot.js?v=12020010"></script>
 </body>
 </html>
