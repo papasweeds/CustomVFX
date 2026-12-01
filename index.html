@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CustomVFX</title>
+<style>
+  :root{--bg:#14161b;--bar:#1c1f27;--line:#2c313c;--ink:#e8eaf0;--mute:#8d94a3;--acc:#ffb347}
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+  body{display:flex;flex-direction:column}
+  header{display:flex;align-items:center;gap:6px;padding:0 14px;height:46px;background:var(--bar);border-bottom:1px solid var(--line);flex:none}
+  .logo{font-weight:700;letter-spacing:.04em;margin-right:14px}
+  .logo span{color:var(--acc)}
+  nav{display:flex;gap:2px}
+  nav button{appearance:none;border:0;background:none;color:var(--mute);font:inherit;padding:8px 12px;border-radius:7px;cursor:pointer}
+  nav button:hover{color:var(--ink);background:#252a34}
+  nav button[aria-selected=true]{color:var(--ink);background:#2a303c}
+  nav button:focus-visible,a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+  .right{margin-left:auto;display:flex;gap:14px;align-items:center;color:var(--mute);font-size:12px}
+  .right a{color:var(--mute)}
+  .right a:hover{color:var(--ink)}
+  main{flex:1;min-height:0;position:relative}
+  iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--bg)}
+  iframe[hidden]{display:none}
+  .note{position:absolute;left:0;right:0;bottom:0;padding:8px 14px;background:var(--bar);border-top:1px solid var(--line);color:var(--mute);font-size:12px}
+  .note[hidden]{display:none}
+  .note a{color:var(--acc)}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">Custom<span>VFX</span></div>
+  <nav role="tablist" aria-label="Разделы">
+    <button role="tab" data-tab="editor" aria-selected="true">Редактор эффектов</button>
+    <button role="tab" data-tab="viewer" aria-selected="false">Spine Viewer</button>
+  </nav>
+  <div class="right">
+    <a id="ext" href="https://pixi-spine-viewer-42.vercel.app" target="_blank" rel="noopener" hidden>Открыть вьюер в отдельной вкладке ↗</a>
+    <a href="https://github.com/papasweeds/CustomVFX" target="_blank" rel="noopener">GitHub</a>
+  </div>
+</header>
+<main>
+  <iframe id="f-editor" src="editor/" title="Редактор эффектов"></iframe>
+  <iframe id="f-viewer" title="Spine Viewer" hidden></iframe>
+  <div class="note" id="note" hidden>Spine Viewer — отдельный инструмент команды. Если окно пустое, откройте его <a href="https://pixi-spine-viewer-42.vercel.app" target="_blank" rel="noopener">в отдельной вкладке</a>.</div>
+</main>
+<script>
+  const VIEWER="https://pixi-spine-viewer-42.vercel.app";
+  const tabs=[...document.querySelectorAll("nav button")],fe=document.getElementById("f-editor"),fv=document.getElementById("f-viewer"),note=document.getElementById("note"),ext=document.getElementById("ext");
+  function show(t){
+    tabs.forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===t));
+    const v=t==="viewer";
+    if(v&&!fv.src)fv.src=VIEWER;           // load the viewer only when first opened
+    fe.hidden=v;fv.hidden=!v;note.hidden=!v;ext.hidden=!v;
+    try{history.replaceState(null,"","#"+t)}catch(e){}
+  }
+  tabs.forEach(b=>b.addEventListener("click",()=>show(b.dataset.tab)));
+  if(location.hash==="#viewer")show("viewer");
+</script>
+</body>
+</html>
