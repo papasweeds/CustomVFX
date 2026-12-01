@@ -28,7 +28,9 @@ function paint(){
   $("time").textContent=PL.t.toFixed(2)+" / "+S.duration.toFixed(2)+" c";
 }
 let last=0;
+let busy=false;
 function tick(now){
+  if(busy){last=now;return requestAnimationFrame(tick)}
   const raw=now-last,dt=Math.min(0.1,raw/1000);last=now;pqStep(now,raw);
   use(cur);if(PL.playing&&IMG.src){
     if(PL.hold>0){PL.hold-=dt;if(PL.hold<=0)PL.t=0}
@@ -57,6 +59,8 @@ let posterSkip=0;const tileIO="IntersectionObserver" in window?new IntersectionO
 function addTile(k){if(tiles[k]){tiles[k].el.lastChild.textContent=FX[k].name;return}const d=document.createElement("button");d.className="tile"+(k===cur?" on":"");d.title=FX[k].name;d.innerHTML="<canvas width='"+TILE+"' height='"+TILE+"'></canvas><i class='fav' title='В избранное'>★</i><span></span>";d.lastChild.textContent=FX[k].name;d.classList.toggle("isfav",FAV.has(k));
   d.onmouseenter=()=>{hov=k;hovT=0};d.onmouseleave=()=>{if(hov===k){hov=null;CTX[k].poster=true}};d.onclick=e=>{if(e.target.classList.contains("fav")){FAV.has(k)?FAV.delete(k):FAV.add(k);d.classList.toggle("isfav",FAV.has(k));try{localStorage.setItem("cvfx.fav.v1",JSON.stringify([...FAV]))}catch(err){}galFilter();return}selectFx(k);if(matchMedia("(max-width:860px)").matches)setTab("set")};galSec[galGroup(k)].lastChild.appendChild(d);d.dataset.k=k;tiles[k]={el:d,cv:d.firstChild,g:galGroup(k),vis:!tileIO};if(tileIO)tileIO.observe(d)}
 for(const k in FX)addTile(k);
+function galView(v,keep){$("gal").classList.toggle("list",v==="list");$("vGrid").setAttribute("aria-pressed",v!=="list");$("vList").setAttribute("aria-pressed",v==="list");if(!keep)try{localStorage.setItem("cvfx.view.v1",v)}catch(e){}}
+$("vGrid").onclick=()=>galView("grid");$("vList").onclick=()=>galView("list");try{galView(localStorage.getItem("cvfx.view.v1")||"grid",1)}catch(e){}
 const galEmpty=document.createElement("div");galEmpty.className="empty";galEmpty.textContent="Ничего не найдено";galEmpty.hidden=true;$("gal").appendChild(galEmpty);
 function galFilter(){const q=$("q").value.trim().toLowerCase(),n=GALG.map(()=>0);for(const k in tiles){const t=tiles[k],ok=(galCat===-2?FAV.has(k):galCat<0||t.g===galCat)&&(!q||FX[k].name.toLowerCase().includes(q));t.el.hidden=!ok;if(ok)n[t.g]++}
   let tot=0;galSec.forEach((d,i)=>{d.hidden=!n[i];d.firstChild.lastChild.textContent=n[i];tot+=n[i];if(q&&n[i])d.open=true});galEmpty.hidden=tot>0;galEmpty.textContent=galCat===-2&&!q?"В избранном пусто. Наведите на эффект и нажмите ★.":"Ничего не найдено"}
@@ -64,7 +68,7 @@ let PIN=[];try{const v=JSON.parse(localStorage.getItem("cvfx.chips.v1")||"[]");i
 function chipsBuild(){const host=$("chips");host.innerHTML="";if(galCat>=0&&!PIN.includes(galCat))galCat=-1;
   const mkChip=(lbl,i,title)=>{const b=document.createElement("button");b.textContent=lbl;if(title)b.title=title;b.dataset.cat=i;b.setAttribute("aria-pressed",i===galCat);b.onclick=()=>{galCat=i;[...host.querySelectorAll("[data-cat]")].forEach(c=>c.setAttribute("aria-pressed",+c.dataset.cat===i));galFilter()};host.appendChild(b)};
   mkChip("Все",-1);mkChip("★",-2,"Избранное");PIN.forEach(i=>mkChip(GALG[i][0],i,GALG[i][1]));
-  const add=document.createElement("button");add.className="chipadd";add.textContent="+";add.title="Закрепить категории (до 4)";add.setAttribute("aria-haspopup","true");add.onclick=e=>{e.stopPropagation();chipMenu(add)};host.appendChild(add);galFilter()}
+  const add=document.createElement("button");add.className="chipadd";add.innerHTML="<svg viewBox='0 0 20 20' aria-hidden='true'><path d='M10 4.5v11M4.5 10h11'/></svg>";add.title="Закрепить категории (до 4)";add.setAttribute("aria-haspopup","true");add.onclick=e=>{e.stopPropagation();chipMenu(add)};host.appendChild(add);galFilter()}
 function chipMenu(anchor){const old=$("chipmenu");if(old){old.remove();return}const m=document.createElement("div");m.id="chipmenu";m.className="menu";m.setAttribute("role","menu");
   const head=document.createElement("div");head.className="menu-h";head.textContent="Закрепить в строке (до 4)";m.appendChild(head);
   GALG.forEach((g,i)=>{const b=document.createElement("button");b.setAttribute("role","menuitemcheckbox");const on=PIN.includes(i);b.setAttribute("aria-checked",on);b.disabled=!on&&PIN.length>=4;b.textContent=g[0];
@@ -259,8 +263,8 @@ function takeFile(f){if(!f||!/^image\//.test(f.type))return toast("Это не �
   const u=URL.createObjectURL(f),done=()=>URL.revokeObjectURL(u),go=max=>loadImage(u,f.name,max).then(()=>{if(max)toast("Картинка уменьшена до "+IMG.W+"×"+IMG.H)}).catch(e=>toast(e.message,1)).finally(done);
   const im=new Image();im.onerror=()=>{done();toast("Не удалось прочитать картинку",1)};
   im.onload=()=>{const w=im.naturalWidth,h=im.naturalHeight;if(Math.max(w,h)<=IMG_MAX)return go(0);
-    const d=$("bigdlg"),k=IMG_FIT/Math.max(w,h);$("bigtxt").textContent="Картинка "+w+"×"+h+" px. Для плавного предпросмотра лучше не больше "+IMG_MAX+" px по длинной стороне: на больших картинках эффекты считаются медленно и окно подтормаживает.";
-    $("bigfit").textContent="Уменьшить до "+Math.round(w*k)+"×"+Math.round(h*k);d.returnValue="";d.onclose=()=>{d.returnValue==="fit"?go(IMG_FIT):d.returnValue==="keep"?go(0):done()};d.showModal()};
+    const d=$("bigdlg"),k=IMG_FIT/Math.max(w,h);$("bigtxt").textContent=w+"×"+h+" px — предпросмотр будет тормозить.";
+    $("bigsz").textContent=Math.round(w*k)+"×"+Math.round(h*k);d.returnValue="";d.onclose=()=>{d.returnValue==="fit"?go(IMG_FIT):d.returnValue==="keep"?go(0):done()};d.showModal()};
   im.src=u}
 $("file").onchange=e=>takeFile(e.target.files[0]);
 ["dragenter","dragover"].forEach(ev=>document.addEventListener(ev,e=>{e.preventDefault();$("view").classList.add("drag")}));
@@ -405,8 +409,9 @@ function buildRaw(){
       note:"x,y — левый верх частицы в px исходной картинки, ось Y вниз. pos(t)=p+v*(t-t0), по Y ещё +0.5*g*(t-t0)^2. spin — °/с по часовой. alpha — линейно между ключами [t,a]; до первого ключа 1."},
     particles:S.order.map(p=>({src:[p.x,p.y,p.w,p.h],t0:R(p.t0,4),tEnd:R(p.tEnd,4),v:[R(p.vx),R(p.vy)],g:R(p.g),spin:R(p.rs||0),alpha:p.keys.map(k=>[R(k[0],4),R(k[1],3)])}))};
 }
-async function run(fn,label){say("Собираю "+label+"…");await new Promise(r=>setTimeout(r,30));
-  try{await fn();say("Готово: "+label)}catch(e){say(e.message)}}
+const nextFrame=()=>new Promise(r=>setTimeout(r,0));
+async function run(fn,label){if(busy)return;busy=true;document.querySelectorAll(".exports button").forEach(b=>b.disabled=true);say("Собираю "+label+"…");await new Promise(r=>setTimeout(r,30));
+  try{await fn();say("Готово: "+label)}catch(e){say(e.message)}finally{busy=false;use(cur);document.querySelectorAll(".exports button:not(.soon)").forEach(b=>b.disabled=false)}}
 $("ex_sheet").onclick=()=>run(async()=>{const b=buildSheet(),n=outName();
   await save(zip([{name:n+"_sheet.png",data:await pngBytes(b.sheet)},{name:n+"_sheet.json",data:txt(JSON.stringify(b.json))}]),n+"_spritesheet.zip")},"спрайт-лист");
 $("ex_spine").onclick=()=>run(async()=>{const b=buildSpine(),png=await pngBytes(scaledImage(S.src)),nm=IMG.name;
@@ -415,40 +420,45 @@ $("ex_spine").onclick=()=>run(async()=>{const b=buildSpine(),png=await pngBytes(
   for(const e of b.extra||[]){const pe=await pngBytes(e.canvas);files.push({name:"images/"+e.name+".png",data:pe},{name:e.name+".png",data:pe})}
   await save(zip(files),outName()+"_spine.zip")},"Spine");
 // GIF89a writer: one palette for the whole animation (median cut), transparent background, LZW
-function gifEncode(frames,w,h,delayCs,ncol){
-  const samp=[],tot=frames.length*w*h,skip=Math.max(1,Math.floor(tot/70000));let c=0;
+function gifEncode(frames,w,h,delayCs,ncol,onp){
+  const samp=[],tot=frames.length*w*h,skip=Math.max(1,Math.floor(tot/40000));let c=0;
   for(const f of frames)for(let i=0;i<f.length;i+=4){if(f[i+3]<128)continue;if(c++%skip)continue;samp.push([f[i],f[i+1],f[i+2]])}
   if(!samp.length)samp.push([0,0,0]);const maxC=Math.max(1,Math.min(255,ncol-1));let boxes=[samp];
   const rng=b=>{let best=0,ch=0;for(let k=0;k<3;k++){let lo=255,hi=0;for(const p of b){if(p[k]<lo)lo=p[k];if(p[k]>hi)hi=p[k]}if(hi-lo>best){best=hi-lo;ch=k}}return[best,ch]};
   while(boxes.length<maxC){let bi=-1,bs=0,bc=0;boxes.forEach((b,i)=>{if(b.length<2)return;const[r,ch]=rng(b),sc=r*Math.sqrt(b.length);if(sc>bs){bs=sc;bi=i;bc=ch}});if(bi<0||bs===0)break;
     const b=boxes[bi];b.sort((p,q)=>p[bc]-q[bc]);const m=b.length>>1;boxes.splice(bi,1,b.slice(0,m),b.slice(m))}
   const pal=boxes.map(b=>{let r=0,g=0,bl=0;for(const p of b){r+=p[0];g+=p[1];bl+=p[2]}return[Math.round(r/b.length),Math.round(g/b.length),Math.round(bl/b.length)]});
-  const bits=Math.max(2,Math.ceil(Math.log2(pal.length+1))),size=1<<bits,TR=pal.length,cache=new Map();
-  const near=(r,g,b)=>{const key=(r>>2)<<12|(g>>2)<<6|(b>>2);let v=cache.get(key);if(v!==undefined)return v;let bd=1e9;for(let i=0;i<pal.length;i++){const p=pal[i],d=(p[0]-r)*(p[0]-r)*2+(p[1]-g)*(p[1]-g)*4+(p[2]-b)*(p[2]-b)*3;if(d<bd){bd=d;v=i}}cache.set(key,v);return v};
-  const out=[],u16=v=>out.push(v&255,v>>8&255),str=s=>{for(let i=0;i<s.length;i++)out.push(s.charCodeAt(i))};
-  str("GIF89a");u16(w);u16(h);out.push(0xF0|(bits-1),TR,0);for(let i=0;i<size;i++){const p=pal[i]||[0,0,0];out.push(p[0],p[1],p[2])}
-  out.push(0x21,0xFF,11);str("NETSCAPE2.0");out.push(3,1,0,0,0);
-  for(const f of frames){const idx=new Uint8Array(w*h);for(let i=0,j=0;i<f.length;i+=4,j++)idx[j]=f[i+3]<128?TR:near(f[i],f[i+1],f[i+2]);
-    out.push(0x21,0xF9,4,(2<<2)|1);u16(delayCs);out.push(TR,0,0x2C);u16(0);u16(0);u16(w);u16(h);out.push(0,bits);
-    const clear=1<<bits,eoi=clear+1,lz=[];let cs=bits+1,next=eoi+1,cur=0,nb=0,dict=new Map();
-    const emit=code=>{cur|=code<<nb;nb+=cs;while(nb>=8){lz.push(cur&255);cur>>>=8;nb-=8}if(code===clear){cs=bits+1;next=eoi+1;dict=new Map()}else if(next>(1<<cs)-1&&cs<12)cs++};
-    emit(clear);let p=idx[0];for(let i=1;i<idx.length;i++){const k=idx[i],key=p<<8|k,v=dict.get(key);if(v!==undefined)p=v;else{emit(p);if(next<4096)dict.set(key,next++);else emit(clear);p=k}}
-    emit(p);emit(eoi);if(nb>0)lz.push(cur&255);for(let i=0;i<lz.length;i+=255){const n=Math.min(255,lz.length-i);out.push(n);for(let k=0;k<n;k++)out.push(lz[i+k])}out.push(0)}
-  out.push(0x3B);return new Uint8Array(out);
+  const bits=Math.max(2,Math.ceil(Math.log2(pal.length+1))),size=1<<bits,TR=pal.length,cache=new Int16Array(262144).fill(-1);
+  const near=(r,g,b)=>{const key=(r>>2)<<12|(g>>2)<<6|(b>>2);let v=cache[key];if(v>=0)return v;let bd=1e9;for(let i=0;i<pal.length;i++){const p=pal[i],d=(p[0]-r)*(p[0]-r)*2+(p[1]-g)*(p[1]-g)*4+(p[2]-b)*(p[2]-b)*3;if(d<bd){bd=d;v=i}}cache[key]=v;return v};
+  let out=new Uint8Array(1<<20),n=0;const need=k=>{if(n+k>out.length){const o=new Uint8Array(Math.max(out.length*2,n+k));o.set(out);out=o}},put=(...a)=>{need(a.length);for(const v of a)out[n++]=v},u16=v=>put(v&255,v>>8&255),str=s=>{for(let i=0;i<s.length;i++)put(s.charCodeAt(i))};
+  str("GIF89a");u16(w);u16(h);put(0xF0|(bits-1),TR,0);for(let i=0;i<size;i++){const p=pal[i]||[0,0,0];put(p[0],p[1],p[2])}
+  put(0x21,0xFF,11);str("NETSCAPE2.0");put(3,1,0,0,0);
+  const idx=new Uint8Array(w*h),lz=new Uint8Array(w*h*2+64),tab=new Int16Array(1<<20),used=new Int32Array(4096);let fi=0;
+  for(const f of frames){for(let i=0,j=0;i<f.length;i+=4,j++)idx[j]=f[i+3]<128?TR:near(f[i],f[i+1],f[i+2]);
+    put(0x21,0xF9,4,(2<<2)|1);u16(delayCs);put(TR,0,0x2C);u16(0);u16(0);u16(w);u16(h);put(0,bits);
+    const clear=1<<bits,eoi=clear+1;let cs=bits+1,next=eoi+1,cur=0,nb=0,m=0,nu=0;
+    const emit=code=>{cur|=code<<nb;nb+=cs;while(nb>=8){lz[m++]=cur&255;cur>>>=8;nb-=8}if(code===clear){cs=bits+1;next=eoi+1;for(let i=0;i<nu;i++)tab[used[i]]=0;nu=0}else if(next>(1<<cs)-1&&cs<12)cs++};
+    emit(clear);let p=idx[0];for(let i=1;i<idx.length;i++){const k=idx[i],key=p<<8|k,v=tab[key];if(v)p=v;else{emit(p);if(next<4096){tab[key]=next++;used[nu++]=key}else emit(clear);p=k}}
+    emit(p);emit(eoi);if(nb>0)lz[m++]=cur&255;for(let i=0;i<nu;i++)tab[used[i]]=0;
+    need(m+(m/255|0)+8);for(let i=0;i<m;i+=255){const k=Math.min(255,m-i);out[n++]=k;out.set(lz.subarray(i,i+k),n);n+=k}out[n++]=0;if(onp)onp(++fi)}
+  put(0x3B);return out.slice(0,n);
 }
-function renderFrames(){const L=sheetLayout(),c=mk(L.fw,L.fh),x=c.getContext("2d",{willReadFrequently:true}),frames=[];
-  if(L.fw*L.fh*L.n>90e6)throw new Error("Слишком много пикселей для GIF — уменьшите Scale или FPS");
-  for(let i=0;i<L.n;i++){x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,L.fw,L.fh);render(x,i/P.fps,P.scale);frames.push(x.getImageData(0,0,L.fw,L.fh).data)}return{L,frames}}
-$("ex_gif").onclick=()=>run(async()=>{const{L,frames}=renderFrames(),g=gifEncode(frames,L.fw,L.fh,Math.max(2,Math.round(100/P.fps)),parseInt(P.gifColors)||128);
+// the encoder runs in a worker so the page stays responsive; falls back to the main thread
+function gifWork(frames,w,h,delay,ncol,onp){return new Promise((res,rej)=>{let wk;try{wk=new Worker(URL.createObjectURL(new Blob([gifEncode.toString()+";onmessage=e=>{const d=e.data,g=gifEncode(d.frames,d.w,d.h,d.delay,d.ncol,i=>postMessage({p:i}));postMessage({g},[g.buffer])}"],{type:"text/javascript"})))}catch(e){return res(gifEncode(frames,w,h,delay,ncol))}
+  wk.onmessage=e=>{if(e.data.g){wk.terminate();res(e.data.g)}else onp(e.data.p)};wk.onerror=e=>{wk.terminate();rej(new Error("Не удалось собрать GIF"))};wk.postMessage({frames,w,h,delay,ncol},frames.map(f=>f.buffer))})}
+async function renderFrames(what,each){const L=sheetLayout(),c=mk(L.fw,L.fh),x=c.getContext("2d",{willReadFrequently:true}),frames=[];
+  if(L.fw*L.fh*L.n>90e6)throw new Error("Слишком много пикселей — уменьшите Scale или FPS");
+  for(let i=0;i<L.n;i++){use(cur);x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,L.fw,L.fh);render(x,i/P.fps,P.scale);frames.push(each?await each(c):x.getImageData(0,0,L.fw,L.fh).data);say(what+": кадр "+(i+1)+" из "+L.n);await nextFrame()}return{L,frames}}
+$("ex_gif").onclick=()=>run(async()=>{const fps=P.fps,ncol=parseInt(P.gifColors)||128,{L,frames}=await renderFrames("GIF"),g=await gifWork(frames,L.fw,L.fh,Math.max(2,Math.round(100/fps)),ncol,i=>say("GIF: сжатие "+Math.round(i/L.n*100)+"%"));
   await save(new Blob([g],{type:"image/gif"}),outName()+".gif")},"GIF");
-// video: recorded frame by frame with the browser's own encoder, MP4 where it can, otherwise WebM
+// video: frames are drawn first, then played into the browser's own encoder at the right speed (MP4 where it can, otherwise WebM)
 $("ex_video").onclick=()=>run(async()=>{const types=["video/mp4;codecs=avc1.42E01E","video/mp4","video/webm;codecs=vp9","video/webm"],mime=window.MediaRecorder?types.find(t=>MediaRecorder.isTypeSupported(t)):null;
   if(!mime)throw new Error("Этот браузер не умеет записывать видео");
-  const L=sheetLayout(),c=mk(L.fw+(L.fw&1),L.fh+(L.fh&1)),x=c.getContext("2d"),b=mk(L.fw,L.fh),bx=b.getContext("2d"),bg=$("bgsel").value==="light"?"#ffffff":"#000000";
-  const st=c.captureStream(0),tr=st.getVideoTracks()[0],rec=new MediaRecorder(st,{mimeType:mime,videoBitsPerSecond:8e6}),chunks=[];rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};const done=new Promise(r=>{rec.onstop=r});
-  x.fillStyle=bg;x.fillRect(0,0,c.width,c.height);rec.start();
-  for(let i=0;i<L.n;i++){bx.setTransform(1,0,0,1,0,0);bx.clearRect(0,0,L.fw,L.fh);render(bx,i/P.fps,P.scale);x.fillStyle=bg;x.fillRect(0,0,c.width,c.height);x.drawImage(b,0,0);if(tr.requestFrame)tr.requestFrame();await new Promise(r=>setTimeout(r,1000/P.fps))}
-  await new Promise(r=>setTimeout(r,150));rec.stop();await done;use(cur);
+  const fps=P.fps,bg=$("bgsel").value==="light"?"#ffffff":"#000000",{L,frames}=await renderFrames("Видео",c=>createImageBitmap(c));
+  const c=mk(L.fw+(L.fw&1),L.fh+(L.fh&1)),x=c.getContext("2d"),st=c.captureStream(0),tr=st.getVideoTracks()[0],rec=new MediaRecorder(st,{mimeType:mime,videoBitsPerSecond:Math.min(12e6,Math.max(2e6,c.width*c.height*fps*0.2))}),chunks=[];rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};const done=new Promise(r=>{rec.onstop=r});
+  const put=i=>{x.fillStyle=bg;x.fillRect(0,0,c.width,c.height);x.drawImage(frames[i],0,0);if(tr.requestFrame)tr.requestFrame()};put(0);rec.start();const t0=performance.now();
+  for(let i=0;i<L.n;i++){put(i);say("Видео: запись "+Math.round((i+1)/L.n*100)+"%");const w=t0+(i+1)*1000/fps-performance.now();if(w>0)await new Promise(r=>setTimeout(r,w))}
+  await new Promise(r=>setTimeout(r,150));rec.stop();await done;frames.forEach(f=>f.close&&f.close());
   await save(new Blob(chunks,{type:mime.split(";")[0]}),outName()+(mime.includes("mp4")?".mp4":".webm"))},"видео");
 $("ex_json").onclick=()=>run(async()=>{await save(new Blob([JSON.stringify(buildRaw())],{type:"application/json"}),outName()+"_particles.json")},"JSON частиц");
 

@@ -15,7 +15,7 @@ const D={
 "Сглаживание (выкл. — чёткий пиксель-арт)":["Smoothing (off for crisp pixel art)","Згладжування (вимк. — чіткий піксель-арт)"],
 
 "Закрепить в строке (до 4)":["Pin to the row (up to 4)","Закріпити в рядку (до 4)"],"Ничего не найдено":["Nothing found","Нічого не знайдено"],
-"Большая картинка":["Large image","Велике зображення"],"Отмена":["Cancel","Скасувати"],"Оставить как есть":["Keep as is","Залишити як є"],
+"Большая картинка":["Large image","Велике зображення"],"Отмена":["Cancel","Скасувати"],"Уменьшить":["Downscale","Зменшити"],"Как есть":["Keep","Як є"],"медленнее":["slower","повільніше"],"Плиткой":["Grid","Плиткою"],"Списком":["List","Списком"],"Оставить как есть":["Keep as is","Залишити як є"],
 "Размер при выгрузке потом поднимается параметром Scale на вкладке «Экспорт».":["You can raise the output size later with Scale on the Export tab.","Розмір вивантаження можна збільшити параметром Scale на вкладці «Експорт»."],
 "VFX-пресет":["VFX preset","VFX-пресет"],"Блик":["Glint","Відблиск"],"Взрыв звёзд":["Star burst","Вибух зірок"],"Волна":["Wave","Хвиля"],"Граница эффекта":["Effect bounds","Межа ефекту"],"Движение символа":["Symbol motion","Рух символу"],
 "Клинок":["Blade","Клинок"],"Контур-свечение":["Outline glow","Контур-світіння"],"Молнии":["Lightning","Блискавки"],"Огненный удар":["Fire blast","Вогняний удар"],"Огонь: вариант и тайминг":["Fire: variant & timing","Вогонь: варіант і таймінг"],
@@ -66,8 +66,8 @@ const hex2hsl=x=>{const n=parseInt(x.slice(1),16),r=(n>>16&255)/255,g=(n>>8&255)
 const dlg=document.createElement("dialog");dlg.id="prefs";dlg.setAttribute("aria-labelledby","pfT");document.body.appendChild(dlg);
 function seg(key,opts){const d=document.createElement("div");d.className="seg";d.setAttribute("role","group");opts.forEach(([v,l])=>{const b=document.createElement("button");b.type="button";b.textContent=tr(l);b.setAttribute("aria-pressed",PR.get()[key]===v);b.onclick=()=>{PR.set({[key]:v});[...d.children].forEach(c=>c.setAttribute("aria-pressed",c===b))};d.appendChild(b)});return d}
 function row(label,el,val){const r=document.createElement("div");r.className="pf-row";const l=document.createElement("span");l.className="l";l.textContent=tr(label);if(val){val.className="pf-val";l.appendChild(val)}r.append(l,el);return r}
-function openPrefs(first){
-  const p=PR.get();dlg.innerHTML="";const f=document.createElement("form");f.method="dialog";dlg.appendChild(f);
+function openPrefs(first,right){
+  const p=PR.get();dlg.innerHTML="";dlg.className=first?"first":"pop";dlg.style.setProperty("--pr",(right||8)+"px");const f=document.createElement("form");f.method="dialog";dlg.appendChild(f);
   const hero=document.createElement("div");hero.className="pf-hero";hero.innerHTML="<div class='pf-orb'></div><div class='pf-orb b'></div><h2 id='pfT'></h2><p></p>";hero.children[2].textContent=tr(first?"Добро пожаловать в CustomVFX":"Настройки интерфейса");hero.children[3].textContent=tr(first?"Минута на настройку под себя — и покажем, что где лежит.":"Меняется сразу. Всё хранится в этом браузере.");
   const body=document.createElement("div");body.className="pf-body";f.append(hero,body);
   body.appendChild(row("Язык",seg("lang",[["ru","Русский"],["en","English"],["uk","Українська"]])));
@@ -94,10 +94,12 @@ function openPrefs(first){
   const foot=document.createElement("div");foot.className="pf-foot";const btn=(t,cls,fn)=>{const b=document.createElement("button");b.type="button";b.textContent=tr(t);if(cls)b.className=cls;b.onclick=fn;foot.appendChild(b);return b};
   if(first){btn("Пропустить","grow",()=>{PR.set({setup:1,tour:1});dlg.close()});btn("Начать тур","pri",()=>{PR.set({setup:1});dlg.close();sfx("up");startTour()})}
   else{btn("Показать тур заново","sec grow",()=>{dlg.close();startTour()});btn("Готово","pri",()=>dlg.close())}
-  f.appendChild(foot);dlg.oncancel=()=>{if(first)PR.set({setup:1,tour:1})};dlg.showModal()}
+  f.appendChild(foot);dlg.oncancel=()=>{if(first)PR.set({setup:1,tour:1})};if(dlg.open)dlg.close();first?dlg.showModal():dlg.show()}
+addEventListener("pointerdown",e=>{if(dlg.open&&dlg.className==="pop"&&!dlg.contains(e.target)&&!e.target.closest("#prefsBtn"))dlg.close()},true);
+addEventListener("keydown",e=>{if(e.key==="Escape"&&dlg.open&&dlg.className==="pop")dlg.close()});
 if(parent!==window)document.documentElement.classList.add("embedded");
-$i("prefsBtn").onclick=()=>openPrefs(false);
-addEventListener("message",e=>{if(e.origin===location.origin&&e.data&&e.data.cvfx==="prefs"&&!dlg.open)openPrefs(false)});
+$i("prefsBtn").onclick=()=>dlg.open?dlg.close():openPrefs(false,Math.max(8,innerWidth-$i("prefsBtn").getBoundingClientRect().right));
+addEventListener("message",e=>{if(e.origin===location.origin&&e.data&&e.data.cvfx==="prefs"){if(dlg.open&&dlg.className==="pop")dlg.close();else if(!dlg.open)openPrefs(false,e.data.right)}});
 
 /* ---------- guided tour ---------- */
 const STEPS=[

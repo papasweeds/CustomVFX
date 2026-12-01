@@ -7,8 +7,8 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%279%27 fill=%27%2317171c%27/%3E%3Cpath d=%27M16 5l3 8 8 3-8 3-3 8-3-8-8-3 8-3z%27 fill=%27%232bb8ff%27/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="theme.css?v=12012120">
-<script src="prefs.js?v=12012120"></script>
+<link rel="stylesheet" href="theme.css?v=12012200">
+<script src="prefs.js?v=12012200"></script>
 <style>
   *{box-sizing:border-box}
   html,body{height:100%;margin:0;background:var(--bg);color:var(--tx);font:12.5px/1.4 var(--font);font-weight:var(--fw)}
@@ -102,7 +102,6 @@
   </nav>
   <div id="soonPop" hidden><h4 id="soonH">Скоро появятся</h4><div><b>Звуки</b><span>в разработке</span></div><div><b>Генерация</b><span>в разработке</span></div><div><b>Конструктор</b><span>в разработке</span></div></div>
   <div class="right">
-    <a id="ext" href="https://pixi-spine-viewer-42.vercel.app" target="_blank" rel="noopener" hidden>↗</a>
     <div class="mp">
       <button id="mpBtn" aria-haspopup="true" aria-expanded="false" title="Музыка для работы"><span class="viz lofi" id="mpViz"><i></i><i></i><i></i><i></i></span><span id="mpLbl">Музыка</span></button>
       <div id="mpPop" hidden title="Сочиняется на лету. Дважды так не сыграет.">
@@ -121,14 +120,14 @@
   <div id="vTint" hidden></div>
   <div class="note" id="note" hidden><span id="noteT">Spine Viewer сделал наш коллега — ссылка на автора появится здесь позже. Если окно пустое, откройте его</span> <a href="https://pixi-spine-viewer-42.vercel.app" target="_blank" rel="noopener" id="noteA">в отдельной вкладке</a>.</div>
 </main>
-<script src="music.js?v=12012120"></script>
+<script src="music.js?v=12012200"></script>
 <script>
   const VIEWER="https://pixi-spine-viewer-42.vercel.app",$=id=>document.getElementById(id);
   const tabs=[...document.querySelectorAll("nav button[role=tab]")],fe=$("f-editor"),fv=$("f-viewer");
-  function show(t){tabs.forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===t));const v=t==="viewer";if(v&&!fv.src)fv.src=VIEWER;fe.hidden=v;fv.hidden=!v;$("note").hidden=!v;$("vTint").hidden=!v;$("ext").hidden=!v;try{history.replaceState(null,"","#"+t)}catch(e){}}
+  function show(t){tabs.forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===t));const v=t==="viewer";if(v&&!fv.src)fv.src=VIEWER;fe.hidden=v;fv.hidden=!v;$("note").hidden=!v;$("vTint").hidden=!v;try{history.replaceState(null,"","#"+t)}catch(e){}}
   tabs.forEach(b=>b.addEventListener("click",()=>show(b.dataset.tab)));
   // ?fx=<id> opens the editor on that effect; the editor reports the current effect back so the address can be shared
-  const qs=new URLSearchParams(location.search),q=qs.get("fx"),qp=qs.get("p");fe.src="editor/?v=12012120"+(q?"#"+encodeURIComponent(q)+(qp&&/^[\w-]+$/.test(qp)?"~"+qp:""):"");
+  const qs=new URLSearchParams(location.search),q=qs.get("fx"),qp=qs.get("p");fe.src="editor/?v=12012200"+(q?"#"+encodeURIComponent(q)+(qp&&/^[\w-]+$/.test(qp)?"~"+qp:""):"");
   addEventListener("message",e=>{if(e.origin!==location.origin||e.source!==fe.contentWindow||!e.data||e.data.cvfx!=="fx"||typeof e.data.id!=="string")return;try{history.replaceState(null,"","?fx="+encodeURIComponent(e.data.id)+location.hash)}catch(err){}});
   if(location.hash==="#viewer")show("viewer");
   // loader goes away when the editor reports ready (or after a few seconds whatever happens)
@@ -139,7 +138,7 @@
   document.querySelectorAll("nav .soon").forEach(b=>b.onclick=e=>{e.stopPropagation();const i=+b.dataset.soon;if(!sp.hidden&&sp.querySelector("div.on")===sp.querySelectorAll("div")[i])sp.hidden=true;else{sp.style.left=Math.max(8,b.getBoundingClientRect().left-8)+"px";soonOpen(i)}});
   $("moreBtn").onclick=e=>{e.stopPropagation();sp.style.left="";if(sp.hidden)soonOpen(-1);else sp.hidden=true};
   document.addEventListener("pointerdown",e=>{if(!sp.hidden&&!e.target.closest("#soonPop,nav .soon,#moreBtn"))sp.hidden=true});document.addEventListener("keydown",e=>{if(e.key==="Escape")sp.hidden=true});addEventListener("blur",()=>{sp.hidden=true});
-  $("lookBtn").onclick=()=>{show("editor");try{fe.contentWindow.postMessage({cvfx:"prefs"},location.origin)}catch(e){}};
+  $("lookBtn").onclick=()=>{show("editor");try{fe.contentWindow.postMessage({cvfx:"prefs",right:Math.max(8,innerWidth-$("lookBtn").getBoundingClientRect().right)},location.origin)}catch(e){}};
   // language of the header follows the shared preferences
   const T={en:{"Редактор":"Editor"," эффектов":"","Музыка":"Music","Оформление":"Appearance","Звуки":"Sounds","Генерация":"Generation","Конструктор":"Builder","Скоро появятся":"Coming soon","в разработке":"in development","Музыка для работы":"Music to work to","Сочиняется на лету. Дважды так не сыграет.":"Composed on the fly. It never plays the same way twice.","Spine Viewer сделал наш коллега — ссылка на автора появится здесь позже. Если окно пустое, откройте его":"Spine Viewer was built by our teammate — a link to the author will appear here later. If the frame is empty, open it","в отдельной вкладке":"in a new tab"},
     uk:{"Редактор":"Редактор"," эффектов":" ефектів","Музыка":"Музика","Оформление":"Оформлення","Звуки":"Звуки","Генерация":"Генерація","Конструктор":"Конструктор","Скоро появятся":"Скоро з’являться","в разработке":"у розробці","Музыка для работы":"Музика для роботи","Сочиняется на лету. Дважды так не сыграет.":"Складається на льоту. Двічі так не зіграє.","Spine Viewer сделал наш коллега — ссылка на автора появится здесь позже. Если окно пустое, откройте его":"Spine Viewer зробив наш колега — посилання на автора з’явиться тут пізніше. Якщо вікно порожнє, відкрийте його","в отдельной вкладке":"в окремій вкладці"}}[CVFX_PREFS.get().lang];
