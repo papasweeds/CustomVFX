@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CustomVFX</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%23161920%27/%3E%3Cpath d=%27M16 5l3 8 8 3-8 3-3 8-3-8-8-3 8-3z%27 fill=%27%23ffb347%27/%3E%3C/svg%3E">
 <style>
   :root{--bg:#14161b;--bar:#1c1f27;--line:#2c313c;--ink:#e8eaf0;--mute:#8d94a3;--acc:#ffb347}
   *{box-sizing:border-box}
@@ -41,7 +42,7 @@
   </div>
 </header>
 <main>
-  <iframe id="f-editor" src="editor/" title="Редактор эффектов"></iframe>
+  <iframe id="f-editor" title="Редактор эффектов"></iframe>
   <iframe id="f-viewer" title="Spine Viewer" hidden></iframe>
   <div class="note" id="note" hidden>Spine Viewer — отдельный инструмент команды. Если окно пустое, откройте его <a href="https://pixi-spine-viewer-42.vercel.app" target="_blank" rel="noopener">в отдельной вкладке</a>.</div>
 </main>
@@ -56,6 +57,11 @@
     try{history.replaceState(null,"","#"+t)}catch(e){}
   }
   tabs.forEach(b=>b.addEventListener("click",()=>show(b.dataset.tab)));
+  // ?fx=<id> opens the editor on that effect; the editor reports the current effect back so the address can be shared
+  const q=new URLSearchParams(location.search).get("fx");
+  fe.src="editor/"+(q?"#"+encodeURIComponent(q):"");
+  addEventListener("message",e=>{if(e.origin!==location.origin||e.source!==fe.contentWindow||!e.data||e.data.cvfx!=="fx"||typeof e.data.id!=="string")return;
+    try{history.replaceState(null,"","?fx="+encodeURIComponent(e.data.id)+location.hash)}catch(err){}});
   if(location.hash==="#viewer")show("viewer");
 </script>
 </body>

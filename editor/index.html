@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>CustomVFX — редактор эффектов</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%23161920%27/%3E%3Cpath d=%27M16 5l3 8 8 3-8 3-3 8-3-8-8-3 8-3z%27 fill=%27%23ffb347%27/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -49,6 +50,15 @@
           <button id="reset" title="Вернуть настройки этого эффекта к исходным">Сбросить</button>
           <button id="fold" title="Свернуть или развернуть все группы">Свернуть все</button>
         </div>
+        <details class="acc" id="preBox">
+          <summary>Мои пресеты</summary>
+          <div>
+            <div class="line"><select id="upre" aria-label="Мои пресеты"></select><button id="pdel" class="ic" aria-label="Удалить пресет" title="Удалить выбранный пресет" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg></button></div>
+            <div class="line"><input class="txt" id="pname" placeholder="Название пресета" aria-label="Название пресета"><button id="psave">Сохранить</button></div>
+            <div class="tools"><button id="pdl" title="Скачать текущие настройки файлом, чтобы передать коллеге">Скачать .json</button><label class="btn pimp" title="Загрузить пресет или файл эффекта">Загрузить .json<input type="file" id="pfile" accept=".json,application/json"></label></div>
+            <p class="hint">Пресеты хранятся в этом браузере. Чтобы передать коллеге, скачайте .json — он загружается этой же кнопкой.</p>
+          </div>
+        </details>
         <div id="ctrls"></div>
       </div>
       <div class="pane" data-pane="exp">
@@ -67,11 +77,12 @@
     </div>
   </div>
 </div>
+<div id="toast" role="status" aria-live="polite"></div>
 <script src="js/config.js"></script>
 <script src="js/engine.js"></script>
 <script src="js/kit-core.js"></script>
 <script src="js/kit-presets.js"></script>
 <script src="js/kit-run.js"></script>
-<script src="js/app.js"></script>
+<script src="js/boot.js"></script>
 </body>
 </html>

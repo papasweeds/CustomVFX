@@ -27,7 +27,6 @@ function renderKit(ctx,t,s,fw,fh){
   pass(1);ctx.imageSmoothingEnabled=P.smooth;
 }
 
-for(const k in KIT){const K=KIT[k],pl=KPAL[K.pal],id="k_"+k;FX[id]={kit:k,poster:K.loop?0.3:(K.p||0.45),name:K.n,preset:{kit:k,pad:K.loop?90:120,soft:14,kOnly:!K.sym,kC1:pl[0],kC2:pl[1],kC3:pl[2]}};
-  CTX[id]={P:Object.assign({fx:id,scale:1,fps:30,smooth:true},BASE,FX[id].preset),S:blankS(),dirty:true,poster:true}}
-
-/* ---------- preview ---------- */
+function registerKit(k){const K=KIT[k],pl=Array.isArray(K.pal)&&K.pal.length>=3?K.pal:(KPAL[K.pal]||KPAL.white),id="k_"+k;
+  FX[id]={kit:k,grp:K.grp,poster:K.loop?0.3:0.45,name:K.n,preset:{kit:k,pad:K.loop?90:120,soft:14,kOnly:!K.sym,kC1:pl[0],kC2:pl[1],kC3:pl[2]}};
+  CTX[id]={P:Object.assign({fx:id,scale:1,fps:30,smooth:true},BASE,FX[id].preset),S:blankS(),dirty:true,poster:true};return id}

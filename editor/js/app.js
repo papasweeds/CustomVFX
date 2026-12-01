@@ -39,18 +39,21 @@ function drawTile(k,t){
   const b=tbuf.getContext("2d");b.setTransform(1,0,0,1,0,0);b.clearRect(0,0,fw,fh);render(b,rt(t),ts);
   x.clearRect(0,0,TILE,TILE);x.drawImage(tbuf,(TILE-fw)>>1,(TILE-fh)>>1);
 }
-function selectFx(k){cur=k;ensure(k);PL.t=0;PL.hold=0;$("fx").value=k;$("fxname").textContent=FX[k].name;fitScale();buildPanel();stats();fit();for(const f in tiles)tiles[f].el.classList.toggle("on",f===k)}
-const GALG=[["Основные","Основные эффекты"],["Огонь","Мультяшный огонь"],["Движение","Движение символа"],["3D","Псевдо-3D"],["Боевые","Боевые VFX — вихри, молния, руны, удары"],["Орбы","Магические орбы — циклы"],["UI и удары","UI и удары — взрывы, дым, баффы, рамки"]];
-const galGroup=k=>FX[k].kit?(FX[k].name[0]==="A"?4:FX[k].name[0]==="B"?5:6):FX[k].toon?1:FX[k].tf?(FX[k].name[0]==="3"?3:2):0;
+function selectFx(k){cur=k;ensure(k);PL.t=0;PL.hold=0;$("fx").value=k;$("fxname").textContent=FX[k].name;fitScale();buildPanel();stats();fit();for(const f in tiles)tiles[f].el.classList.toggle("on",f===k);pList();
+  try{history.replaceState(null,"","#"+k);if(parent!==window)parent.postMessage({cvfx:"fx",id:k},location.origin)}catch(e){}}
+const GALG=[["Основные","Основные эффекты"],["Огонь","Мультяшный огонь"],["Движение","Движение символа"],["3D","Псевдо-3D"],["Боевые","Боевые VFX — вихри, молния, руны, удары"],["Орбы","Магические орбы — циклы"],["UI и удары","UI и удары — взрывы, дым, баффы, рамки"],["Загруженные","Загруженные из файла"]];
+const galGroup=k=>FX[k].kit?({combat:4,orb:5,ui:6}[FX[k].grp]??7):FX[k].toon?1:FX[k].tf?(FX[k].name[0]==="3"?3:2):0;
 const galSec=[];let galCat=-1;
 GALG.forEach((g,i)=>{const d=document.createElement("details");d.className="grp";d.open=true;d.innerHTML="<summary></summary><div class='grid'></div>";d.firstChild.textContent=g[1];d.firstChild.appendChild(document.createElement("i"));$("gal").appendChild(d);galSec.push(d)});
-for(const k in FX){const d=document.createElement("button");d.className="tile"+(k===cur?" on":"");d.title=FX[k].name;d.innerHTML="<canvas width='"+TILE+"' height='"+TILE+"'></canvas><span></span>";d.lastChild.textContent=FX[k].name;
+function addTile(k){if(tiles[k]){tiles[k].el.lastChild.textContent=FX[k].name;return}const d=document.createElement("button");d.className="tile"+(k===cur?" on":"");d.title=FX[k].name;d.innerHTML="<canvas width='"+TILE+"' height='"+TILE+"'></canvas><span></span>";d.lastChild.textContent=FX[k].name;
   d.onmouseenter=()=>{hov=k;hovT=0};d.onmouseleave=()=>{if(hov===k){hov=null;CTX[k].poster=true}};d.onclick=()=>{selectFx(k);if(matchMedia("(max-width:860px)").matches)setTab("set")};galSec[galGroup(k)].lastChild.appendChild(d);tiles[k]={el:d,cv:d.firstChild,g:galGroup(k)}}
+for(const k in FX)addTile(k);
 const galEmpty=document.createElement("div");galEmpty.className="empty";galEmpty.textContent="Ничего не найдено";galEmpty.hidden=true;$("gal").appendChild(galEmpty);
 function galFilter(){const q=$("q").value.trim().toLowerCase(),n=GALG.map(()=>0);for(const k in tiles){const t=tiles[k],ok=(galCat<0||t.g===galCat)&&(!q||FX[k].name.toLowerCase().includes(q));t.el.hidden=!ok;if(ok)n[t.g]++}
   let tot=0;galSec.forEach((d,i)=>{d.hidden=!n[i];d.firstChild.lastChild.textContent=n[i];tot+=n[i];if(q&&n[i])d.open=true});galEmpty.hidden=tot>0}
 {const mkChip=(lbl,i)=>{const b=document.createElement("button");b.textContent=lbl;b.setAttribute("aria-pressed",i===galCat);b.onclick=()=>{galCat=i;[...$("chips").children].forEach((c,j)=>c.setAttribute("aria-pressed",j-1===i));galFilter()};$("chips").appendChild(b)};mkChip("Все",-1);GALG.forEach((g,i)=>mkChip(g[0],i))}
 $("q").oninput=galFilter;galFilter();
+if(BOOT.error||BOOT.failed.length){const w=document.createElement("div");w.className="empty warn";w.textContent=BOOT.error?"Библиотека эффектов не загрузилась ("+BOOT.error.message+"). Доступны только встроенные эффекты.":"Не загрузились файлы: "+BOOT.failed.join(", ");$("gal").prepend(w)}
 function setTab(t){$("app").dataset.tab=t;document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===t||(t==="lib"&&b.dataset.tab==="set"&&!matchMedia("(max-width:860px)").matches)));requestAnimationFrame(fit)}
 document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
 $("libtg").onclick=()=>{$("app").classList.toggle("nolib");fit()};
@@ -124,6 +127,36 @@ $("fx").onchange=e=>selectFx(e.target.value);$("fxname").textContent=FX[cur].nam
 $("reset").onclick=()=>{applyFx(cur);use(cur);ensure(cur);fitScale();buildPanel();changed()};
 $("fold").onclick=()=>{const ds=[...document.querySelectorAll("#ctrls .acc")],open=ds.some(d=>d.open);ds.forEach(d=>{d.open=!open});$("fold").textContent=open?"Развернуть все":"Свернуть все"};
 setTab(matchMedia("(max-width:860px)").matches?"lib":"set");
+
+/* ---------- toast, user presets, import ---------- */
+let toastT=0;function toast(t,err){const el=$("toast");el.textContent=t;el.className="on"+(err?" err":"");clearTimeout(toastT);toastT=setTimeout(()=>{el.className=""},err?5200:2600)}
+const PKEY="cvfx.presets.v1",PSKIP=["fx","scale","fps","smooth","kit"],pxKey=k=>PXKEYS.includes(k)||k==="pad"||k==="soft";let UP=[];
+try{const v=JSON.parse(localStorage.getItem(PKEY)||"[]");if(Array.isArray(v))UP=v}catch(e){}
+const pStore=()=>{try{localStorage.setItem(PKEY,JSON.stringify(UP))}catch(e){toast("Браузер не дал сохранить пресет",1)}};
+// pixel values are stored relative to the reference image size so a preset fits any picture
+function snap(){const o={};for(const k in P){const v=P[k],t=typeof v;if(PSKIP.includes(k)||(t!=="number"&&t!=="string"&&t!=="boolean"))continue;o[k]=pxKey(k)&&t==="number"?+(v/IMG.K).toFixed(3):v}return o}
+function applySnap(o){for(const k in o){if(!(k in P)||PSKIP.includes(k)||typeof o[k]!==typeof P[k])continue;P[k]=pxKey(k)?nice(o[k]*IMG.K):o[k]}buildPanel();changed()}
+function pList(sel){const s=$("upre"),mine=UP.filter(p=>p.fx===cur);s.innerHTML="";const o0=document.createElement("option");o0.value="";o0.textContent=mine.length?"Выбрать пресет ("+mine.length+")":"Для этого эффекта пресетов нет";s.appendChild(o0);
+  mine.forEach(p=>{const o=document.createElement("option");o.value=p.id;o.textContent=p.name;s.appendChild(o)});s.value=sel&&mine.some(p=>p.id===sel)?sel:"";$("pdel").disabled=!s.value}
+$("upre").onchange=e=>{const p=UP.find(p=>p.id===e.target.value);$("pdel").disabled=!p;if(p){applySnap(p.params);$("pname").value=p.name}};
+$("psave").onclick=()=>{const name=$("pname").value.trim()||FX[cur].name+" — мой";let p=UP.find(p=>p.fx===cur&&p.name===name);if(p)p.params=snap();else{p={id:"p"+Date.now().toString(36),fx:cur,name,params:snap()};UP.push(p)}pStore();pList(p.id);toast("Пресет «"+name+"» сохранён")};
+$("pdel").onclick=()=>{const id=$("upre").value,p=UP.find(p=>p.id===id);if(!p)return;UP=UP.filter(q=>q!==p);pStore();pList();toast("Пресет «"+p.name+"» удалён")};
+$("pdl").onclick=()=>{const name=$("pname").value.trim()||FX[cur].name,o={type:"cvfx-preset",version:1,fx:cur,name,params:snap()};
+  save(new Blob([JSON.stringify(o,null,2)],{type:"application/json"}),(clean(name)||clean(cur))+".preset.json").then(()=>toast("Файл пресета скачан")).catch(e=>toast(e.message,1))};
+$("pfile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
+  try{const o=JSON.parse(await f.text());
+    if(o&&o.type==="cvfx-preset"){if(!FX[o.fx])throw new Error("В библиотеке нет эффекта «"+o.fx+"»");if(!o.params||typeof o.params!=="object")throw new Error("В файле нет настроек");
+      const p={id:"p"+Date.now().toString(36),fx:o.fx,name:String(o.name||f.name.replace(/\.json$/i,"")),params:o.params};UP.push(p);pStore();selectFx(o.fx);applySnap(p.params);pList(p.id);$("pname").value=p.name;toast("Пресет «"+p.name+"» загружен")}
+    else{const r=addKit(Object.assign({},o,{group:"user"})),id=registerKit(r.id);applyFx(id);addTile(id);tiles[id].g=7;galSec[7].lastChild.appendChild(tiles[id].el);galFilter();selectFx(id);
+      toast(r.skipped.length?"Эффект загружен, пропущены неизвестные слои: "+r.skipped.join(", "):"Эффект «"+FX[id].name+"» загружен",r.skipped.length)}
+  }catch(err){toast("Не удалось загрузить: "+(err instanceof SyntaxError?"это не JSON-файл":err.message),1)}};
+pList();
+
+/* ---------- keyboard ---------- */
+document.addEventListener("keydown",e=>{const t=e.target,tag=t.tagName;if(e.metaKey||e.ctrlKey||e.altKey||tag==="SELECT"||tag==="TEXTAREA"||(tag==="INPUT"&&t.type!=="range"&&t.type!=="checkbox"))return;
+  if(e.code==="Space"){if(tag==="BUTTON"||tag==="SUMMARY")return;e.preventDefault();$("play").onclick()}
+  else if(e.code==="ArrowLeft"||e.code==="ArrowRight"){if(tag==="INPUT")return;e.preventDefault();if(PL.playing)$("play").onclick();PL.hold=0;PL.t=Math.max(0,Math.min(S.duration,PL.t+(e.code==="ArrowLeft"?-1:1)/P.fps*(e.shiftKey?5:1)))}
+  else if(e.code==="KeyR"){$("restart").click()}});
 buildPanel();
 $("smooth").onchange=e=>{for(const k in CTX){CTX[k].P.smooth=e.target.checked;CTX[k].poster=true}};
 $("bgsel").onchange=e=>{$("view").className="view "+e.target.value};
@@ -300,4 +333,4 @@ $("ex_spine").onclick=()=>run(async()=>{const b=buildSpine(),png=await pngBytes(
   await save(zip(files),outName()+"_spine.zip")},"Spine");
 $("ex_json").onclick=()=>run(async()=>{await save(new Blob([JSON.stringify(buildRaw())],{type:"application/json"}),outName()+"_particles.json")},"JSON частиц");
 
-loadImage(DEFAULT_IMG,"scarab").then(()=>requestAnimationFrame(t=>{last=t;tick(t)}));
+loadImage(DEFAULT_IMG,"scarab").then(()=>{const h=decodeURIComponent(location.hash.slice(1));if(FX[h]&&h!==cur)selectFx(h);requestAnimationFrame(t=>{last=t;tick(t)})});

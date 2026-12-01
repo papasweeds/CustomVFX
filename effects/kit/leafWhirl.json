@@ -1,0 +1,15 @@
+{
+  "id": "leafWhirl",
+  "name": "C5 · Вспышка → вихрь листьев",
+  "group": "ui",
+  "duration": 1.1,
+  "palette": "teal",
+  "layers": [
+    {"y":"smoke","a":0,"d":0.3,"n":7,"r":0.4,"sp":0.3,"c":2,"c2":"#fff2a0","hold":0.3},
+    {"y":"disc","a":0,"d":0.2,"r0":0.3,"r1":0.9,"a0":1,"a1":0,"c":"#fff2a0","soft":1},
+    {"y":"burst","a":0.16,"d":0.9,"n":12,"helix":1,"hr":0.8,"y0":0.1,"rise":0.25,"spinT":7,"sz":0.13,"c":0,"c2":1,"shape":"leaf","orient":0,"rs":1,"stg":0.2,"fo":0.4},
+    {"y":"orbit","a":0.2,"d":0.8,"rx":0.9,"ry":0.28,"turns":2,"len":2.6,"w":0.03,"c":1},
+    {"y":"burst","a":0.2,"d":0.6,"n":6,"r0":0.5,"dist":0.5,"sz":0.08,"c":"#ffb060","shape":"spark","orient":0,"tw":1},
+    {"y":"sym","k":"flash","a":0,"d":0.16,"v":0.8}
+  ]
+}

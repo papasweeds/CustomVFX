@@ -1,0 +1,14 @@
+{
+  "id": "iceCube",
+  "name": "C1 · Ледяные кристаллы",
+  "group": "ui",
+  "duration": 0.75,
+  "palette": "ice",
+  "layers": [
+    {"y":"disc","z":-1,"a":0,"d":0.7,"r0":0.5,"r1":1,"a0":0.7,"a1":0,"c":0,"soft":1},
+    {"y":"burst","a":0,"d":0.7,"n":7,"r0":0.05,"dist":0.35,"sz":0.32,"c":1,"c2":0,"shape":"shard","ol":0.02,"orient":0,"grow":1,"shr":0.9,"fo":0.4,"e":"back"},
+    {"y":"burst","a":0.1,"d":0.5,"n":8,"r0":0.3,"dist":0.6,"sz":0.07,"c":2,"shape":"spark","orient":0,"tw":1},
+    {"y":"sym","k":"tint","a":0,"d":0.6,"v":0.6,"c":0},
+    {"y":"sym","k":"flash","a":0,"d":0.12,"v":0.6}
+  ]
+}

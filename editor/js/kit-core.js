@@ -151,11 +151,3 @@ KP.cells=function(c,f,L,t,li){pnInit(P.seed);const N=96,r=L.r*(1+0.025*Math.sin(
   if(L.line){c.globalAlpha=1;c.strokeStyle=kcol(L.c2??1);c.lineWidth=L.line;c.beginPath();c.arc(0,0,r,0,6.2832);c.stroke()}c.restore()};
 KP.smoke=function(c,f,L,t,li){KP.nf(c,f,Object.assign({k:"puff",amp:0.28,fq:3.2,m:0.2,co:9,shade:1,fo:L.fo??0.25,c:L.c2??L.c,c2:L.c,ol:L.ol?0.1:0},L,{c:L.c2??L.c,c2:L.c}),t,li)};
 const KPAL={arc:["#e24bff","#ffa6ff","#3a0a5c"],fire:["#ff3a12","#ffc23a","#4a0d05"],water:["#1f7dff","#8fe6ff","#082a66"],volt:["#ffe24a","#fff7b0","#2a2208"],gold:["#ffc23a","#fff2a8","#5a3204"],blood:["#e0261c","#ff7a5c","#2a0606"],ice:["#7fd6ff","#e8fbff","#0c3a66"],teal:["#2fd3b5","#b8fff0","#06403a"],smoke:["#3d4f8a","#6f84c4","#141a33"],dust:["#c9b08f","#f3e3c8","#4a3a28"],green:["#2fe05a","#c8ffb0","#064016"],pink:["#ff5fd0","#ffc8f2","#5a0a4a"],slime:["#ffd23a","#fff6a0","#6a4a00"],violet:["#8a5cff","#d8c8ff","#1c0a4a"],white:["#ffffff","#dff3ff","#20304a"]};
-const vortex=(turnDir)=>[
-  {y:"nf",k:"vortex",a:-.01,d:.39,n:2,r0:.72,r1:.1,tail0:.88,tail1:.3,turns:1.3,len:3.2,th:.46,amp:.95,fq:3.6,fl:2.8,c:0,c2:1,c3:2,m:.14,co:.3,ol:.14,rim:.5,dir:turnDir||1,fi:.01,fo:.08},
-  {y:"burst",a:0,d:.38,n:46,r0:1.15,dist:-.9,spin:3.5*(turnDir||1),sz:.04,c:1,c2:0,stg:.55,fo:.2,tw:1},
-  {y:"disc",a:.26,d:.18,r0:.14,r1:.4,a0:1,a1:.9,c:2,c2:1,soft:1,core:.6},
-  {y:"nf",k:"ring",a:.36,d:.25,r0:.6,r1:.84,th0:.2,th1:.07,kill:1.15,amp:1.05,fq:3.8,fl:1.4,c:0,c2:1,c3:2,m:.18,co:.5,ol:.12,rim:.5,fi:.03,fo:.35},
-  {y:"ring",a:.36,d:.2,r0:.55,r1:.8,w0:.06,w1:.03,c:2,fo:.25},{y:"burst",a:.36,d:.16,n:22,r0:.1,dist:.55,sz:.035,c:2,shape:"line",fo:.5},
-  {y:"burst",a:.46,d:.34,n:50,r0:.72,dist:.35,sz:.07,c:0,c2:1,fo:.6,shape:"shard",orient:0,rs:1},
-  {y:"burst",a:.44,d:.4,n:24,r0:.6,dist:.6,sz:.028,c:2,fo:.5,tw:1},{y:"sym",k:"flash",a:.34,d:.2,v:.8},{y:"sym",k:"pop",a:.34,d:.5,v:.12}];
