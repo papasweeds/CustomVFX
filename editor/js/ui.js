@@ -13,8 +13,7 @@ const D={
 "Название пресета":["Preset name","Назва пресету"],"Хранятся в этом браузере. Чтобы передать коллеге, скачайте .json.":["Stored in this browser. Download the .json to share it.","Зберігаються в цьому браузері. Щоб передати колезі, завантажте .json."],
 "Размер и кадры":["Size & frames","Розмір і кадри"],"Файлы":["Files","Файли"],"Выгрузка":["Output","Вивантаження"],"Имя файлов":["File name","Ім’я файлів"],"Версия Spine":["Spine version","Версія Spine"],
 "Сглаживание (выкл. — чёткий пиксель-арт)":["Smoothing (off for crisp pixel art)","Згладжування (вимк. — чіткий піксель-арт)"],
-"Спрайт-лист → ZIP":["Sprite sheet → ZIP","Спрайт-лист → ZIP"],".png + .json — эффект целиком, как в предпросмотре":[".png + .json — the whole effect as previewed",".png + .json — ефект повністю, як у перегляді"],
-"Частицы → JSON":["Particles → JSON","Частинки → JSON"],"сырые данные: позиции, скорости, альфа-ключи":["raw data: positions, velocities, alpha keys","сирі дані: позиції, швидкості, альфа-ключі"],
+
 "Закрепить в строке (до 4)":["Pin to the row (up to 4)","Закріпити в рядку (до 4)"],"Ничего не найдено":["Nothing found","Нічого не знайдено"],
 "Большая картинка":["Large image","Велике зображення"],"Отмена":["Cancel","Скасувати"],"Оставить как есть":["Keep as is","Залишити як є"],
 "Размер при выгрузке потом поднимается параметром Scale на вкладке «Экспорт».":["You can raise the output size later with Scale on the Export tab.","Розмір вивантаження можна збільшити параметром Scale на вкладці «Експорт»."],
@@ -42,7 +41,7 @@ const D={
 "Тяните название параметра влево-вправо, чтобы менять значение. Двойной клик по названию — вернуть как было.":["Drag a setting’s name left or right to change it. Double-click the name to reset it.","Тягніть назву параметра вліво-вправо, щоб змінити значення. Подвійний клік по назві — повернути як було."],
 "Сохраните удачные настройки под именем или скачайте файлом, чтобы передать коллеге.":["Save good settings under a name, or download them as a file to share.","Збережіть вдалі налаштування під іменем або завантажте файлом, щоб передати колезі."],
 "Спрайт-лист, Spine или сырые данные частиц — готовые файлы одним архивом.":["Sprite sheet, Spine or raw particle data — ready files in one archive.","Спрайт-лист, Spine або сирі дані частинок — готові файли одним архівом."],
-"Интерфейс под себя":["Make it yours","Інтерфейс під себе"],"Тема, акцент, размер текста, прозрачность и звуки. Тур можно запустить заново отсюда.":["Theme, accent, text size, transparency and sounds. You can replay this tour from here.","Тема, акцент, розмір тексту, прозорість і звуки. Тур можна запустити знову звідси."]
+"Интерфейс под себя":["Make it yours","Інтерфейс під себе"],"Кнопка «Оформление» вверху, рядом с музыкой: тема, акцент, размер текста, прозрачность. Тур можно запустить заново оттуда.":["The Appearance button at the top, next to the music: theme, accent, text size, transparency. You can replay the tour from there.","Кнопка «Оформлення» вгорі, поруч із музикою: тема, акцент, розмір тексту, прозорість. Тур можна запустити знову звідти."],"Спрайт-лист":["Sprite sheet","Спрайт-лист"],"скоро":["soon","скоро"],"Видео":["Video","Відео"],"Тема, акцент, размер текста, прозрачность и звуки. Тур можно запустить заново отсюда.":["Theme, accent, text size, transparency and sounds. You can replay this tour from here.","Тема, акцент, розмір тексту, прозорість і звуки. Тур можна запустити знову звідси."]
 };
 const lang=PR.get().lang,li=lang==="en"?0:lang==="uk"?1:-1,tr=window.tr=s=>li<0||!D[s]?s:D[s][li];
 function trNode(n){if(li<0)return;
@@ -96,6 +95,7 @@ function openPrefs(first){
   if(first){btn("Пропустить","grow",()=>{PR.set({setup:1,tour:1});dlg.close()});btn("Начать тур","pri",()=>{PR.set({setup:1});dlg.close();sfx("up");startTour()})}
   else{btn("Показать тур заново","sec grow",()=>{dlg.close();startTour()});btn("Готово","pri",()=>dlg.close())}
   f.appendChild(foot);dlg.oncancel=()=>{if(first)PR.set({setup:1,tour:1})};dlg.showModal()}
+if(parent!==window)document.documentElement.classList.add("embedded");
 $i("prefsBtn").onclick=()=>openPrefs(false);
 addEventListener("message",e=>{if(e.origin===location.origin&&e.data&&e.data.cvfx==="prefs"&&!dlg.open)openPrefs(false)});
 
@@ -109,7 +109,7 @@ const STEPS=[
   {sel:"#ctrls",tab:"set",t:"Настройки",d:"Тяните название параметра влево-вправо, чтобы менять значение. Двойной клик по названию — вернуть как было."},
   {sel:"#preBox",tab:"set",t:"Мои пресеты",d:"Сохраните удачные настройки под именем или скачайте файлом, чтобы передать коллеге."},
   {sel:".tabs",tab:"exp",t:"Экспорт",d:"Спрайт-лист, Spine или сырые данные частиц — готовые файлы одним архивом."},
-  {sel:"#prefsBtn",t:"Интерфейс под себя",d:"Тема, акцент, размер текста, прозрачность и звуки. Тур можно запустить заново отсюда."}];
+  {sel:parent!==window?null:"#prefsBtn",t:"Интерфейс под себя",d:parent!==window?"Кнопка «Оформление» вверху, рядом с музыкой: тема, акцент, размер текста, прозрачность. Тур можно запустить заново оттуда.":"Тема, акцент, размер текста, прозрачность и звуки. Тур можно запустить заново отсюда."}];
 let hole=null,card=null,ti=0;
 function endTour(never){if(hole){hole.remove();card.remove();hole=card=null}removeEventListener("resize",place);removeEventListener("keydown",tourKey,true);PR.set({tour:1});if(!never)sfx("ok")}
 function tourKey(e){if(e.key==="Escape"){e.preventDefault();endTour()}else if(e.key==="ArrowRight"||e.key==="Enter"){e.preventDefault();step(1)}else if(e.key==="ArrowLeft"){e.preventDefault();step(-1)}}

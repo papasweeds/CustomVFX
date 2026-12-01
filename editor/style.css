@@ -345,3 +345,45 @@ svg.fill{fill:currentColor;stroke:none}
   .ld b{position:absolute;inset:23px;background:var(--acc);clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);animation:ldPulse 1s ease-in-out infinite}
   @keyframes ldSpin{to{transform:rotate(360deg)}}@keyframes ldPulse{0%,100%{transform:scale(.7) rotate(0)}50%{transform:scale(1.15) rotate(45deg)}}
   @media(prefers-reduced-motion:reduce){.ld i,.ld b{animation-duration:3s}}
+
+/* ===== round 6: steppers, pill sliders with a round handle, soft sticky headers, equal export cards ===== */
+.embedded #prefsBtn{display:none}
+#slotBtn{opacity:.5}
+.stp{display:flex;align-items:center;height:26px;border-radius:8px;background:var(--field);overflow:hidden}
+.stp .num{flex:1;min-width:0;height:26px;border-radius:0;background:transparent;text-align:center;padding:0 2px}
+.stp .num:focus{box-shadow:none}.stp:focus-within{box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 24%,transparent)}
+.stp button{width:20px;height:26px;padding:0;justify-content:center;border-radius:0;color:var(--mut);font-size:14px;line-height:1}
+.stp button:hover{background:var(--hover);color:var(--tx)}
+.row{grid-template-columns:minmax(96px,1.5fr) minmax(40px,1fr) 88px 14px}
+.row input[type=range]{height:18px}
+.row input[type=range]::-webkit-slider-runnable-track{height:14px;border-radius:7px;background:linear-gradient(to right,var(--acc) calc(6px + (100% - 12px)*var(--pn,0)),var(--field) 0)}
+.row input[type=range]::-moz-range-track{height:14px;border-radius:7px;background:linear-gradient(to right,var(--acc) calc(6px + (100% - 12px)*var(--pn,0)),var(--field) 0)}
+.row input[type=range]::-webkit-slider-thumb{width:12px;height:12px;margin-top:1px;border-radius:50%;background:var(--thumb);box-shadow:0 0 0 1px #0004,0 1px 3px #0006}
+.row input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%}
+/* floating headers: what scrolls under them blurs and fades instead of being cut by a line */
+.grp>summary,.acc>summary,.tools{background:color-mix(in srgb,var(--panel) 72%,transparent);backdrop-filter:blur(16px) saturate(1.2);-webkit-backdrop-filter:blur(16px) saturate(1.2);border-top:0}
+.grp>summary::after,.acc>summary::after,.tools::after{content:"";position:absolute;left:0;right:0;top:100%;height:16px;pointer-events:none;background:linear-gradient(color-mix(in srgb,var(--panel) 85%,transparent),transparent)}
+.grp,.acc{border-top:1px solid var(--line)}.grp:first-child,.acc:first-of-type{border-top:0}
+/* favourites: badge follows the card corner, star and plus chips are the same circles */
+.fav{top:5px;right:5px;width:22px;height:22px;border-radius:0 9px 0 9px}
+.chips button[data-cat="-2"],.chips .chipadd{width:26px;height:26px;padding:0;justify-content:center;border-radius:50%}
+/* export: equal cards */
+.exports{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:8px 12px 0}
+.xc{height:auto;aspect-ratio:1;padding:8px 4px;flex-direction:column;justify-content:center;align-items:center;gap:5px;border-radius:14px;background:var(--field);white-space:normal;text-align:center;line-height:1.2}
+.xc svg{width:26px;height:26px;stroke-width:1.5}.xc b{font-weight:var(--fwb,600);font-size:11.5px}.xc small{font-size:10.5px;color:var(--dim)}
+.xc:hover{background:var(--hover)}.xc.pri{background:var(--acc);color:var(--acc-ink)}.xc.pri small{color:inherit;opacity:.75}.xc.pri:hover{background:var(--acc-h)}
+.xc.soon,.xc.soon:hover{background:transparent;border:1px dashed var(--b2);color:var(--dim);opacity:1}
+.xc:disabled{opacity:.45}.xc.soon:disabled{opacity:.8}
+@media(max-width:860px){
+  .row{grid-template-columns:minmax(0,1fr) 124px 24px;grid-template-areas:"l n b" "r r r"}
+  .row .stp{grid-area:n;height:34px;border-radius:10px}.stp .num{height:34px}.stp button{width:34px;height:34px;font-size:18px}
+  .row input[type=range]{height:40px}
+  .row input[type=range]::-webkit-slider-runnable-track{height:40px;border-radius:20px;background:linear-gradient(to right,var(--acc) calc(20px + (100% - 40px)*var(--pn,0)),var(--field) 0)}
+  .row input[type=range]::-moz-range-track{height:40px;border-radius:20px;background:linear-gradient(to right,var(--acc) calc(20px + (100% - 40px)*var(--pn,0)),var(--field) 0)}
+  .row input[type=range]::-webkit-slider-thumb{width:30px;height:30px;margin-top:5px;border-radius:50%;background:var(--thumb);box-shadow:0 0 0 1px #0003,0 2px 6px #0006}
+  .row input[type=range]::-moz-range-thumb{width:30px;height:30px;border-radius:50%}
+  .fav{width:26px;height:26px}.chips button[data-cat="-2"],.chips .chipadd{width:28px;height:28px}
+}
+
+.xc,.xc.pri{border-radius:14px;padding:8px 4px}
+.fav{background:#0007}

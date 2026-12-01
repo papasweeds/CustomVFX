@@ -120,11 +120,12 @@ function addRow(host,it){
   const d=document.createElement("div");
   if(Array.isArray(it)){
     const [k,label,min,mx,step]=it,max=PXKEYS.includes(k)||k==="pad"||k==="soft"?Math.max(mx,Math.ceil(P[k]*2)):mx,short=label.replace(/\s*\(.*\)\s*$/,"");d.className="row";d.title=label;
-    d.innerHTML="<label for='r_"+k+"'></label><input type='range' id='r_"+k+"' min='"+min+"' max='"+max+"' step='"+step+"' value='"+P[k]+"' tabindex='-1'><input type='number' class='num' min='"+min+"' step='"+step+"' value='"+P[k]+"'><button class='rst' aria-label='Вернуть значение по умолчанию' title='Вернуть значение по умолчанию'>↺</button>";
-    const lb=d.children[0],rg=d.children[1],nm=d.children[2],rs=d.children[3],dv=DEF[k],dec=(String(step).split(".")[1]||"").length;lb.textContent=short;nm.setAttribute("aria-label",label);
-    const mark=()=>{d.classList.toggle("mod",typeof dv==="number"&&Math.abs(P[k]-dv)>1e-9);rg.style.setProperty("--p",Math.max(0,Math.min(100,(P[k]-min)/(max-min||1)*100))+"%")};
+    d.innerHTML="<label for='r_"+k+"'></label><input type='range' id='r_"+k+"' min='"+min+"' max='"+max+"' step='"+step+"' value='"+P[k]+"' tabindex='-1'><span class='stp'><button type='button' class='dec' aria-label='Меньше' tabindex='-1'>−</button><input type='number' class='num' min='"+min+"' step='"+step+"' value='"+P[k]+"'><button type='button' class='inc' aria-label='Больше' tabindex='-1'>+</button></span><button class='rst' aria-label='Вернуть значение по умолчанию' title='Вернуть значение по умолчанию'>↺</button>";
+    const lb=d.children[0],rg=d.children[1],nm=d.querySelector(".num"),rs=d.querySelector(".rst"),bigStep=Math.max(step,Math.round((max-min)/40/step)*step),dv=DEF[k],dec=(String(step).split(".")[1]||"").length;lb.textContent=short;nm.setAttribute("aria-label",label);
+    const mark=()=>{d.classList.toggle("mod",typeof dv==="number"&&Math.abs(P[k]-dv)>1e-9);const pn=Math.max(0,Math.min(1,(P[k]-min)/(max-min||1)));rg.style.setProperty("--p",pn*100+"%");rg.style.setProperty("--pn",pn)};
     const set=v=>{v=Math.max(min,+(+v).toFixed(dec+2));P[k]=v;rg.value=v;nm.value=v;mark();changed()};
     rg.oninput=()=>set(parseFloat(rg.value));
+    d.querySelector(".dec").onclick=e=>set(Math.max(min,P[k]-(e.shiftKey?step:bigStep)));d.querySelector(".inc").onclick=e=>set(Math.min(max,P[k]+(e.shiftKey?step:bigStep)));
     nm.onchange=()=>{const v=parseFloat(nm.value);if(isFinite(v)&&v>=min)set(v);else nm.value=P[k]};
     rs.onclick=()=>{if(typeof dv==="number")set(dv)};lb.ondblclick=rs.onclick;
     // drag the label left/right to scrub the value, like in design tools
