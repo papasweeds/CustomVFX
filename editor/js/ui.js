@@ -130,6 +130,8 @@ function place(){if(!hole)return;const s=STEPS[ti],el=s.sel&&document.querySelec
 function step(d){ti+=d;if(ti<0)ti=0;if(ti>=STEPS.length)return endTour();const s=STEPS[ti];
   if(s.tab&&typeof setTab==="function"&&(mob()||s.tab!=="lib"))setTab(s.tab);if(!mob()&&s.tab==="lib")$i("app").classList.remove("nolib");
   const el=s.sel&&document.querySelector(s.sel);if(el&&el.scrollIntoView)el.scrollIntoView({block:"nearest"});
+  // keep the target clear of the sticky toolbar above it
+  if(el){const tl=document.querySelector(".tools");if(tl&&!tl.contains(el)&&tl.offsetParent){let sc=el.parentElement;while(sc&&sc!==document.body&&!(/(auto|scroll)/.test(getComputedStyle(sc).overflowY)&&sc.scrollHeight>sc.clientHeight+1))sc=sc.parentElement;const d=tl.getBoundingClientRect().bottom+6-el.getBoundingClientRect().top,same=sc&&sc.contains(tl);if(same&&d>0){if(sc===document.body||!sc)scrollBy(0,-d);else sc.scrollTop-=d}}}
   card.innerHTML="<div class='tour-dots'></div><h3></h3><p></p><p class='tour-n'></p><div class='tour-b'></div><button class='tour-x'></button>";STEPS.forEach((_,i)=>{const dd=document.createElement("i");if(i===ti)dd.className="on";card.firstChild.appendChild(dd)});
   card.children[1].textContent=tr(s.t);card.children[2].textContent=tr(s.d);card.children[3].textContent=s.note?tr(s.note):"";card.children[3].hidden=!s.note;
   const bb=card.children[4],btn=(t,cls,fn)=>{const b=document.createElement("button");b.textContent=tr(t);b.className=cls;b.onclick=fn;bb.appendChild(b);return b};
