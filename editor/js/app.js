@@ -1,0 +1,288 @@
+"use strict";
+// UI: playback, gallery, panel, export
+const cv=$("cv"),cx2=cv.getContext("2d");let vs=1;
+const rt=t=>P.reverse&&!S.loop?Math.max(0,S.duration-t):t;
+function fit(){
+  if(!IMG.src)return;const v=$("view"),cw=S.W+2*P.pad,ch=S.H+2*P.pad;
+  const k=Math.min((v.clientWidth-24)/cw,(v.clientHeight-24)/ch),dpr=window.devicePixelRatio||1;vs=Math.max(0.05,k)*dpr;LAY={};
+  cv.width=Math.max(1,Math.round(cw*vs));cv.height=Math.max(1,Math.round(ch*vs));
+  cv.style.width=cv.width/dpr+"px";cv.style.height=cv.height/dpr+"px";
+}
+function paint(){
+  if(!IMG.src)return;cx2.setTransform(1,0,0,1,0,0);cx2.clearRect(0,0,cv.width,cv.height);
+  render(cx2,rt(PL.t),vs);
+  if($("guides").checked){
+    cx2.lineWidth=Math.max(1,vs);cx2.setLineDash([3*vs,2*vs]);
+    cx2.strokeStyle="#f4c542";cx2.strokeRect(0.5,0.5,cv.width-1,cv.height-1);
+    cx2.strokeStyle="#49b6e0";cx2.strokeRect(P.pad*vs,P.pad*vs,S.W*vs,S.H*vs);cx2.setLineDash([]);
+  }
+  $("scrub").value=S.duration?Math.round(PL.t/S.duration*1000):0;
+  $("time").textContent=PL.t.toFixed(2)+" / "+S.duration.toFixed(2)+" c";
+}
+let last=0;
+function tick(now){
+  const dt=Math.min(0.1,(now-last)/1000);last=now;
+  use(cur);if(PL.playing&&IMG.src){
+    if(PL.hold>0){PL.hold-=dt;if(PL.hold<=0)PL.t=0}
+    else{PL.t+=dt*parseFloat($("speed").value);if(PL.t>=S.duration){PL.t=S.duration;PL.hold=S.loop?0.001:0.5}}
+  }
+  if(PL.t>S.duration)PL.t=0;
+  paint();
+  if(hov){ensure(hov);hovT+=dt;if(hovT>S.duration+(S.loop?0:0.4))hovT=0;drawTile(hov,Math.min(hovT,S.duration))}
+  else{const k=Object.keys(FX).find(k=>CTX[k].poster);if(k){CTX[k].poster=false;ensure(k);drawTile(k,S.duration*(FX[k].poster||0.5))}}
+  use(cur);requestAnimationFrame(tick);
+}
+const TILE=Math.round(150*Math.min(2,window.devicePixelRatio||1)),tiles={},tbuf=mk(8,8);let hov=null,hovT=0;
+function drawTile(k,t){
+  const c=tiles[k].cv,x=c.getContext("2d"),cw=S.W+2*P.pad,ch=S.H+2*P.pad,ts=(TILE-6)/Math.max(cw,ch),fw=Math.round(cw*ts),fh=Math.round(ch*ts);
+  if(tbuf.width!==fw||tbuf.height!==fh){tbuf.width=fw;tbuf.height=fh}
+  const b=tbuf.getContext("2d");b.setTransform(1,0,0,1,0,0);b.clearRect(0,0,fw,fh);render(b,rt(t),ts);
+  x.clearRect(0,0,TILE,TILE);x.drawImage(tbuf,(TILE-fw)>>1,(TILE-fh)>>1);
+}
+function selectFx(k){cur=k;ensure(k);PL.t=0;PL.hold=0;$("fx").value=k;fitScale();buildPanel();stats();fit();for(const f in tiles)tiles[f].el.classList.toggle("on",f===k)}
+const galGroup=k=>FX[k].kit?(FX[k].name[0]==="A"?"Боевые VFX — вихри, молния, руны, удары":FX[k].name[0]==="B"?"Магические орбы — циклы":"UI и удары — взрывы, дым, баффы, рамки"):FX[k].toon?"Мультяшный огонь":FX[k].tf?(FX[k].name[0]==="3"?"Псевдо-3D":"Движение символа"):"Основные эффекты";let galLast="";
+for(const k in FX){const gg=galGroup(k);if(gg!==galLast){galLast=gg;const hd=document.createElement("div");hd.className="galh";hd.textContent=gg;$("gal").appendChild(hd)}
+  const d=document.createElement("button");d.className="tile"+(k===cur?" on":"");d.innerHTML="<canvas width='"+TILE+"' height='"+TILE+"'></canvas><span></span>";d.lastChild.textContent=FX[k].name;
+  d.onmouseenter=()=>{hov=k;hovT=0};d.onmouseleave=()=>{if(hov===k){hov=null;CTX[k].poster=true}};d.onclick=()=>selectFx(k);$("gal").appendChild(d);tiles[k]={el:d,cv:d.firstChild}}
+function frameCount(){return Math.max(1,Math.ceil(S.duration*P.fps)+(S.loop?0:1))}
+function sheetLayout(){
+  const fw=Math.round((S.W+2*P.pad)*P.scale),fh=Math.round((S.H+2*P.pad)*P.scale),n=frameCount();
+  const cols=Math.max(1,Math.min(n,Math.ceil(Math.sqrt(n*fw*fh)/fw))),rows=Math.ceil(n/cols);
+  return{fw,fh,n,cols,rows,w:cols*fw,h:rows*fh};
+}
+function stats(){
+  if(!IMG.src)return;const L=sheetLayout(),n=S.parts.length;
+  let h="Картинка <b>"+S.W+"×"+S.H+"</b>";
+  if(FALL.includes(P.fx))h+=" · "+(P.fx==="crack"?"осколков":"частиц")+" <b>"+n+"</b>";
+  h+=" · длительность <b>"+S.duration.toFixed(2)+" c</b> · спрайт-лист <b>"+L.n+"</b> кадров, <b>"+L.w+"×"+L.h+"</b>";
+  if(FX[P.fx].spine&&FALL.includes(P.fx)){const per=P.fx==="crack"?900:760+(P.tintAmt>0?260:0)+(P.round>0?330:0)+(P.punch>0?120:0)+(P.pspin>0?70:0),mb=n*per/1e6;
+    h+=" · Spine: <b>"+(n+1)+"</b> костей, ≈<b>"+mb.toFixed(2)+" МБ</b> JSON — "+(n<=300?"лёгкий":n<=800?"средний":"<span class='warn'>тяжёлый, уменьши «Макс. частиц»</span>")}
+  if(L.w>8192||L.h>8192)h+=" · <span class='warn'>лист больше 8192 — уменьши Scale или FPS</span>";
+  $("stats").innerHTML=h;
+}
+
+/* ---------- controls ---------- */
+let dirty=false;
+function changed(){CTX[cur].dirty=true;CTX[cur].poster=true;if(dirty)return;dirty=true;requestAnimationFrame(()=>{dirty=false;ensure(cur);stats();fit()})}
+const nice=v=>Math.abs(v)>=10?Math.round(v):Math.round(v*10)/10;
+function fitScale(){let g=0;while(P.scale>0.25&&g++<40){const L=sheetLayout();if(L.w<=8192&&L.h<=8192)break;P.scale-=0.25}}
+function applyFx(fx){
+  const c=CTX[fx],p=c.P,pr=FX[fx].preset,keep={scale:p.scale,fps:p.fps,smooth:p.smooth};Object.assign(p,BASE,pr,keep);if(FX[fx].toon||fx==="blast")Object.assign(p,PAL[p.toonPal]);
+  for(const k of PXKEYS)p[k]=nice(p[k]*IMG.K);if("pad" in pr){p.pad=Math.round(pr.pad*IMG.K);p.soft=Math.round(pr.soft*IMG.K)}c.dirty=true;c.poster=true;
+}
+function addRow(host,it){
+  const d=document.createElement("div");
+  if(Array.isArray(it)){
+    const [k,label,min,mx,step]=it,max=PXKEYS.includes(k)||k==="pad"||k==="soft"?Math.max(mx,Math.ceil(P[k]*2)):mx;d.className="row";
+    d.innerHTML="<label for='r_"+k+"'>"+label+"</label><input type='range' id='r_"+k+"' min='"+min+"' max='"+max+"' step='"+step+"' value='"+P[k]+"'><input type='number' min='"+min+"' step='"+step+"' value='"+P[k]+"' aria-label='"+label+"'>";
+    const rg=d.children[1],nm=d.children[2];
+    rg.oninput=()=>{P[k]=parseFloat(rg.value);nm.value=rg.value;changed()};
+    nm.onchange=()=>{const v=parseFloat(nm.value);if(isFinite(v)&&v>=min){P[k]=v;rg.value=v;changed()}else nm.value=P[k]};
+  }else if(it.type==="check"){
+    d.className="chk";d.innerHTML="<input type='checkbox' id='c_"+it.k+"'"+(P[it.k]?" checked":"")+"><label for='c_"+it.k+"'>"+it.l+"</label>";
+    d.children[0].onchange=e=>{P[it.k]=e.target.checked;if(it.k==="reverse")buildPanel();changed()};
+  }else{
+    d.className="line";
+    d.innerHTML="<label for='c_"+it.k+"'>"+it.l+"</label>"+(it.type==="color"?"<input type='color' id='c_"+it.k+"' value='"+P[it.k]+"'>":"<select id='c_"+it.k+"'>"+it.opts.map(o=>"<option value='"+o[0]+"'"+(P[it.k]===o[0]?" selected":"")+">"+o[1]+"</option>").join("")+"</select>");
+    d.children[1].oninput=e=>{P[it.k]=e.target.value;if(it.pal){Object.assign(P,PAL[P.toonPal]);P.toonLineW=nice(P.toonLineW*IMG.K);buildPanel()}if(it.mode){P.toonBehind=["perim","ignite"].includes(P.toonMode);buildPanel()}changed()};
+  }
+  host.appendChild(d);
+}
+function buildPanel(){
+  const host=$("ctrls");host.innerHTML="";
+  const gk=FX[P.fx].toon?"toon":FX[P.fx].tf?"tf":FX[P.fx].kit?"kit":P.fx;for(const g of GROUPS){if(g.fx&&!g.fx.includes(gk))continue;const h=document.createElement("h2");h.textContent=g.t;host.appendChild(h);for(const it of g.items)addRow(host,it)}
+  const f=FX[P.fx],ex=$("c_export");ex.innerHTML="";addRow(ex,["scale","Scale",0.25,8,0.25]);addRow(ex,["fps","FPS спрайт-листа",8,60,1]);
+  $("ex_spine").disabled=!f.spine||P.reverse;$("ex_json").disabled=!f.raw||P.reverse;
+  $("spnote").textContent=(P.reverse?"В режиме «задом наперёд» работает только спрайт-лист. ":"")+(FX[P.fx].kit?"VFX-пресет рисуется процедурно и выгружается спрайт-листом. С галочкой «Только эффект» получается чистый слой эффекта без символа.":FX[P.fx].tf?"В Spine уходит всё, кроме тени: одна кость с ключами сдвига, масштаба, поворота, наклона (shear) и затемнения. Знак наклона в Spine не проверен.":FX[P.fx].toon?"Огонь рисуется процедурно и выгружается спрайт-листом. С галочкой «Только огонь» получается отдельный слой — клади его под символ или поверх.":{
+    toon:"Мультяшный огонь рисуется процедурно и выгружается спрайт-листом. С галочкой «Только огонь» получается отдельный слой.",
+    glint:"Блики выгружаются спрайт-листом. С галочкой «Только блик» получается отдельный слой — накладывай его в режиме Add.",
+    crack:"В Spine уходят осколки с падением и вращением. Трещины, свечение, лучи, тряска и оттяжка — только в спрайт-листе.",
+    pop:"В Spine уходит картинка с ключами масштаба и поворота. Кольцо, лучи и вспышка — только в спрайт-листе.",
+    puff:"Пуф рисуется процедурно и выгружается спрайт-листом.",
+    blast:"Огненный удар рисуется процедурно и выгружается спрайт-листом. Это цикл с паузой.",
+    slash:"В Spine уходят две половины с разлётом и вращением (3 кости). Клинок — только в спрайт-листе.",
+    stars:"В Spine уходит всё: картинка и звёзды отдельными картинками, по кости на звезду.",
+    aura:"В Spine уходит всё: картинка, контур и волны одной доп. картинкой (несколько костей).",
+    dissolve0:"",
+    dissolve:"В Spine уходят частицы целиком, свечение — additive-слотами с картинкой _glow. Мерцание — только в спрайт-листе."}[P.fx]||
+    "В Spine уходят частицы (движение, окраска, размер, вращение, скругление) и свечение — отдельными additive-слотами с картинкой _glow. Молнии, пламя, искры и мерцание — только в спрайт-листе.");
+}
+for(const k in FX){const o=document.createElement("option");o.value=k;o.textContent=FX[k].name;$("fx").appendChild(o)}
+$("fx").onchange=e=>selectFx(e.target.value);
+buildPanel();
+$("smooth").onchange=e=>{for(const k in CTX){CTX[k].P.smooth=e.target.checked;CTX[k].poster=true}};
+$("bgsel").onchange=e=>{$("view").className="view "+e.target.value};
+$("play").onclick=()=>{PL.playing=!PL.playing;$("play").textContent=PL.playing?"⏸ Пауза":"▶ Играть"};
+$("restart").onclick=()=>{PL.t=0;PL.hold=0};
+$("scrub").oninput=e=>{PL.t=e.target.value/1000*S.duration;PL.hold=0;if(PL.playing)$("play").onclick()};
+$("nm").onchange=e=>{IMG.name=clean(e.target.value)||"dissolve";e.target.value=IMG.name};
+window.addEventListener("resize",fit);
+function clean(s){return String(s).replace(/\.[^.]+$/,"").replace(/[^\w\-]+/g,"_").replace(/^_+|_+$/g,"")}
+
+/* ---------- image loading ---------- */
+function loadImage(url,name){
+  return new Promise((res,rej)=>{const im=new Image();im.onload=()=>{
+    const c=mk(im.naturalWidth,im.naturalHeight);c.getContext("2d",{willReadFrequently:true}).drawImage(im,0,0);
+    IMG.src=c;IMG.W=c.width;IMG.H=c.height;PL.t=0;PL.hold=0;IMG.K=Math.max(0.25,Math.max(c.width,c.height)/366);prepImage();SPRITES={};
+    for(const k in CTX){CTX[k].P.scale=Math.max(c.width,c.height)>1400?0.25:Math.max(c.width,c.height)>700?0.5:1;applyFx(k)}
+    if(name){IMG.name=clean(name)||"dissolve";$("nm").value=IMG.name}
+    ensure(cur);fitScale();buildPanel();stats();fit();res();
+  };im.onerror=()=>rej(new Error("не удалось прочитать картинку"));im.src=url})
+}
+function takeFile(f){if(!f||!/^image\//.test(f.type))return say("Это не картинка");
+  const u=URL.createObjectURL(f);loadImage(u,f.name).catch(e=>say(e.message)).finally(()=>URL.revokeObjectURL(u))}
+$("file").onchange=e=>takeFile(e.target.files[0]);
+["dragenter","dragover"].forEach(ev=>document.addEventListener(ev,e=>{e.preventDefault();$("view").classList.add("drag")}));
+["dragleave","drop"].forEach(ev=>document.addEventListener(ev,e=>{e.preventDefault();$("view").classList.remove("drag")}));
+document.addEventListener("drop",e=>takeFile(e.dataTransfer.files[0]));
+document.addEventListener("paste",e=>{for(const it of e.clipboardData.items)if(it.kind==="file")return takeFile(it.getAsFile())});
+function say(m){$("msg").textContent=m||""}
+
+/* ---------- export helpers ---------- */
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^c>>>1:c>>>1;t[n]=c>>>0}return t})();
+function crc32(u8){let c=-1;for(let i=0;i<u8.length;i++)c=CRC[(c^u8[i])&255]^c>>>8;return(c^-1)>>>0}
+function zip(files){
+  const enc=new TextEncoder(),chunks=[],central=[];let off=0;
+  for(const f of files){
+    const nm=enc.encode(f.name),crc=crc32(f.data),h=new DataView(new ArrayBuffer(30));
+    h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,0,true);
+    h.setUint16(10,0,true);h.setUint16(12,0x21,true);h.setUint32(14,crc,true);h.setUint32(18,f.data.length,true);
+    h.setUint32(22,f.data.length,true);h.setUint16(26,nm.length,true);h.setUint16(28,0,true);
+    chunks.push(new Uint8Array(h.buffer),nm,f.data);
+    const c=new DataView(new ArrayBuffer(46));
+    c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(10,0,true);
+    c.setUint16(12,0,true);c.setUint16(14,0x21,true);c.setUint32(16,crc,true);c.setUint32(20,f.data.length,true);c.setUint32(24,f.data.length,true);
+    c.setUint16(28,nm.length,true);c.setUint32(42,off,true);
+    central.push(new Uint8Array(c.buffer),nm);off+=30+nm.length+f.data.length;
+  }
+  let csize=0;for(const c of central)csize+=c.length;
+  const e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);
+  e.setUint32(12,csize,true);e.setUint32(16,off,true);
+  return new Blob([...chunks,...central,new Uint8Array(e.buffer)],{type:"application/zip"});
+}
+let DL=null;try{if(window.claude&&window.claude.use)window.claude.use("downloads").then(d=>{DL=d}).catch(()=>{})}catch(e){}
+function saveLocal(blob,name){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+async function save(blob,name){if(DL){try{await DL.save({filename:name,data:blob});return}catch(e){throw new Error("Сохранение отклонено: "+(e&&e.message||e))}}saveLocal(blob,name)}
+const pngBytes=c=>new Promise(r=>c.toBlob(async b=>r(new Uint8Array(await b.arrayBuffer())),"image/png"));
+const txt=s=>new TextEncoder().encode(s);
+const R=(v,d=2)=>{const k=Math.pow(10,d);return Math.round(v*k)/k};
+const hx=v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,"0");
+const outName=()=>IMG.name+"_"+P.fx+(P.reverse&&!S.loop?"_rev":"");
+
+/* ---------- sprite sheet ---------- */
+function buildSheet(){
+  const L=sheetLayout(),nm=outName();
+  if(L.w>8192||L.h>8192)throw new Error("Лист "+L.w+"×"+L.h+" больше 8192 px — уменьши Scale или FPS");
+  const sheet=mk(L.w,L.h),sc=sheet.getContext("2d"),fr=mk(L.fw,L.fh),fc=fr.getContext("2d"),frames={},names=[];
+  for(let i=0;i<L.n;i++){
+    fc.setTransform(1,0,0,1,0,0);fc.clearRect(0,0,L.fw,L.fh);render(fc,rt(Math.min(S.duration,i/P.fps)),P.scale);
+    const x=(i%L.cols)*L.fw,y=Math.floor(i/L.cols)*L.fh;sc.drawImage(fr,x,y);
+    const key=nm+"_"+String(i).padStart(4,"0");names.push(key);
+    frames[key]={frame:{x,y,w:L.fw,h:L.fh},rotated:false,trimmed:false,spriteSourceSize:{x:0,y:0,w:L.fw,h:L.fh},sourceSize:{w:L.fw,h:L.fh},duration:R(1000/P.fps,3)};
+  }
+  const json={frames,animations:{[nm]:names},meta:{app:"particle-dissolve",version:"3.0",effect:P.fx,image:nm+"_sheet.png",format:"RGBA8888",size:{w:L.w,h:L.h},scale:String(P.scale),fps:P.fps,frameCount:L.n,columns:L.cols,rows:L.rows,frameSize:{w:L.fw,h:L.fh},padding:P.pad,sourceImage:{w:S.W,h:S.H},loop:!!S.loop,reversed:!!(P.reverse&&!S.loop),blend:P.fx==="glint"&&P.gOnly?"add":"normal"}};
+  return{sheet,json};
+}
+
+/* ---------- spine ---------- */
+function scaledImage(src){
+  const s=P.scale,c=mk(Math.round(S.W*s),Math.round(S.H*s)),x=c.getContext("2d");x.imageSmoothingEnabled=P.smooth;x.drawImage(src,0,0,c.width,c.height);return c;
+}
+function spineWrap(bones,slots,att,anim,iw,ih,rnd,extra){extra=extra||[];
+  const s=P.scale,nm=IMG.name,cw=(S.W+2*P.pad)*s,ch=(S.H+2*P.pad)*s;
+  const json={skeleton:{hash:"pd"+P.seed+"_"+bones.length,spine:$("spver").value.trim()||"4.3.23",x:R(-cw/2),y:R(-ch/2),width:R(cw),height:R(ch),images:"./images/",audio:""},
+    bones,slots,skins:[{name:"default",attachments:att}],animations:{[P.fx]:anim}};
+  const f=P.smooth?"Linear":"Nearest",pg=n=>n+".png\nsize:"+iw+","+ih+"\nfilter:"+f+","+f+"\n"+n+"\nbounds:0,0,"+iw+","+ih+"\n";
+  return{json,atlas:pg(nm)+(rnd?"\n"+pg(nm+"_round"):"")+extra.map(e=>"\n"+e.name+".png\nsize:"+e.canvas.width+","+e.canvas.height+"\nfilter:Linear,Linear\n"+e.name+"\nbounds:0,0,"+e.canvas.width+","+e.canvas.height+"\n").join(""),round:rnd,extra};
+}
+function sampleKeys(D,fn){const out=[],n=Math.max(1,Math.ceil(D*30));for(let i=0;i<=n;i++){const t=Math.min(D,i/30);out.push(fn(i===n?D:t,R(i===n?D:t,4)))}return out}
+function buildSpine(){
+  const s=P.scale,W=S.W,H=S.H,nm=IMG.name,iw=Math.max(1,Math.round(W*s)),ih=Math.max(1,Math.round(H*s));
+  if(P.fx==="pop"){
+    const sc=[],ro=[],n=Math.ceil(P.popDur*30);
+    for(let i=0;i<=n;i++){const t=Math.min(P.popDur,i/30),st=popState(i===n?P.popDur:t);sc.push({time:R(t,4),x:R(st.sx,4),y:R(st.sy,4)});ro.push({time:R(t,4),value:R(-st.rot,3)})}
+    if(P.popPause>0){sc.push({time:R(S.duration,4)});ro.push({time:R(S.duration,4)})}
+    return spineWrap([{name:"root"},{name:"img",parent:"root"}],[{name:"img",bone:"img",attachment:nm}],{img:{[nm]:{width:iw,height:ih}}},{bones:{img:{scale:sc,rotate:ro}}},iw,ih,false);
+  }
+  if(FX[P.fx].tf){
+    const D=S.duration,tr=[],sc=[],ro=[],shr=[],col=[];
+    sampleKeys(D,(t,tm)=>{const st=tfState(t),g=hx(255*(1-st.shade));tr.push({time:tm,x:R(st.x*s),y:R(-st.y*s)});sc.push({time:tm,x:R(st.sx,4),y:R(st.sy,4)});ro.push({time:tm,value:R(-st.rot,3)});
+      shr.push({time:tm,x:R(-Math.atan(st.kx)*180/Math.PI,3),y:0});col.push({time:tm,color:g+g+g+hx(255*st.al)})});
+    return spineWrap([{name:"root"},{name:"img",parent:"root"}],[{name:"img",bone:"img",attachment:nm}],{img:{[nm]:{width:iw,height:ih}}},{slots:{img:{rgba:col}},bones:{img:{translate:tr,scale:sc,rotate:ro,shear:shr}}},iw,ih,false);
+  }
+  if(P.fx==="stars"){
+    const px=128,imgs=[{name:nm+"_star1",canvas:starImage(P.stCol,px)},{name:nm+"_star2",canvas:starImage(P.stCol2,px)}],bones=[{name:"root"},{name:"img",parent:"root"}],back=[],front=[],att={img:{[nm]:{width:iw,height:ih}}},ab={},as={},D=P.stDur;
+    ab.img={scale:sampleKeys(D,(t,tm)=>{const g=t/D,k=g<1?1+0.1*P.punch*Math.exp(-5*g)*Math.sin(g*11):1;return{time:tm,x:R(k,4),y:R(k,4)}})};
+    S.bits.forEach((b,i)=>{const id="s"+i,an=imgs[b.col].name;bones.push({name:id,parent:"root"});(b.front?front:back).push({name:id,bone:id,attachment:an,color:"ffffff00"});att[id]={[an]:{width:px,height:px}};
+      const tr=[],sc=[],ro=[],al=[{time:0,value:0}];let on=false;
+      sampleKeys(D,(t,tm)=>{const st=starAt(b,t);if(!st){if(on){al.push({time:tm,value:0});on=false}return}const k=Math.max(0.001,P.stSize*b.sz*st.sc*s/px);
+        if(!on){al.push({time:tm,value:1});on=true}tr.push({time:tm,x:R((st.x-W/2)*s),y:R((H/2-st.y)*s)});sc.push({time:tm,x:R(k,4),y:R(k,4)});ro.push({time:tm,value:R(-st.rot,2)})});
+      ab[id]={translate:tr,scale:sc,rotate:ro};as[id]={alpha:al}});
+    return spineWrap(bones,back.concat([{name:"img",bone:"img",attachment:nm}],front),att,{slots:as,bones:ab},iw,ih,false,imgs);
+  }
+  if(P.fx==="aura"){
+    const m=S.silM,halo=mk(Math.round((W+2*m)*s),Math.round((H+2*m)*s)),hx2=halo.getContext("2d");hx2.imageSmoothingEnabled=true;
+    if(P.auGlow>0){const k=Math.max(2,P.auW*s*0.9),g=mk(Math.ceil(halo.width/k),Math.ceil(halo.height/k)),gx=g.getContext("2d");gx.drawImage(S.sil,0,0,g.width,g.height);hx2.globalAlpha=Math.min(1,P.auGlow);hx2.drawImage(g,0,0,halo.width,halo.height);hx2.globalAlpha=1}
+    hx2.drawImage(S.sil,0,0,halo.width,halo.height);
+    const an=nm+"_aura",bones=[{name:"root"}],slots=[],att={},ab={},as={},D=S.duration;
+    for(let k=0;k<=P.auN;k++){const id=k<P.auN?"echo"+k:"outline";bones.push({name:id,parent:"root"});slots.push({name:id,bone:id,attachment:an});att[id]={[an]:{width:halo.width,height:halo.height}};
+      ab[id]={scale:sampleKeys(D,(t,tm)=>{const st=auraState(t),v=k<P.auN?st.ech[k].sc:st.osc;return{time:tm,x:R(v,4),y:R(v,4)}})};
+      as[id]={alpha:sampleKeys(D,(t,tm)=>{const st=auraState(t);return{time:tm,value:R(k<P.auN?st.ech[k].al:st.oal,3)}})}}
+    bones.push({name:"img",parent:"root"});slots.push({name:"img",bone:"img",attachment:nm});att.img={[nm]:{width:iw,height:ih}};
+    return spineWrap(bones,slots,att,{slots:as,bones:ab},iw,ih,false,[{name:an,canvas:halo}]);
+  }
+  const parts=isParts(),rnd=parts&&P.round>0,tint=parts&&P.tintAmt>0;let C="ffffff";
+  const glowOn=parts&&P.glow>0,gstep=Math.max(1,Math.ceil(S.order.length/140)),gslots=[],gname=nm+"_glow",extra=[];
+  if(glowOn){const gc=mk(64,64),gx=gc.getContext("2d"),gg=gx.createRadialGradient(32,32,0,32,32,32);gg.addColorStop(0,"rgba(255,255,255,1)");gg.addColorStop(0.4,"rgba(255,255,255,0.45)");gg.addColorStop(1,"rgba(255,255,255,0)");gx.fillStyle=gg;gx.fillRect(0,0,64,64);extra.push({name:gname,canvas:gc})}
+  if(tint){const c=P.tintCol,m=i=>255+(parseInt(c.substr(1+i*2,2),16)-255)*P.tintAmt;C=hx(m(0))+hx(m(1))+hx(m(2))}
+  const bones=[{name:"root"}],slots=[],att={},ab={},as={};
+  S.order.forEach((p,i)=>{
+    const id="p"+i,cx=p.x+p.w/2,cy=p.y+p.h/2,ox=p.cr?p.cr[0]:0,oy=p.cr?p.cr[1]:0;
+    const poly=p.poly?p.poly.map(q=>[Math.min(W,Math.max(0,q[0])),Math.min(H,Math.max(0,q[1]))]):[[p.x+p.w,p.y+p.h],[p.x,p.y+p.h],[p.x,p.y],[p.x+p.w,p.y]];
+    const uvs=[],vs=[],tri3=[],edges=[],n=poly.length;
+    poly.forEach((q,k)=>{uvs.push(R(q[0]/W,5),R(q[1]/H,5));vs.push(R((q[0]+ox-cx)*s),R((cy-q[1]-oy)*s));edges.push(k*2,((k+1)%n)*2)});
+    for(let k=1;k<n-1;k++)tri3.push(0,k,k+1);
+    bones.push({name:id,parent:"root",x:R((cx-W/2)*s),y:R((H/2-cy)*s)});
+    slots.push({name:id,bone:id,attachment:id});
+    const mesh=path=>({type:"mesh",path,uvs,triangles:tri3,vertices:vs,hull:n,edges,width:iw,height:ih});
+    att[id]={[id]:mesh(nm)};if(rnd)att[id][id+"r"]=mesh(nm+"_round");
+    const dt=p.tEnd-p.t0,t0=R(p.t0,4),t1=R(p.tEnd,4);
+    const dx=p.vx*dt*s,y1=-(p.vy*dt+0.5*p.g*dt*dt)*s,va=-p.vy*s,vb=-(p.vy+p.g*dt)*s,ta=R(p.t0+dt/3,4),tb=R(p.t0+2*dt/3,4);
+    const b={translate:[{time:t0,curve:[ta,R(dx/3),tb,R(2*dx/3),ta,R(va*dt/3),tb,R(y1-vb*dt/3)]},{time:t1,x:R(dx),y:R(y1)}]};
+    if(p.cr&&p.t0>0.001){const k0={x:R(-ox*s),y:R(oy*s)};b.translate.unshift(Object.assign({time:0},k0));if(p.tc>0.001&&p.tc<p.t0-0.001)b.translate.splice(1,0,Object.assign({time:R(p.tc,4)},k0))}
+    const rs=p.rot||p.rs;if(rs)b.rotate=[{time:t0},{time:t1,value:R(-rs*dt)}];
+    const sh=parts?P.shrink:0,pk=(parts?0.6:0.25)*P.punch;
+    if(sh>0||pk>0){const sk=[{time:t0}],kv=(u,m)=>{const v=R((1-sh*u/dt)*m,3);return{time:R(p.t0+u,4),x:v,y:v}};
+      if(pk>0&&dt>0.16)sk.push(kv(0.07,1+pk),kv(0.14,1));sk.push({time:t1,x:R(1-sh,3),y:R(1-sh,3)});b.scale=sk}
+    ab[id]=b;
+    const ks=[],tl={};let prev=-1;
+    if(tint){if(P.heat>0&&p.t0-P.heat>0){prev=R(p.t0-P.heat,4);ks.push({time:prev,color:"ffffffff"})}if(t0>prev){prev=t0;ks.push({time:t0,color:C+"ff"})}}
+    for(const [t,a] of p.keys){const tt=R(t,4);if(tt<=prev)continue;prev=tt;ks.push(tint?{time:tt,color:C+hx(a*255)}:{time:tt,value:R(a,3)})}
+    if(ks.length<2)ks.push(tint?{time:R(prev+0.0001,4),color:C+"00"}:{time:R(prev+0.0001,4),value:0});
+    const l=ks[ks.length-1];if(tint)l.color=C+"00";else l.value=0;
+    tl[tint?"rgba":"alpha"]=ks;if(rnd)tl.attachment=[{time:t0,name:id+"r"}];
+    as[id]=tl;
+    if(glowOn&&i%gstep===0&&dt>0.12){const gid="g"+i,k=R((p.w+P.glowR*3)*Math.sqrt(gstep)*s/64,3);
+      gslots.push({name:gid,bone:id,attachment:gname,color:C+"00",blend:"additive"});att[gid]={[gname]:{width:64,height:64,scaleX:k,scaleY:k}};
+      as[gid]={alpha:[{time:t0,value:0},{time:R(p.t0+0.06,4),value:R(Math.min(1,P.glow*0.6),3)},{time:t1,value:0}]}}
+  });
+  return spineWrap(bones,slots.concat(gslots),att,{slots:as,bones:ab},iw,ih,rnd,extra);
+}
+function buildRaw(){
+  return{meta:{app:"particle-dissolve",version:"3.0",effect:P.fx,image:IMG.name+".png",width:S.W,height:S.H,scale:P.scale,cell:P.cell,padding:P.pad,softness:softPx(),duration:R(S.duration,4),fps:P.fps,
+      round:P.round,shrink:P.shrink,punch:P.punch,tint:{color:P.tintCol,amount:P.tintAmt,heat:P.heat},
+      note:"x,y — левый верх частицы в px исходной картинки, ось Y вниз. pos(t)=p+v*(t-t0), по Y ещё +0.5*g*(t-t0)^2. spin — °/с по часовой. alpha — линейно между ключами [t,a]; до первого ключа 1."},
+    particles:S.order.map(p=>({src:[p.x,p.y,p.w,p.h],t0:R(p.t0,4),tEnd:R(p.tEnd,4),v:[R(p.vx),R(p.vy)],g:R(p.g),spin:R(p.rs||0),alpha:p.keys.map(k=>[R(k[0],4),R(k[1],3)])}))};
+}
+async function run(fn,label){say("Собираю "+label+"…");await new Promise(r=>setTimeout(r,30));
+  try{await fn();say("Готово: "+label)}catch(e){say(e.message)}}
+$("ex_sheet").onclick=()=>run(async()=>{const b=buildSheet(),n=outName();
+  await save(zip([{name:n+"_sheet.png",data:await pngBytes(b.sheet)},{name:n+"_sheet.json",data:txt(JSON.stringify(b.json))}]),n+"_spritesheet.zip")},"спрайт-лист");
+$("ex_spine").onclick=()=>run(async()=>{const b=buildSpine(),png=await pngBytes(scaledImage(S.src)),nm=IMG.name;
+  const files=[{name:nm+".json",data:txt(JSON.stringify(b.json))},{name:"images/"+nm+".png",data:png},{name:nm+".png",data:png},{name:nm+".atlas",data:txt(b.atlas)}];
+  if(b.round){const pr=await pngBytes(scaledImage(S.srcR));files.push({name:"images/"+nm+"_round.png",data:pr},{name:nm+"_round.png",data:pr})}
+  for(const e of b.extra||[]){const pe=await pngBytes(e.canvas);files.push({name:"images/"+e.name+".png",data:pe},{name:e.name+".png",data:pe})}
+  await save(zip(files),outName()+"_spine.zip")},"Spine");
+$("ex_json").onclick=()=>run(async()=>{await save(new Blob([JSON.stringify(buildRaw())],{type:"application/json"}),outName()+"_particles.json")},"JSON частиц");
+
+loadImage(DEFAULT_IMG,"scarab").then(()=>requestAnimationFrame(t=>{last=t;tick(t)}));
