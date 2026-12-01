@@ -55,7 +55,7 @@ SPL.pose=function(K,t){
   for(let i=0;i<nb;i++){const b=B[i];st.lx[i]=b.x;st.ly[i]=b.y;st.lr[i]=b.r;st.lsx[i]=b.sx;st.lsy[i]=b.sy}
   for(let i=0;i<S.length;i++){st.att[i]=S[i].att;const c=S[i].c,d=st.col[i];d[0]=c[0];d[1]=c[1];d[2]=c[2];d[3]=c[3];st.order[i]=i}
   for(const an in K.defs||{})K.defs[an]=null;
-  for(const A of K.anims){const ta=A.dur<=0?0:A.loop?t%A.dur:Math.min(t,A.dur);
+  for(const A of K.anims){const oa=K.ov&&K.ov.an&&K.ov.an[A.name];if(oa&&oa.off)continue;const tt=oa?Math.max(0,t-(oa.sh||0))*(oa.sp||1):t,ta=A.dur<=0?0:A.loop?tt%A.dur:Math.min(tt,A.dur);
     for(const e of A.bones){const i=e.i;
       if(e.tr&&SPL.samp(e.tr,ta,tmp)){st.lx[i]=B[i].x+tmp[0];st.ly[i]=B[i].y+tmp[1]}
       if(e.ro&&SPL.samp(e.ro,ta,tmp))st.lr[i]=B[i].r+tmp[0];
@@ -75,6 +75,7 @@ SPL.pose=function(K,t){
         for(const [slot,off] of offs){while(oi!==slot)un[ui++]=oi++;ord[oi+off]=oi++}
         while(oi<n)un[ui++]=oi++;for(let i=n-1;i>=0;i--)if(ord[i]===-1)ord[i]=un[--ui];
         for(let i=0;i<n;i++)st.order[i]=ord[i]}}}
+  if(K.ov&&K.ov.sl)for(let i=0;i<S.length;i++){const o=K.ov.sl[i];if(!o)continue;if(o.hide)st.att[i]=null;const d=st.col[i];if(o.c){d[0]*=o.c[0];d[1]*=o.c[1];d[2]*=o.c[2]}if(o.a!=null)d[3]*=o.a}
   const w=st.w,R=Math.PI/180;
   for(let i=0;i<nb;i++){const r=st.lr[i]*R,la=Math.cos(r)*st.lsx[i],lb=-Math.sin(r)*st.lsy[i],lc=Math.sin(r)*st.lsx[i],ld=Math.cos(r)*st.lsy[i],p=B[i].p,o=i*6;
     if(p<0){w[o]=la;w[o+1]=lb;w[o+2]=lc;w[o+3]=ld;w[o+4]=st.lx[i];w[o+5]=st.ly[i]}

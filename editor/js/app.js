@@ -97,7 +97,8 @@ function tileMenu(k,x,y){popMenu(x,y,(m,shut)=>{const item=(lbl,on,fn,col)=>{con
   const head=document.createElement("div");head.className="menu-h";head.textContent=FX[k].name;m.appendChild(head);
   item("★ Избранное",FAV.has(k),()=>{FAV.has(k)?FAV.delete(k):FAV.add(k);tiles[k].el.classList.toggle("isfav",FAV.has(k));try{localStorage.setItem("cvfx.fav.v1",JSON.stringify([...FAV]))}catch(err){}galFilter()});
   TABS.forEach(t=>item((t.icon?t.icon+" ":"")+t.name,t.fx.includes(k),()=>{t.fx=t.fx.includes(k)?t.fx.filter(x=>x!==k):[...t.fx,k];tabsSave();galFilter()},t.color));
-  if(!TABS.length){const h=document.createElement("div");h.className="menu-h";h.textContent="Свои вкладки создаются кнопкой «+» над списком";m.appendChild(h)}})}
+  if(!TABS.length){const h=document.createElement("div");h.className="menu-h";h.textContent="Свои вкладки создаются кнопкой «+» над списком";m.appendChild(h)}
+  if(FX[k].user||tiles[k].g===7){const b=document.createElement("button");b.textContent="Удалить из моих эффектов";b.style.color="var(--err)";b.onclick=()=>{shut();userDelete(k)};m.appendChild(b)}})}
 [...$("legend").children].forEach(b=>{b.onclick=()=>{galKind=galKind===b.dataset.k?null:b.dataset.k;[...$("legend").children].forEach(c=>c.setAttribute("aria-pressed",c.dataset.k===galKind));galFilter()}});
 chipsBuild();
 $("q").oninput=galFilter;galFilter();
@@ -180,8 +181,8 @@ function buildPanel(){
     d.innerHTML="<summary></summary><div></div>";d.firstChild.textContent=g.t;d.ontoggle=()=>{ACC[g.t]=d.open};host.appendChild(d);for(const it of g.items)addRow(d.lastChild,it)}
   const f=FX[P.fx],ex=$("c_export");ex.innerHTML="";addRow(ex,["scale","Scale",0.25,8,0.25]);addRow(ex,["fps","Кадров в секунду",8,60,1]);addRow(ex,{k:"gifColors",l:"Цветов в GIF",type:"select",opts:[["256","256"],["128","128"],["64","64"],["32","32"],["16","16"],["8","8"]]});
   setFilter();
-  $("ex_spine").disabled=!f.spine||P.reverse;$("ex_json").disabled=!f.raw||P.reverse;
-  $("spnote").textContent=(P.reverse?"В режиме «задом наперёд» работает только спрайт-лист. ":"")+(FX[P.fx].sp?"Готовый Spine-эффект. Спрайт-лист выгружается отсюда; исходные файлы Spine (skeleton.json и картинки) лежат в репозитории в effects/spine/"+FX[P.fx].sp+"/.":FX[P.fx].kit?"VFX-пресет рисуется процедурно и выгружается спрайт-листом. С галочкой «Только эффект» получается чистый слой эффекта без символа.":FX[P.fx].tf?"В Spine уходит всё, кроме тени: одна кость с ключами сдвига, масштаба, поворота, наклона (shear) и затемнения. Знак наклона в Spine не проверен.":FX[P.fx].toon?"Огонь рисуется процедурно и выгружается спрайт-листом. С галочкой «Только огонь» получается отдельный слой — клади его под символ или поверх.":{
+  $("ex_spine").disabled=!(f.spine||f.sp)||P.reverse;$("ex_json").disabled=!(f.raw||f.sp)||P.reverse;if(f.sp)spPanel(host);
+  $("spnote").textContent=(P.reverse?"В режиме «задом наперёд» работает только спрайт-лист. ":"")+(FX[P.fx].sp?"Spine-эффект. «Spine» выгружает skeleton JSON с вашими правками анимаций и слотов и папку images, «JSON» — только сам JSON. Положение, размер, общий оттенок и свечение попадают только в спрайт-лист, GIF и видео.":FX[P.fx].kit?"VFX-пресет рисуется процедурно и выгружается спрайт-листом. С галочкой «Только эффект» получается чистый слой эффекта без символа.":FX[P.fx].tf?"В Spine уходит всё, кроме тени: одна кость с ключами сдвига, масштаба, поворота, наклона (shear) и затемнения. Знак наклона в Spine не проверен.":FX[P.fx].toon?"Огонь рисуется процедурно и выгружается спрайт-листом. С галочкой «Только огонь» получается отдельный слой — клади его под символ или поверх.":{
     toon:"Мультяшный огонь рисуется процедурно и выгружается спрайт-листом. С галочкой «Только огонь» получается отдельный слой.",
     glint:"Блики выгружаются спрайт-листом. С галочкой «Только блик» получается отдельный слой — накладывай его в режиме Add.",
     crack:"В Spine уходят осколки с падением и вращением. Трещины, свечение, лучи, тряска и оттяжка — только в спрайт-листе.",
@@ -235,23 +236,62 @@ async function unzip(buf){const dv=new DataView(buf),u8=new Uint8Array(buf),out=
     if(method===0)out[name]=raw;else if(method===8)out[name]=new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer())}
   return out}
 function addLocalTile(id){applyFx(id);addTile(id);tiles[id].g=7;galSec[7].lastChild.appendChild(tiles[id].el);galFilter();selectFx(id)}
-async function importFile(f){
-  if(!f)return;
-  try{
-    if(/\.zip$/i.test(f.name)){const r=await spFromZip(await unzip(await f.arrayBuffer()),f.name.replace(/\.zip$/i,""));addLocalTile(r.id);return toast(r.missing?"Эффект загружен, не найдено картинок: "+r.missing:"Эффект «"+FX[r.id].name+"» загружен",r.missing)}
-    const o=JSON.parse(await f.text());
-    if(o&&o.bones&&o.slots&&o.skins)throw new Error("это Spine JSON без картинок — загрузите zip, где рядом лежит папка images");
-    if(o&&o.type==="cvfx-preset"){if(!FX[o.fx])throw new Error("В библиотеке нет эффекта «"+o.fx+"»");if(!o.params||typeof o.params!=="object")throw new Error("В файле нет настроек");
-      const p={id:"p"+Date.now().toString(36),fx:o.fx,name:String(o.name||f.name.replace(/\.json$/i,"")),params:o.params};UP.push(p);pStore();selectFx(o.fx);applySnap(p.params);pList(p.id);$("pname").value=p.name;toast("Пресет «"+p.name+"» загружен")}
-    else{const r=addKit(Object.assign({},o,{group:"user"})),id=registerKit(r.id);addLocalTile(id);
-      toast(r.skipped.length?"Эффект загружен, пропущены неизвестные слои: "+r.skipped.join(", "):"Эффект «"+FX[id].name+"» загружен",r.skipped.length)}
-  }catch(err){toast("Не удалось загрузить: "+(err instanceof SyntaxError?"это не JSON-файл":err.message),1)}}
+// ----- taking in effects: a file, several files, a folder or a zip, dropped on the preview or picked with "+"
+const UDB={open(){return this.p||(this.p=new Promise((res,rej)=>{const r=indexedDB.open("cvfx",1);r.onupgradeneeded=()=>r.result.createObjectStore("fx",{keyPath:"id"});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}))},
+  async tx(mode,fn){const db=await this.open();return new Promise((res,rej)=>{const t=db.transaction("fx",mode),q=fn(t.objectStore("fx"));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error)})},
+  put(o){return this.tx("readwrite",s=>s.put(o))},del(id){return this.tx("readwrite",s=>s.delete(id))},all(){return this.tx("readonly",s=>s.getAll())}};
+function askAdd(title,info){return new Promise(res=>{const d=$("fxdlg");$("fxh").textContent=title;$("fxtxt").textContent=info;d.returnValue="";d.onclose=()=>res(d.returnValue==="add"||d.returnValue==="once"?d.returnValue:null);d.showModal()})}
+async function userSpine(rec,sel){const K=await spBuild(rec.json,rec.imgs),id=registerSp({id:rec.id,name:rec.name,duration:K.dur,group:"user"},K);FX[id].user=rec.id;if(sel)addLocalTile(id);else{applyFx(id);addTile(id);tiles[id].g=7;galSec[7].lastChild.appendChild(tiles[id].el)}return id}
+function userKit(rec,sel){const r=addKit(Object.assign({},rec.json,{group:"user"})),id=registerKit(r.id);FX[id].user=rec.id;if(sel)addLocalTile(id);else{applyFx(id);addTile(id);tiles[id].g=7;galSec[7].lastChild.appendChild(tiles[id].el)}return r}
+async function intakeFiles(files,hint){
+  const sp=await spRead(files,hint),plural=(n,a,b,c)=>n+" "+(n%10===1&&n%100!==11?a:n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?b:c);
+  if(sp){const got=Object.keys(sp.bytes).length;if(!got)throw new Error("нашёл скелет Spine, но нет картинок. Нужны рядом папка images, отдельные PNG или атлас (.atlas и его PNG)");
+    const how=await askAdd("Добавить «"+sp.base.replace(/_/g," ")+"» в ваши эффекты?","Spine "+sp.ver+" · "+plural(sp.anims,"анимация","анимации","анимаций")+" · "+plural(sp.slots,"слот","слота","слотов")+" · картинок "+got+" из "+sp.total+(sp.atlas?" (из атласа)":"")+(sp.lost.length?". Не найдены: "+sp.lost.slice(0,4).join(", ")+(sp.lost.length>4?"…":""):"")+". Можно править: анимации, слоты, цвет, положение.");
+    if(!how)return;const rec={id:("u_"+sp.base).replace(/[^a-zA-Z0-9_]/g,"_"),kind:"spine",name:sp.base.replace(/_/g," "),json:sp.j,imgs:sp.bytes};
+    if(SPFX[rec.id])rec.id+="_"+Date.now().toString(36);await userSpine(rec,true);if(how==="add"){try{await UDB.put(rec);toast("Эффект «"+rec.name+"» добавлен в ваши эффекты")}catch(e){toast("Эффект открыт, но браузер не дал его сохранить",1)}}else{FX["s_"+rec.id].user=null;toast("Эффект открыт до перезагрузки страницы")}return}
+  const jn=Object.keys(files).filter(n=>/\.json$/i.test(n));if(!jn.length)throw new Error("не нашёл ни скелета Spine, ни JSON-пресета");
+  let o;try{o=JSON.parse(new TextDecoder().decode(files[jn[0]]))}catch(e){throw new Error("это не JSON-файл")}const fname=jn[0].split("/").pop().replace(/\.json$/i,"");
+  if(o&&o.type==="cvfx-preset"){if(!FX[o.fx])throw new Error("В библиотеке нет эффекта «"+o.fx+"»");if(!o.params||typeof o.params!=="object")throw new Error("В файле нет настроек");
+    const p={id:"p"+Date.now().toString(36),fx:o.fx,name:String(o.name||fname),params:o.params};UP.push(p);pStore();selectFx(o.fx);applySnap(p.params);pList(p.id);$("pname").value=p.name;return toast("Пресет «"+p.name+"» загружен")}
+  if(!o||!Array.isArray(o.layers))throw new Error("в JSON нет ни скелета Spine, ни слоёв пресета (layers)");
+  const how=await askAdd("Добавить «"+(o.name||fname)+"» в ваши эффекты?","JSON-пресет · "+plural(o.layers.length,"слой","слоя","слоёв")+". Правятся общие настройки пресета: время, размер, цвета, свечение.");if(!how)return;
+  const rec={id:"k_"+Date.now().toString(36),kind:"kit",name:o.name||fname,json:o},r=userKit(rec,true);
+  if(how==="add"){try{await UDB.put(rec)}catch(e){}}else for(const k in FX)if(FX[k].user===rec.id)FX[k].user=null;
+  toast(r.skipped.length?"Эффект загружен, пропущены неизвестные слои: "+r.skipped.join(", "):"Эффект загружен",r.skipped.length)}
+async function intake(list){list=list.filter(x=>x.file&&!/(^|\/)(\.|__MACOSX)/.test(x.path));if(!list.length)return;
+  if(!list.some(x=>/\.(zip|json|atlas)$/i.test(x.path))){const im=list.find(x=>/^image\//.test(x.file.type));return im?takeFile(im.file):toast("Не понял, что это: нужен zip, папка или файлы эффекта, либо картинка",1)}
+  try{const files={};for(const x of list){const buf=await x.file.arrayBuffer();if(/\.zip$/i.test(x.path))Object.assign(files,await unzip(buf));else files[x.path]=new Uint8Array(buf)}
+    await intakeFiles(files,(list[0].path.split("/")[0]||"effect").replace(/\.(zip|json)$/i,""))}catch(err){toast("Не удалось загрузить: "+err.message,1)}}
+async function importFile(f){if(f)return intake([{path:f.name,file:f}])}
+function gather(dt){const out=[],ents=dt.items?[...dt.items].map(i=>i.kind==="file"&&i.webkitGetAsEntry?i.webkitGetAsEntry():null):[],flat=[...dt.files];
+  const walk=async(en,path)=>{if(en.isFile)out.push({path:path+en.name,file:await new Promise((r,j)=>en.file(r,j))});else if(en.isDirectory){const rd=en.createReader();for(;;){const part=await new Promise((r,j)=>rd.readEntries(r,j));if(!part.length)break;for(const e of part)await walk(e,path+en.name+"/")}}};
+  return (async()=>{if(ents.some(Boolean)){for(const en of ents)if(en)await walk(en,"")}else flat.forEach(f=>out.push({path:f.name,file:f}));return out})()}
+function userDelete(k){const uid=FX[k].user;if(uid)UDB.del(uid).catch(()=>{});if(tiles[k]){if(tileIO)tileIO.unobserve(tiles[k].el);tiles[k].el.remove();delete tiles[k]}TABS.forEach(t=>{t.fx=t.fx.filter(x=>x!==k)});tabsSave();FAV.delete(k);
+  const was=cur===k;if(was)selectFx(Object.keys(FX).find(x=>x!==k));delete FX[k];delete CTX[k];galFilter();toast("Эффект удалён из ваших")}
+UDB.all().then(async list=>{for(const rec of list||[]){try{if(rec.kind==="spine")await userSpine(rec,false);else userKit(rec,false)}catch(e){}}if(list&&list.length)galFilter()}).catch(()=>{});
+// editing what the dropped Spine file contains: its animations and slots
+function spPanel(host){const E=SPFX[FX[P.fx].sp],K=E&&E.K;if(!K||!K.names)return;const ed=JSON.parse(JSON.stringify(spEdits(E)||{}));ed.an=ed.an||{};ed.sl=ed.sl||{};
+  const commit=()=>{for(const n in ed.an){const o=ed.an[n];if(!o.off&&(o.sp||1)===1&&!o.sh)delete ed.an[n]}for(const n in ed.sl){const o=ed.sl[n];if(!o.hide&&!o.c&&(o.a==null||o.a===1))delete ed.sl[n]}
+    P.spEd=Object.keys(ed.an).length||Object.keys(ed.sl).length?JSON.stringify(ed):"";changed()};
+  const sec=(title,n)=>{const d=document.createElement("details");d.className="acc";d.open=title in ACC?ACC[title]:n<=12;d.innerHTML="<summary></summary><div class='edlist'></div>";d.firstChild.textContent=title;const i=document.createElement("i");i.textContent=n;d.firstChild.appendChild(i);d.ontoggle=()=>{ACC[title]=d.open};host.appendChild(d);return d.lastChild};
+  const num=(v,min,max,step,title,fn)=>{const i=document.createElement("input");i.type="number";i.className="num";i.min=min;i.max=max;i.step=step;i.value=v;i.title=title;i.setAttribute("aria-label",title);i.onchange=()=>{const x=Math.max(min,Math.min(max,parseFloat(i.value)||0));i.value=x;fn(x)};return i};
+  const chk=(on,title,fn)=>{const c=document.createElement("input");c.type="checkbox";c.checked=on;c.title=title;c.setAttribute("aria-label",title);c.onchange=()=>fn(c.checked);return c};
+  const A=sec("Анимации файла",K.anims.length);A.insertAdjacentHTML("beforeend","<div class='edrow edhead'><span></span><span>Название</span><span>Скорость</span><span>Сдвиг, с</span></div>");
+  K.anims.forEach(a=>{const o=()=>ed.an[a.name]||(ed.an[a.name]={}),c=ed.an[a.name]||{},r=document.createElement("div");r.className="edrow";const nm=document.createElement("span");nm.textContent=a.name+(a.loop?" ↻":"");nm.title=a.name+" · "+a.dur.toFixed(2)+" c";
+    r.append(chk(!c.off,"Играть эту анимацию",v=>{o().off=!v;commit()}),nm,num(c.sp||1,0.1,4,0.1,"Скорость",v=>{o().sp=v;commit()}),num(c.sh||0,0,10,0.05,"Сдвиг начала, с",v=>{o().sh=v;commit()}));A.appendChild(r)});
+  const Sx=sec("Слоты файла",K.names.length);Sx.insertAdjacentHTML("beforeend","<div class='edrow edhead sl'><span></span><span>Слот</span><span>Цвет</span><span>Непрозр.</span></div>");
+  K.names.forEach(n=>{const o=()=>ed.sl[n]||(ed.sl[n]={}),c=ed.sl[n]||{},r=document.createElement("div");r.className="edrow sl";const nm=document.createElement("span");nm.textContent=n;nm.title=n;const col=document.createElement("input");col.type="color";col.value=c.c||"#ffffff";col.title="Оттенок слота (белый — без изменений)";col.setAttribute("aria-label","Оттенок слота");col.oninput=()=>{o().c=col.value.toLowerCase()==="#ffffff"?null:col.value;commit()};
+    r.append(chk(!c.hide,"Показывать слот",v=>{o().hide=!v;commit()}),nm,col,num(c.a==null?1:c.a,0,1,0.05,"Непрозрачность",v=>{o().a=v;commit()}));Sx.appendChild(r)})}
+async function spExport(zipIt){const E=SPFX[FX[P.fx].sp],K=E.K;if(!K||!K.raw)throw new Error("Эффект ещё загружается");const j=spBake(E),nm=FX[P.fx].name.replace(/[^\w\-]+/g,"_").replace(/^_+|_+$/g,"")||"effect";
+  if(!zipIt)return save(new Blob([JSON.stringify(j)],{type:"application/json"}),nm+".json");const files=[{name:nm+".json",data:txt(JSON.stringify(j))}];
+  for(const p in K.img){const im=K.img[p],c=mk(im.naturalWidth||im.width,im.naturalHeight||im.height);c.getContext("2d").drawImage(im,0,0);files.push({name:"images/"+p+".png",data:await pngBytes(c)})}
+  await save(zip(files),nm+"_spine.zip")}
 // a link that opens this effect with the current settings
 $("plink").onclick=async()=>{const b=btoa(unescape(encodeURIComponent(JSON.stringify(snap())))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""),inShell=parent!==window;
   const url=inShell?new URL("../",location.href).href+"?fx="+encodeURIComponent(cur)+"&p="+b:location.href.split("#")[0]+"#"+encodeURIComponent(cur)+"~"+b;
   try{await navigator.clipboard.writeText(url);toast("Ссылка на эффект с настройками скопирована")}catch(e){toast("Не удалось скопировать — браузер запретил доступ к буферу",1)}};
 $("pfile").onchange=e=>{const f=e.target.files[0];e.target.value="";importFile(f)};
-$("lfile").onchange=e=>{const f=e.target.files[0];e.target.value="";importFile(f)};
+$("lfile").onchange=e=>{const l=[...e.target.files].map(f=>({path:f.webkitRelativePath||f.name,file:f}));e.target.value="";intake(l)};
 pList();
 
 /* ---------- keyboard ---------- */
@@ -315,7 +355,7 @@ function takeFile(f){if(!f||!/^image\//.test(f.type))return toast("Это не �
 $("file").onchange=e=>takeFile(e.target.files[0]);
 ["dragenter","dragover"].forEach(ev=>document.addEventListener(ev,e=>{e.preventDefault();$("view").classList.add("drag")}));
 ["dragleave","drop"].forEach(ev=>document.addEventListener(ev,e=>{e.preventDefault();$("view").classList.remove("drag")}));
-document.addEventListener("drop",e=>{const f=e.dataTransfer.files[0];if(f&&/\.(zip|json)$/i.test(f.name))importFile(f);else takeFile(f)});
+document.addEventListener("drop",e=>{gather(e.dataTransfer).then(intake).catch(err=>toast("Не удалось прочитать: "+err.message,1))});
 document.addEventListener("paste",e=>{for(const it of e.clipboardData.items)if(it.kind==="file")return takeFile(it.getAsFile())});
 function say(m){$("msg").textContent=m||""}
 
@@ -472,7 +512,7 @@ async function run(fn,label){if(busy)return;busy=true;document.querySelectorAll(
   try{const r=await fn();say("Готово: "+label+(typeof r==="string"?" — "+r:""))}catch(e){say(e.message)}finally{busy=false;use(cur);document.querySelectorAll(".exports button:not(.soon)").forEach(b=>b.disabled=false)}}
 $("ex_sheet").onclick=()=>run(async()=>{const b=buildSheet(),n=outName(),L0=sheetLayout();const info=b.sheet.width+"×"+b.sheet.height+(b.sheet.width*b.sheet.height<L0.w*L0.h?" вместо "+L0.w+"×"+L0.h:"");
   await save(zip([{name:n+"_sheet.png",data:await pngBytes(b.sheet)},{name:n+"_sheet.json",data:txt(JSON.stringify(b.json))}]),n+"_spritesheet.zip");return info},"спрайт-лист");
-$("ex_spine").onclick=()=>run(async()=>{const b=buildSpine(),png=await pngBytes(scaledImage(S.src)),nm=IMG.name;
+$("ex_spine").onclick=()=>run(async()=>{if(FX[P.fx].sp)return spExport(true);const b=buildSpine(),png=await pngBytes(scaledImage(S.src)),nm=IMG.name;
   const files=[{name:nm+".json",data:txt(JSON.stringify(b.json))},{name:"images/"+nm+".png",data:png},{name:nm+".png",data:png},{name:nm+".atlas",data:txt(b.atlas)}];
   if(b.round){const pr=await pngBytes(scaledImage(S.srcR));files.push({name:"images/"+nm+"_round.png",data:pr},{name:nm+"_round.png",data:pr})}
   for(const e of b.extra||[]){const pe=await pngBytes(e.canvas);files.push({name:"images/"+e.name+".png",data:pe},{name:e.name+".png",data:pe})}
@@ -518,7 +558,7 @@ $("ex_video").onclick=()=>run(async()=>{const types=["video/mp4;codecs=avc1.42E0
   for(let i=0;i<L.n;i++){put(i);say("Видео: запись "+Math.round((i+1)/L.n*100)+"%");const w=t0+(i+1)*1000/fps-performance.now();if(w>0)await new Promise(r=>setTimeout(r,w))}
   await new Promise(r=>setTimeout(r,150));rec.stop();await done;frames.forEach(f=>f.close&&f.close());
   await save(new Blob(chunks,{type:mime.split(";")[0]}),outName()+(mime.includes("mp4")?".mp4":".webm"))},"видео");
-$("ex_json").onclick=()=>run(async()=>{await save(new Blob([JSON.stringify(buildRaw())],{type:"application/json"}),outName()+"_particles.json")},"JSON частиц");
+$("ex_json").onclick=()=>run(async()=>{if(FX[P.fx].sp)return spExport(false);await save(new Blob([JSON.stringify(buildRaw())],{type:"application/json"}),outName()+"_particles.json")},"JSON частиц");
 
 loadImage(DEFAULT_IMG,"scarab").then(()=>{const raw=decodeURIComponent(location.hash.slice(1)),cut=raw.indexOf("~"),h=cut<0?raw:raw.slice(0,cut);if(FX[h]&&h!==cur)selectFx(h);
   if(cut>=0&&FX[h]){try{const o=JSON.parse(decodeURIComponent(escape(atob(raw.slice(cut+1).replace(/-/g,"+").replace(/_/g,"/")))));if(o&&typeof o==="object"){applySnap(o);toast("Настройки из ссылки применены")}}catch(e){toast("Ссылка с настройками повреждена",1)}}requestAnimationFrame(t=>{last=t;tick(t)})});
