@@ -1,7 +1,7 @@
 "use strict";
 // Effect library loader. Presets live in /effects as JSON files listed in effects/manifest.json.
 // Format of one file is documented in effects/README.md.
-const KIT={};
+const KIT={},SPLIST=[];
 const EFFECTS_BASE="../effects/";
 function addKit(o){
   if(!o||typeof o.id!=="string"||!Array.isArray(o.layers))throw new Error("В файле нет полей id и layers");
@@ -15,5 +15,6 @@ async function loadEffects(){
   const m=await get("manifest.json"),failed=[];
   const list=await Promise.all(m.kit.map(id=>get("kit/"+id+".json").catch(()=>null)));
   list.forEach((o,i)=>{try{addKit(o)}catch(e){failed.push(m.kit[i])}});
+  (m.spine||[]).forEach(e=>{if(e&&e.id)SPLIST.push(e)});
   return failed;
 }

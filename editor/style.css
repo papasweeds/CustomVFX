@@ -71,7 +71,7 @@ details[open]>summary::before{transform:rotate(45deg)}
 summary:hover::before{border-color:var(--tx)}
 details::details-content{block-size:0;overflow:clip;transition:block-size .18s ease,content-visibility .18s allow-discrete}
 details[open]::details-content{block-size:auto}
-.grp>summary,.acc>summary{position:sticky;top:0;z-index:2;height:32px;padding:0 8px;background:var(--panel);font-size:11px;font-weight:600;color:var(--tx);border-top:1px solid var(--line)}
+.grp>summary,.acc>summary{white-space:nowrap;overflow:hidden;position:sticky;top:0;z-index:2;height:32px;padding:0 8px;background:var(--panel);font-size:11px;font-weight:600;color:var(--tx);border-top:1px solid var(--line)}
 .grp:first-child>summary{border-top:0}
 .grp>summary:hover,.acc>summary:hover{background:#323232}
 .grp>summary i,.acc>summary i{margin-left:auto;font-style:normal;font-weight:400;color:var(--dim);font-size:11px}

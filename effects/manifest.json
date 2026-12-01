@@ -38,5 +38,87 @@
     "gemShatter",
     "unlock",
     "fireFrame"
+  ],
+  "spine": [
+    {
+      "id": "beam_laser_sweep",
+      "name": "Beam Laser Sweep",
+      "duration": 2.2
+    },
+    {
+      "id": "button_glow",
+      "name": "Button Glow",
+      "duration": 2
+    },
+    {
+      "id": "comet_shower",
+      "name": "Comet Shower",
+      "duration": 2
+    },
+    {
+      "id": "flying_coins",
+      "name": "Flying Coins",
+      "duration": 3
+    },
+    {
+      "id": "fountain_of_sparks",
+      "name": "Fountain of Sparks",
+      "duration": 2
+    },
+    {
+      "id": "level_up",
+      "name": "Level Up",
+      "duration": 1.67
+    },
+    {
+      "id": "merge_swirl",
+      "name": "Merge Swirl",
+      "duration": 1
+    },
+    {
+      "id": "nova",
+      "name": "Nova",
+      "duration": 4.2
+    },
+    {
+      "id": "project_22_07",
+      "name": "Project 22.07",
+      "duration": 2
+    },
+    {
+      "id": "pulse_cannon",
+      "name": "Pulse Cannon",
+      "duration": 4
+    },
+    {
+      "id": "rays_from_point",
+      "name": "Rays from Point",
+      "duration": 3
+    },
+    {
+      "id": "simple_smoke",
+      "name": "Simple Smoke",
+      "duration": 5
+    },
+    {
+      "id": "tommy_gun_scatter",
+      "name": "Tommy Gun Scatter",
+      "duration": 2
+    },
+    {
+      "id": "untitled_project",
+      "name": "Untitled Project",
+      "duration": 2
+    },
+    {
+      "id": "wild_forge_strike",
+      "name": "Wild Forge Strike",
+      "duration": 2.13
+    },
+    {
+      "id": "particles",
+      "name": "Particles",
+      "duration": 2
+    }
   ]
 }

@@ -49,8 +49,8 @@ function drawTile(k,t){
 }
 function selectFx(k){cur=k;ensure(k);PL.t=0;PL.hold=0;$("fx").value=k;$("fxname").textContent=FX[k].name;fitScale();buildPanel();stats();fit();for(const f in tiles)tiles[f].el.classList.toggle("on",f===k);pList();
   try{history.replaceState(null,"","#"+k);if(parent!==window)parent.postMessage({cvfx:"fx",id:k},location.origin)}catch(e){}}
-const GALG=[["Основные","Основные эффекты"],["Огонь","Мультяшный огонь"],["Движение","Движение символа"],["3D","Псевдо-3D"],["Боевые","Боевые VFX — вихри, молния, руны, удары"],["Орбы","Магические орбы — циклы"],["UI и удары","UI и удары — взрывы, дым, баффы, рамки"],["Загруженные","Загруженные из файла"]];
-const galGroup=k=>FX[k].kit?({combat:4,orb:5,ui:6}[FX[k].grp]??7):FX[k].toon?1:FX[k].tf?(FX[k].name[0]==="3"?3:2):0;
+const GALG=[["Основные","Основные эффекты"],["Огонь","Мультяшный огонь"],["Движение","Движение символа"],["3D","Псевдо-3D"],["Боевые","Боевые VFX — вихри, молния, руны, удары"],["Орбы","Магические орбы — циклы"],["UI и удары","UI и удары — взрывы, дым, баффы, рамки"],["Spine","Spine VFX — готовые эффекты"],["Загруженные","Загруженные из файла"]];
+const galGroup=k=>FX[k].sp?7:FX[k].kit?({combat:4,orb:5,ui:6}[FX[k].grp]??8):FX[k].toon?1:FX[k].tf?(FX[k].name[0]==="3"?3:2):0;
 const galSec=[];let galCat=-1;const FAV=new Set();try{const v=JSON.parse(localStorage.getItem("cvfx.fav.v1")||"[]");if(Array.isArray(v))v.forEach(k=>FAV.add(k))}catch(e){}
 GALG.forEach((g,i)=>{const d=document.createElement("details");d.className="grp";d.open=true;d.innerHTML="<summary></summary><div class='grid'></div>";d.firstChild.textContent=g[1];d.firstChild.appendChild(document.createElement("i"));$("gal").appendChild(d);galSec.push(d)});
 function addTile(k){if(tiles[k]){tiles[k].el.lastChild.textContent=FX[k].name;return}const d=document.createElement("button");d.className="tile"+(k===cur?" on":"");d.title=FX[k].name;d.innerHTML="<canvas width='"+TILE+"' height='"+TILE+"'></canvas><i class='fav' title='В избранное'>★</i><span></span>";d.lastChild.textContent=FX[k].name;d.classList.toggle("isfav",FAV.has(k));
@@ -124,12 +124,12 @@ const ACC={};
 function setFilter(){const q=$("sq").value.trim().toLowerCase();document.querySelectorAll("#ctrls .acc").forEach(a=>{let n=0;a.lastChild.childNodes.forEach(r=>{const ok=!q||r.textContent.toLowerCase().includes(q);r.hidden=!ok;if(ok)n++});a.hidden=!n;if(q&&n)a.open=true})}
 function buildPanel(){
   const host=$("ctrls");host.innerHTML="";DEF=defaultsOf(P.fx);
-  const gk=FX[P.fx].toon?"toon":FX[P.fx].tf?"tf":FX[P.fx].kit?"kit":P.fx;let gi=0;for(const g of GROUPS){if(g.fx&&!g.fx.includes(gk))continue;const d=document.createElement("details");d.className="acc";d.open=g.t in ACC?ACC[g.t]:(gi<3||!matchMedia("(max-width:860px)").matches);gi++;
+  const gk=FX[P.fx].toon?"toon":FX[P.fx].tf?"tf":FX[P.fx].kit?"kit":FX[P.fx].sp?"sp":P.fx;let gi=0;for(const g of GROUPS){if((g.fx&&!g.fx.includes(gk))||(gk==="sp"&&g.t==="Движение"))continue;const d=document.createElement("details");d.className="acc";d.open=g.t in ACC?ACC[g.t]:(gi<3||!matchMedia("(max-width:860px)").matches);gi++;
     d.innerHTML="<summary></summary><div></div>";d.firstChild.textContent=g.t;d.ontoggle=()=>{ACC[g.t]=d.open};host.appendChild(d);for(const it of g.items)addRow(d.lastChild,it)}
   const f=FX[P.fx],ex=$("c_export");ex.innerHTML="";addRow(ex,["scale","Scale",0.25,8,0.25]);addRow(ex,["fps","FPS спрайт-листа",8,60,1]);
   setFilter();
   $("ex_spine").disabled=!f.spine||P.reverse;$("ex_json").disabled=!f.raw||P.reverse;
-  $("spnote").textContent=(P.reverse?"В режиме «задом наперёд» работает только спрайт-лист. ":"")+(FX[P.fx].kit?"VFX-пресет рисуется процедурно и выгружается спрайт-листом. С галочкой «Только эффект» получается чистый слой эффекта без символа.":FX[P.fx].tf?"В Spine уходит всё, кроме тени: одна кость с ключами сдвига, масштаба, поворота, наклона (shear) и затемнения. Знак наклона в Spine не проверен.":FX[P.fx].toon?"Огонь рисуется процедурно и выгружается спрайт-листом. С галочкой «Только огонь» получается отдельный слой — клади его под символ или поверх.":{
+  $("spnote").textContent=(P.reverse?"В режиме «задом наперёд» работает только спрайт-лист. ":"")+(FX[P.fx].sp?"Готовый Spine-эффект. Спрайт-лист выгружается отсюда; исходные файлы Spine (skeleton.json и картинки) лежат в репозитории в effects/spine/"+FX[P.fx].sp+"/.":FX[P.fx].kit?"VFX-пресет рисуется процедурно и выгружается спрайт-листом. С галочкой «Только эффект» получается чистый слой эффекта без символа.":FX[P.fx].tf?"В Spine уходит всё, кроме тени: одна кость с ключами сдвига, масштаба, поворота, наклона (shear) и затемнения. Знак наклона в Spine не проверен.":FX[P.fx].toon?"Огонь рисуется процедурно и выгружается спрайт-листом. С галочкой «Только огонь» получается отдельный слой — клади его под символ или поверх.":{
     toon:"Мультяшный огонь рисуется процедурно и выгружается спрайт-листом. С галочкой «Только огонь» получается отдельный слой.",
     glint:"Блики выгружаются спрайт-листом. С галочкой «Только блик» получается отдельный слой — накладывай его в режиме Add.",
     crack:"В Spine уходят осколки с падением и вращением. Трещины, свечение, лучи, тряска и оттяжка — только в спрайт-листе.",
@@ -163,7 +163,7 @@ setTab(matchMedia("(max-width:860px)").matches?"lib":"set");
 
 /* ---------- toast, user presets, import ---------- */
 let toastT=0;function toast(t,err){const el=$("toast");el.textContent=t;el.className="on"+(err?" err":"");clearTimeout(toastT);toastT=setTimeout(()=>{el.className=""},err?5200:2600)}
-const PKEY="cvfx.presets.v1",PSKIP=["fx","scale","fps","smooth","kit"],pxKey=k=>PXKEYS.includes(k)||k==="pad"||k==="soft";let UP=[];
+const PKEY="cvfx.presets.v1",PSKIP=["fx","scale","fps","smooth","kit","sp"],pxKey=k=>PXKEYS.includes(k)||k==="pad"||k==="soft";let UP=[];
 try{const v=JSON.parse(localStorage.getItem(PKEY)||"[]");if(Array.isArray(v))UP=v}catch(e){}
 const pStore=()=>{try{localStorage.setItem(PKEY,JSON.stringify(UP))}catch(e){toast("Браузер не дал сохранить пресет",1)}};
 // pixel values are stored relative to the reference image size so a preset fits any picture
@@ -180,7 +180,7 @@ $("pfile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)
   try{const o=JSON.parse(await f.text());
     if(o&&o.type==="cvfx-preset"){if(!FX[o.fx])throw new Error("В библиотеке нет эффекта «"+o.fx+"»");if(!o.params||typeof o.params!=="object")throw new Error("В файле нет настроек");
       const p={id:"p"+Date.now().toString(36),fx:o.fx,name:String(o.name||f.name.replace(/\.json$/i,"")),params:o.params};UP.push(p);pStore();selectFx(o.fx);applySnap(p.params);pList(p.id);$("pname").value=p.name;toast("Пресет «"+p.name+"» загружен")}
-    else{const r=addKit(Object.assign({},o,{group:"user"})),id=registerKit(r.id);applyFx(id);addTile(id);tiles[id].g=7;galSec[7].lastChild.appendChild(tiles[id].el);galFilter();selectFx(id);
+    else{const r=addKit(Object.assign({},o,{group:"user"})),id=registerKit(r.id);applyFx(id);addTile(id);tiles[id].g=8;galSec[8].lastChild.appendChild(tiles[id].el);galFilter();selectFx(id);
       toast(r.skipped.length?"Эффект загружен, пропущены неизвестные слои: "+r.skipped.join(", "):"Эффект «"+FX[id].name+"» загружен",r.skipped.length)}
   }catch(err){toast("Не удалось загрузить: "+(err instanceof SyntaxError?"это не JSON-файл":err.message),1)}};
 pList();

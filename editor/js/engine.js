@@ -51,6 +51,7 @@ function build(){
   if(!IMG.src)return;Object.assign(S,blankS(),{src:IMG.src,srcR:IMG.src,data:IMG.data,W:IMG.W,H:IMG.H,rowExt:IMG.rowExt,colExt:IMG.colExt});
   if(P.fx==="glint")buildGlint();
   else if(FX[P.fx].kit)buildKit();
+  else if(FX[P.fx].sp)buildSp();
   else if(FX[P.fx].toon)buildToon();
   else if(FX[P.fx].tf){const k=P.tfKind,idle=["float","jelly","tilt"].includes(k);S.loop=idle||["flipY","flipX","popOut"].includes(k);S.duration=idle?P.tfDur:S.loop?P.tfDur+P.tfPause:P.tfDur+0.3}
   else if(P.fx==="pop"){S.loop=true;S.duration=P.popDur+P.popPause}
@@ -307,6 +308,7 @@ function render(ctx,t,s){
   ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over";ctx.imageSmoothingEnabled=P.smooth;
   if(f==="glint")renderGlint(ctx,t,s,fw,fh);
   else if(FX[f].kit)renderKit(ctx,t,s,fw,fh);
+  else if(FX[f].sp)renderSp(ctx,t,s,fw,fh);
   else if(FX[f].toon)renderToon(ctx,t,s,fw,fh);
   else if(FX[f].tf)renderTf(ctx,t,s,fw,fh);
   else if(f==="pop")renderPop(ctx,t,s,fw,fh);
