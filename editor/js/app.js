@@ -49,17 +49,29 @@ function drawTile(k,t){
 }
 function selectFx(k){cur=k;ensure(k);PL.t=0;PL.hold=0;$("fx").value=k;$("fxname").textContent=FX[k].name;fitScale();buildPanel();stats();fit();for(const f in tiles)tiles[f].el.classList.toggle("on",f===k);pList();
   try{history.replaceState(null,"","#"+k);if(parent!==window)parent.postMessage({cvfx:"fx",id:k},location.origin)}catch(e){}}
-const GALG=[["Основные","Основные эффекты"],["Огонь","Мультяшный огонь"],["Движение","Движение символа"],["3D","Псевдо-3D"],["Боевые","Боевые VFX — вихри, молния, руны, удары"],["Орбы","Магические орбы — циклы"],["UI и удары","UI и удары — взрывы, дым, баффы, рамки"],["Spine","Spine VFX — готовые эффекты"],["Загруженные","Загруженные из файла"]];
-const galGroup=k=>FX[k].sp?7:FX[k].kit?({combat:4,orb:5,ui:6}[FX[k].grp]??8):FX[k].toon?1:FX[k].tf?(FX[k].name[0]==="3"?3:2):0;
+const GALG=[["Основные","Основные эффекты"],["Огонь","Мультяшный огонь"],["Движение","Движение символа"],["3D","Псевдо-3D"],["Боевые","Боевые VFX — вихри, молния, руны, удары"],["Орбы","Магические орбы — циклы"],["UI и удары","UI и удары — взрывы, дым, баффы, рамки"],["Загруженные","Загруженные из файла"]];
+const galGroup=k=>FX[k].kit||FX[k].sp?({combat:4,orb:5,ui:6}[FX[k].grp]??7):FX[k].toon?1:FX[k].tf?(FX[k].name[0]==="3"?3:2):0;
 const galSec=[];let galCat=-1;const FAV=new Set();try{const v=JSON.parse(localStorage.getItem("cvfx.fav.v1")||"[]");if(Array.isArray(v))v.forEach(k=>FAV.add(k))}catch(e){}
-GALG.forEach((g,i)=>{const d=document.createElement("details");d.className="grp";d.open=true;d.innerHTML="<summary></summary><div class='grid'></div>";d.firstChild.textContent=g[1];d.firstChild.appendChild(document.createElement("i"));$("gal").appendChild(d);galSec.push(d)});
+GALG.forEach((g,i)=>{const d=document.createElement("details");d.className="grp";d.open=true;d.innerHTML="<summary></summary><div class='grid'></div>";d.firstChild.textContent=g[0];d.firstChild.title=g[1];d.firstChild.appendChild(document.createElement("i"));$("gal").appendChild(d);galSec.push(d)});
 function addTile(k){if(tiles[k]){tiles[k].el.lastChild.textContent=FX[k].name;return}const d=document.createElement("button");d.className="tile"+(k===cur?" on":"");d.title=FX[k].name;d.innerHTML="<canvas width='"+TILE+"' height='"+TILE+"'></canvas><i class='fav' title='В избранное'>★</i><span></span>";d.lastChild.textContent=FX[k].name;d.classList.toggle("isfav",FAV.has(k));
   d.onmouseenter=()=>{hov=k;hovT=0};d.onmouseleave=()=>{if(hov===k){hov=null;CTX[k].poster=true}};d.onclick=e=>{if(e.target.classList.contains("fav")){FAV.has(k)?FAV.delete(k):FAV.add(k);d.classList.toggle("isfav",FAV.has(k));try{localStorage.setItem("cvfx.fav.v1",JSON.stringify([...FAV]))}catch(err){}galFilter();return}selectFx(k);if(matchMedia("(max-width:860px)").matches)setTab("set")};galSec[galGroup(k)].lastChild.appendChild(d);tiles[k]={el:d,cv:d.firstChild,g:galGroup(k)}}
 for(const k in FX)addTile(k);
 const galEmpty=document.createElement("div");galEmpty.className="empty";galEmpty.textContent="Ничего не найдено";galEmpty.hidden=true;$("gal").appendChild(galEmpty);
 function galFilter(){const q=$("q").value.trim().toLowerCase(),n=GALG.map(()=>0);for(const k in tiles){const t=tiles[k],ok=(galCat===-2?FAV.has(k):galCat<0||t.g===galCat)&&(!q||FX[k].name.toLowerCase().includes(q));t.el.hidden=!ok;if(ok)n[t.g]++}
   let tot=0;galSec.forEach((d,i)=>{d.hidden=!n[i];d.firstChild.lastChild.textContent=n[i];tot+=n[i];if(q&&n[i])d.open=true});galEmpty.hidden=tot>0;galEmpty.textContent=galCat===-2&&!q?"В избранном пусто. Наведите на эффект и нажмите ★.":"Ничего не найдено"}
-{const mkChip=(lbl,i)=>{const b=document.createElement("button");b.textContent=lbl;b.dataset.cat=i;b.setAttribute("aria-pressed",i===galCat);b.onclick=()=>{galCat=i;[...$("chips").children].forEach(c=>c.setAttribute("aria-pressed",+c.dataset.cat===i));galFilter()};$("chips").appendChild(b)};mkChip("Все",-1);mkChip("★ Избранное",-2);GALG.forEach((g,i)=>mkChip(g[0],i))}
+let PIN=[];try{const v=JSON.parse(localStorage.getItem("cvfx.chips.v1")||"[]");if(Array.isArray(v))PIN=v.filter(i=>Number.isInteger(i)&&i>=0&&i<GALG.length).slice(0,4)}catch(e){}
+function chipsBuild(){const host=$("chips");host.innerHTML="";if(galCat>=0&&!PIN.includes(galCat))galCat=-1;
+  const mkChip=(lbl,i,title)=>{const b=document.createElement("button");b.textContent=lbl;if(title)b.title=title;b.dataset.cat=i;b.setAttribute("aria-pressed",i===galCat);b.onclick=()=>{galCat=i;[...host.querySelectorAll("[data-cat]")].forEach(c=>c.setAttribute("aria-pressed",+c.dataset.cat===i));galFilter()};host.appendChild(b)};
+  mkChip("Все",-1);mkChip("★",-2,"Избранное");PIN.forEach(i=>mkChip(GALG[i][0],i,GALG[i][1]));
+  const add=document.createElement("button");add.className="chipadd";add.textContent="+";add.title="Закрепить категории (до 4)";add.setAttribute("aria-haspopup","true");add.onclick=e=>{e.stopPropagation();chipMenu(add)};host.appendChild(add);galFilter()}
+function chipMenu(anchor){const old=$("chipmenu");if(old){old.remove();return}const m=document.createElement("div");m.id="chipmenu";m.className="menu";m.setAttribute("role","menu");
+  const head=document.createElement("div");head.className="menu-h";head.textContent="Закрепить в строке (до 4)";m.appendChild(head);
+  GALG.forEach((g,i)=>{const b=document.createElement("button");b.setAttribute("role","menuitemcheckbox");const on=PIN.includes(i);b.setAttribute("aria-checked",on);b.disabled=!on&&PIN.length>=4;b.textContent=g[0];
+    b.onclick=e=>{e.stopPropagation();if(PIN.includes(i))PIN=PIN.filter(x=>x!==i);else if(PIN.length<4)PIN.push(i);PIN.sort((a,b)=>a-b);try{localStorage.setItem("cvfx.chips.v1",JSON.stringify(PIN))}catch(err){}m.remove();chipsBuild();chipMenu($("chips").querySelector(".chipadd"))};m.appendChild(b)});
+  $("lib").appendChild(m);const r=anchor.getBoundingClientRect(),lr=$("lib").getBoundingClientRect();m.style.top=(r.bottom-lr.top+4)+"px";m.style.left=Math.max(8,Math.min(r.left-lr.left,lr.width-m.offsetWidth-8))+"px";
+  const close=e=>{if(!m.contains(e.target)){m.remove();document.removeEventListener("pointerdown",close,true);document.removeEventListener("keydown",esc,true)}},esc=e=>{if(e.key==="Escape"){m.remove();document.removeEventListener("pointerdown",close,true);document.removeEventListener("keydown",esc,true);anchor.focus()}};
+  document.addEventListener("pointerdown",close,true);document.addEventListener("keydown",esc,true)}
+chipsBuild();
 $("q").oninput=galFilter;galFilter();
 if(BOOT.error||BOOT.failed.length){const w=document.createElement("div");w.className="empty warn";w.textContent=BOOT.error?"Библиотека эффектов не загрузилась ("+BOOT.error.message+"). Доступны только встроенные эффекты.":"Не загрузились файлы: "+BOOT.failed.join(", ");$("gal").prepend(w)}
 function setTab(t){$("app").dataset.tab=t;document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===t||(t==="lib"&&b.dataset.tab==="set"&&!matchMedia("(max-width:860px)").matches)));requestAnimationFrame(fit)}
@@ -176,13 +188,26 @@ $("psave").onclick=()=>{const name=$("pname").value.trim()||FX[cur].name+" — �
 $("pdel").onclick=()=>{const id=$("upre").value,p=UP.find(p=>p.id===id);if(!p)return;UP=UP.filter(q=>q!==p);pStore();pList();toast("Пресет «"+p.name+"» удалён")};
 $("pdl").onclick=()=>{const name=$("pname").value.trim()||FX[cur].name,o={type:"cvfx-preset",version:1,fx:cur,name,params:snap()};
   save(new Blob([JSON.stringify(o,null,2)],{type:"application/json"}),(clean(name)||clean(cur))+".preset.json").then(()=>toast("Файл пресета скачан")).catch(e=>toast(e.message,1))};
-$("pfile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
-  try{const o=JSON.parse(await f.text());
+async function unzip(buf){const dv=new DataView(buf),u8=new Uint8Array(buf),out={};let p=buf.byteLength-22;while(p>=0&&dv.getUint32(p,true)!==0x06054b50)p--;if(p<0)throw new Error("это не zip-архив");
+  const n=dv.getUint16(p+10,true);let o=dv.getUint32(p+16,true);const dec=new TextDecoder();
+  for(let i=0;i<n;i++){if(dv.getUint32(o,true)!==0x02014b50)break;const method=dv.getUint16(o+10,true),cs=dv.getUint32(o+20,true),nl=dv.getUint16(o+28,true),el=dv.getUint16(o+30,true),cl=dv.getUint16(o+32,true),lo=dv.getUint32(o+42,true),name=dec.decode(u8.subarray(o+46,o+46+nl));o+=46+nl+el+cl;
+    if(name.endsWith("/")||name.startsWith("__MACOSX/"))continue;const ds=lo+30+dv.getUint16(lo+26,true)+dv.getUint16(lo+28,true),raw=u8.subarray(ds,ds+cs);
+    if(method===0)out[name]=raw;else if(method===8)out[name]=new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer())}
+  return out}
+function addLocalTile(id){applyFx(id);addTile(id);tiles[id].g=7;galSec[7].lastChild.appendChild(tiles[id].el);galFilter();selectFx(id)}
+async function importFile(f){
+  if(!f)return;
+  try{
+    if(/\.zip$/i.test(f.name)){const r=await spFromZip(await unzip(await f.arrayBuffer()),f.name.replace(/\.zip$/i,""));addLocalTile(r.id);return toast(r.missing?"Эффект загружен, не найдено картинок: "+r.missing:"Эффект «"+FX[r.id].name+"» загружен",r.missing)}
+    const o=JSON.parse(await f.text());
+    if(o&&o.bones&&o.slots&&o.skins)throw new Error("это Spine JSON без картинок — загрузите zip, где рядом лежит папка images");
     if(o&&o.type==="cvfx-preset"){if(!FX[o.fx])throw new Error("В библиотеке нет эффекта «"+o.fx+"»");if(!o.params||typeof o.params!=="object")throw new Error("В файле нет настроек");
       const p={id:"p"+Date.now().toString(36),fx:o.fx,name:String(o.name||f.name.replace(/\.json$/i,"")),params:o.params};UP.push(p);pStore();selectFx(o.fx);applySnap(p.params);pList(p.id);$("pname").value=p.name;toast("Пресет «"+p.name+"» загружен")}
-    else{const r=addKit(Object.assign({},o,{group:"user"})),id=registerKit(r.id);applyFx(id);addTile(id);tiles[id].g=8;galSec[8].lastChild.appendChild(tiles[id].el);galFilter();selectFx(id);
+    else{const r=addKit(Object.assign({},o,{group:"user"})),id=registerKit(r.id);addLocalTile(id);
       toast(r.skipped.length?"Эффект загружен, пропущены неизвестные слои: "+r.skipped.join(", "):"Эффект «"+FX[id].name+"» загружен",r.skipped.length)}
-  }catch(err){toast("Не удалось загрузить: "+(err instanceof SyntaxError?"это не JSON-файл":err.message),1)}};
+  }catch(err){toast("Не удалось загрузить: "+(err instanceof SyntaxError?"это не JSON-файл":err.message),1)}}
+$("pfile").onchange=e=>{const f=e.target.files[0];e.target.value="";importFile(f)};
+$("lfile").onchange=e=>{const f=e.target.files[0];e.target.value="";importFile(f)};
 pList();
 
 /* ---------- keyboard ---------- */
@@ -201,21 +226,28 @@ window.addEventListener("resize",fit);
 function clean(s){return String(s).replace(/\.[^.]+$/,"").replace(/[^\w\-]+/g,"_").replace(/^_+|_+$/g,"")}
 
 /* ---------- image loading ---------- */
-function loadImage(url,name){
+function loadImage(url,name,max){
   return new Promise((res,rej)=>{const im=new Image();im.onload=()=>{
-    const c=mk(im.naturalWidth,im.naturalHeight);c.getContext("2d",{willReadFrequently:true}).drawImage(im,0,0);
+    const k=max&&Math.max(im.naturalWidth,im.naturalHeight)>max?max/Math.max(im.naturalWidth,im.naturalHeight):1,c=mk(Math.round(im.naturalWidth*k),Math.round(im.naturalHeight*k)),cx0=c.getContext("2d",{willReadFrequently:true});
+    cx0.imageSmoothingEnabled=true;cx0.imageSmoothingQuality="high";cx0.drawImage(im,0,0,c.width,c.height);
     IMG.src=c;IMG.W=c.width;IMG.H=c.height;PL.t=0;PL.hold=0;IMG.K=Math.max(0.25,Math.max(c.width,c.height)/366);prepImage();SPRITES={};
     for(const k in CTX){CTX[k].P.scale=Math.max(c.width,c.height)>1400?0.25:Math.max(c.width,c.height)>700?0.5:1;applyFx(k)}
     if(name){IMG.name=clean(name)||"dissolve";$("nm").value=IMG.name}
     ensure(cur);fitScale();buildPanel();stats();fit();res();
   };im.onerror=()=>rej(new Error("не удалось прочитать картинку"));im.src=url})
 }
-function takeFile(f){if(!f||!/^image\//.test(f.type))return say("Это не картинка");
-  const u=URL.createObjectURL(f);loadImage(u,f.name).catch(e=>say(e.message)).finally(()=>URL.revokeObjectURL(u))}
+const IMG_MAX=640,IMG_FIT=512;
+function takeFile(f){if(!f||!/^image\//.test(f.type))return toast("Это не картинка",1);
+  const u=URL.createObjectURL(f),done=()=>URL.revokeObjectURL(u),go=max=>loadImage(u,f.name,max).then(()=>{if(max)toast("Картинка уменьшена до "+IMG.W+"×"+IMG.H)}).catch(e=>toast(e.message,1)).finally(done);
+  const im=new Image();im.onerror=()=>{done();toast("Не удалось прочитать картинку",1)};
+  im.onload=()=>{const w=im.naturalWidth,h=im.naturalHeight;if(Math.max(w,h)<=IMG_MAX)return go(0);
+    const d=$("bigdlg"),k=IMG_FIT/Math.max(w,h);$("bigtxt").textContent="Картинка "+w+"×"+h+" px. Для плавного предпросмотра лучше не больше "+IMG_MAX+" px по длинной стороне: на больших картинках эффекты считаются медленно и окно подтормаживает.";
+    $("bigfit").textContent="Уменьшить до "+Math.round(w*k)+"×"+Math.round(h*k);d.returnValue="";d.onclose=()=>{d.returnValue==="fit"?go(IMG_FIT):d.returnValue==="keep"?go(0):done()};d.showModal()};
+  im.src=u}
 $("file").onchange=e=>takeFile(e.target.files[0]);
 ["dragenter","dragover"].forEach(ev=>document.addEventListener(ev,e=>{e.preventDefault();$("view").classList.add("drag")}));
 ["dragleave","drop"].forEach(ev=>document.addEventListener(ev,e=>{e.preventDefault();$("view").classList.remove("drag")}));
-document.addEventListener("drop",e=>takeFile(e.dataTransfer.files[0]));
+document.addEventListener("drop",e=>{const f=e.dataTransfer.files[0];if(f&&/\.(zip|json)$/i.test(f.name))importFile(f);else takeFile(f)});
 document.addEventListener("paste",e=>{for(const it of e.clipboardData.items)if(it.kind==="file")return takeFile(it.getAsFile())});
 function say(m){$("msg").textContent=m||""}
 

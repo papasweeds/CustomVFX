@@ -1,0 +1,13 @@
+/* Shared colour themes for the site shell and the editor: <html data-theme="dark|light|contrast|cyber">.
+   Near-black, near-white and light grey surfaces; the accent colour is chosen by the user (prefs.js sets --acc). */
+:root,[data-theme=dark]{color-scheme:dark;--bg:#0c0c0f;--panel:#17171c;--field:#24242b;--hover:#2b2b33;--hover2:#1e1e24;--press:#35353f;--line:#2a2a32;--b2:#484853;--tx:#f5f5f7;--mut:#adadb8;--dim:#777783;
+  --acc:#2bb8ff;--acc-ink:#0b0b0d;--rowh:#ffffff0a;--warn:#ffcd29;--err:#ff5a3c;--track:#3c3c46;--thumb:#fff;--scr:#44444e;--ck1:#18181c;--ck2:#111114;--tk1:#222228;--tk2:#1b1b20;
+  --font:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--glow:none;--caps:none;--ls:0;
+  --acc-h:color-mix(in srgb,var(--acc) 80%,#fff);--sel:color-mix(in srgb,var(--acc) 18%,transparent);--ui:1;--fw:400;--fwb:600;--pa:.92}
+[data-theme=light]{color-scheme:light;--bg:#d9dade;--panel:#f7f7f9;--field:#e9e9ee;--hover:#e2e2e8;--hover2:#efeff3;--press:#d6d6de;--line:#e0e0e6;--b2:#bfc0ca;--tx:#111114;--mut:#4c4c56;--dim:#868691;
+  --rowh:#0000000a;--warn:#a86200;--err:#d93b1a;--track:#c9c9d2;--thumb:#fff;--scr:#bcbcc6;--ck1:#ececf0;--ck2:#dcdce2;--tk1:#ececf0;--tk2:#e0e0e6;--acc-h:color-mix(in srgb,var(--acc) 82%,#000)}
+[data-theme=contrast]{color-scheme:dark;--bg:#000;--panel:#000;--field:#000;--hover:#262626;--hover2:#1a1a1a;--press:#333;--line:#fff;--b2:#fff;--tx:#fff;--mut:#fff;--dim:#d6d6d6;
+  --acc:#ffe500;--acc-ink:#000;--rowh:#ffffff1f;--warn:#ffe500;--err:#ff6b4a;--track:#fff;--thumb:#ffe500;--scr:#fff;--ck1:#1c1c1c;--ck2:#000;--tk1:#1c1c1c;--tk2:#000;--pa:1}
+[data-theme=cyber]{color-scheme:dark;--bg:#07060f;--panel:#0e0c1c;--field:#19162e;--hover:#221e40;--hover2:#151228;--press:#2d2858;--line:#2a2450;--b2:#4a3f8f;--tx:#e9f7ff;--mut:#a3aee0;--dim:#6f76ad;
+  --rowh:#00f0ff0d;--warn:#ff2bd6;--err:#ff4d6d;--track:#3a3270;--scr:#3a3270;--ck1:#12102a;--ck2:#0a0918;--tk1:#141130;--tk2:#0c0a1e;
+  --font:"Exo 2",Inter,system-ui,sans-serif;--glow:0 0 14px color-mix(in srgb,var(--acc) 45%,transparent);--caps:uppercase;--ls:.06em}

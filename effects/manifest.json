@@ -43,82 +43,98 @@
     {
       "id": "beam_laser_sweep",
       "name": "Beam Laser Sweep",
-      "duration": 2.2
+      "duration": 2.2,
+      "group": "combat"
     },
     {
       "id": "button_glow",
       "name": "Button Glow",
-      "duration": 2
+      "duration": 2,
+      "group": "ui"
     },
     {
       "id": "comet_shower",
       "name": "Comet Shower",
-      "duration": 2
+      "duration": 2,
+      "group": "combat"
     },
     {
       "id": "flying_coins",
       "name": "Flying Coins",
-      "duration": 3
+      "duration": 3,
+      "group": "ui"
     },
     {
       "id": "fountain_of_sparks",
       "name": "Fountain of Sparks",
-      "duration": 2
+      "duration": 2,
+      "group": "ui"
     },
     {
       "id": "level_up",
       "name": "Level Up",
-      "duration": 1.67
+      "duration": 1.67,
+      "group": "ui"
     },
     {
       "id": "merge_swirl",
       "name": "Merge Swirl",
-      "duration": 1
+      "duration": 1,
+      "group": "orb"
     },
     {
       "id": "nova",
       "name": "Nova",
-      "duration": 4.2
+      "duration": 4.2,
+      "group": "orb"
     },
     {
       "id": "project_22_07",
       "name": "Project 22.07",
-      "duration": 2
+      "duration": 2,
+      "group": "ui"
     },
     {
       "id": "pulse_cannon",
       "name": "Pulse Cannon",
-      "duration": 4
+      "duration": 4,
+      "group": "combat"
     },
     {
       "id": "rays_from_point",
       "name": "Rays from Point",
-      "duration": 3
+      "duration": 3,
+      "group": "ui"
     },
     {
       "id": "simple_smoke",
       "name": "Simple Smoke",
-      "duration": 5
+      "duration": 5,
+      "group": "ui"
     },
     {
       "id": "tommy_gun_scatter",
       "name": "Tommy Gun Scatter",
-      "duration": 2
+      "duration": 2,
+      "group": "combat"
     },
     {
       "id": "untitled_project",
       "name": "Untitled Project",
-      "duration": 2
+      "duration": 2,
+      "group": "ui"
     },
     {
       "id": "wild_forge_strike",
       "name": "Wild Forge Strike",
-      "duration": 2.13
+      "duration": 2.13,
+      "group": "combat"
     },
     {
       "id": "particles",
       "name": "Particles",
-      "duration": 2
+      "duration": 2,
+      "group": "ui"
     }
   ]
 }
