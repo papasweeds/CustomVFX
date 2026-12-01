@@ -29,6 +29,9 @@
   .note{position:absolute;left:0;right:0;bottom:0;padding:8px 14px;background:var(--panel);border-top:1px solid var(--line);color:var(--mut);font-size:12px}
   .note[hidden]{display:none}.note a{color:var(--acc)}
 
+  #lookBtn{display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 12px 0 9px;border-radius:999px;background:var(--field);color:var(--mut);transition:background .18s,color .18s}
+  #lookBtn:hover{background:var(--hover);color:var(--tx)}
+  #lookDot{width:14px;height:14px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 2px var(--panel),0 0 0 3px var(--acc)}
   /* mini player */
   .mp{position:relative}
   #mpBtn{display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 12px 0 8px;border-radius:999px;background:var(--field);color:var(--mut);transition:background .12s,color .12s}
@@ -59,7 +62,7 @@
   @keyframes vGlitch{0%{transform:translateY(-6px);opacity:1}33%{transform:translateY(5px) scaleX(1.6);opacity:.4}66%{transform:translateY(0) scaleX(.6);opacity:1}100%{transform:translateY(-6px)}}
   .viz.focus{align-items:center;justify-content:center}.viz.focus i{width:14px;height:14px;border-radius:50%;animation:vPulse 2s ease-in-out infinite}.viz.focus i:nth-child(n+2){display:none}
   @keyframes vPulse{0%,100%{transform:scale(.55);opacity:.55}50%{transform:scale(1.15);opacity:1}}
-  @media(max-width:620px){header{padding:0 6px;gap:4px}.logo{margin-right:2px;font-size:12.5px}.x,#ext,#gh,#mpLbl{display:none}nav button{padding:0 9px}#mpBtn{padding:0 8px}#mpPop{right:-4px}}
+  @media(max-width:620px){header{padding:0 6px;gap:4px}.logo{margin-right:2px;font-size:12.5px}.x,#ext,#gh,#mpLbl,#lookLbl{display:none}#lookBtn{padding:0 8px}nav button{padding:0 9px}#mpBtn{padding:0 8px}#mpPop{right:-4px}}
   @media(prefers-reduced-motion:reduce){.viz i{animation:none!important}}
 </style>
 </head>
@@ -80,6 +83,7 @@
         <p class="mp-n" id="mpNote">Музыка сочиняется прямо в браузере и не повторяется — без записей и без рекламы.</p>
       </div>
     </div>
+    <button id="lookBtn" title="Оформление: тема, цвет, шрифт, прозрачность, звуки"><span id="lookDot"></span><span id="lookLbl">Оформление</span></button>
     <a id="gh" href="https://github.com/papasweeds/CustomVFX" target="_blank" rel="noopener">GitHub</a>
   </div>
 </header>
@@ -98,9 +102,10 @@
   const q=new URLSearchParams(location.search).get("fx");fe.src="editor/"+(q?"#"+encodeURIComponent(q):"");
   addEventListener("message",e=>{if(e.origin!==location.origin||e.source!==fe.contentWindow||!e.data||e.data.cvfx!=="fx"||typeof e.data.id!=="string")return;try{history.replaceState(null,"","?fx="+encodeURIComponent(e.data.id)+location.hash)}catch(err){}});
   if(location.hash==="#viewer")show("viewer");
+  $("lookBtn").onclick=()=>{show("editor");try{fe.contentWindow.postMessage({cvfx:"prefs"},location.origin)}catch(e){}};
   // language of the header follows the shared preferences
-  const T={en:{"Редактор":"Editor"," эффектов":"","Музыка":"Music","Музыка для работы":"Music to work to","Музыка сочиняется прямо в браузере и не повторяется — без записей и без рекламы.":"The music is composed right in your browser and never repeats — no recordings, no ads.","Spine Viewer — отдельный инструмент команды. Если окно пустое, откройте его":"Spine Viewer is a separate team tool. If the frame is empty, open it","в отдельной вкладке":"in a new tab"},
-    uk:{"Редактор":"Редактор"," эффектов":" ефектів","Музыка":"Музика","Музыка для работы":"Музика для роботи","Музыка сочиняется прямо в браузере и не повторяется — без записей и без рекламы.":"Музика створюється просто в браузері й не повторюється — без записів і без реклами.","Spine Viewer — отдельный инструмент команды. Если окно пустое, откройте его":"Spine Viewer — окремий інструмент команди. Якщо вікно порожнє, відкрийте його","в отдельной вкладке":"в окремій вкладці"}}[CVFX_PREFS.get().lang];
+  const T={en:{"Редактор":"Editor"," эффектов":"","Музыка":"Music","Оформление":"Appearance","Музыка для работы":"Music to work to","Музыка сочиняется прямо в браузере и не повторяется — без записей и без рекламы.":"The music is composed right in your browser and never repeats — no recordings, no ads.","Spine Viewer — отдельный инструмент команды. Если окно пустое, откройте его":"Spine Viewer is a separate team tool. If the frame is empty, open it","в отдельной вкладке":"in a new tab"},
+    uk:{"Редактор":"Редактор"," эффектов":" ефектів","Музыка":"Музика","Оформление":"Оформлення","Музыка для работы":"Музика для роботи","Музыка сочиняется прямо в браузере и не повторяется — без записей и без рекламы.":"Музика створюється просто в браузері й не повторюється — без записів і без реклами.","Spine Viewer — отдельный инструмент команды. Если окно пустое, откройте его":"Spine Viewer — окремий інструмент команди. Якщо вікно порожнє, відкрийте його","в отдельной вкладке":"в окремій вкладці"}}[CVFX_PREFS.get().lang];
   if(T){const w=n=>{if(n.nodeType===3){if(T[n.nodeValue]!=null)n.nodeValue=T[n.nodeValue]}else if(n.nodeType===1&&n.tagName!=="SCRIPT"&&n.tagName!=="STYLE"){if(n.title&&T[n.title])n.title=T[n.title];n.childNodes.forEach(w)}};w(document.querySelector("header"));w($("note"))}
   CVFX_PREFS.on.push((p,langChanged)=>{if(langChanged)location.reload()});
 </script>

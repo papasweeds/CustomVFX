@@ -22,7 +22,7 @@ const D={
 "Клинок":["Blade","Клинок"],"Контур-свечение":["Outline glow","Контур-світіння"],"Молнии":["Lightning","Блискавки"],"Огненный удар":["Fire blast","Вогняний удар"],"Огонь: вариант и тайминг":["Fire: variant & timing","Вогонь: варіант і таймінг"],
 "Осколки":["Shards","Уламки"],"Пламя":["Flame","Полум’я"],"Пуф":["Puff","Пуф"],"Разрез: тайминг и разлёт":["Slash: timing & spread","Розріз: таймінг і розліт"],"Удар-пульс":["Pulse hit","Удар-пульс"],
 "Физика":["Physics","Фізика"],"Цвет и свечение":["Colour & glow","Колір і світіння"],"Цвета и обводка":["Colours & outline","Кольори та обведення"],"Частицы":["Particles","Частинки"],
-"Настройки интерфейса":["Interface settings","Налаштування інтерфейсу"],"Добро пожаловать в CustomVFX":["Welcome to CustomVFX","Ласкаво просимо до CustomVFX"],
+"Настройки интерфейса":["Interface settings","Налаштування інтерфейсу"],"Оформление":["Appearance","Оформлення"],"Пипетка":["Eyedropper","Піпетка"],"Пипетка: взять цвет с экрана":["Eyedropper: pick a colour from the screen","Піпетка: взяти колір з екрана"],"Добро пожаловать в CustomVFX":["Welcome to CustomVFX","Ласкаво просимо до CustomVFX"],
 "Минута на настройку под себя — и покажем, что где лежит.":["A minute to make it yours, then a quick look around.","Хвилина на налаштування під себе — і покажемо, що де лежить."],
 "Меняется сразу. Всё хранится в этом браузере.":["Applies instantly. Everything is stored in this browser.","Змінюється одразу. Усе зберігається в цьому браузері."],
 "Язык":["Language","Мова"],"Тема":["Theme","Тема"],"Тёмная":["Dark","Темна"],"Светлая":["Light","Світла"],"Контраст":["Contrast","Контраст"],
@@ -89,6 +89,7 @@ function openPrefs(first){
   else{btn("Показать тур заново","sec grow",()=>{dlg.close();startTour()});btn("Готово","pri",()=>{sfx("ok");dlg.close()})}
   f.appendChild(foot);dlg.oncancel=()=>{if(first)PR.set({setup:1,tour:1})};dlg.showModal()}
 $i("prefsBtn").onclick=()=>openPrefs(false);
+addEventListener("message",e=>{if(e.origin===location.origin&&e.data&&e.data.cvfx==="prefs"&&!dlg.open)openPrefs(false)});
 
 /* ---------- guided tour ---------- */
 const STEPS=[

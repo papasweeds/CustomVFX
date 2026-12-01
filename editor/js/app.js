@@ -76,7 +76,7 @@ $("q").oninput=galFilter;galFilter();
 if(BOOT.error||BOOT.failed.length){const w=document.createElement("div");w.className="empty warn";w.textContent=BOOT.error?"Библиотека эффектов не загрузилась ("+BOOT.error.message+"). Доступны только встроенные эффекты.":"Не загрузились файлы: "+BOOT.failed.join(", ");$("gal").prepend(w)}
 function setTab(t){$("app").dataset.tab=t;document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===t||(t==="lib"&&b.dataset.tab==="set"&&!matchMedia("(max-width:860px)").matches)));requestAnimationFrame(fit)}
 document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
-$("libtg").onclick=()=>{$("app").classList.toggle("nolib");fit()};
+$("libtg").onclick=()=>{const on=$("app").classList.toggle("nolib");$("libtg").setAttribute("aria-pressed",String(!on));const t0=performance.now(),loop=()=>{fit();if(performance.now()-t0<420)requestAnimationFrame(loop)};loop()};
 function frameCount(){return Math.max(1,Math.ceil(S.duration*P.fps)+(S.loop?0:1))}
 function sheetLayout(){
   const fw=Math.round((S.W+2*P.pad)*P.scale),fh=Math.round((S.H+2*P.pad)*P.scale),n=frameCount();
@@ -103,6 +103,15 @@ function applyFx(fx){
   const c=CTX[fx],p=c.P,pr=FX[fx].preset,keep={scale:p.scale,fps:p.fps,smooth:p.smooth};Object.assign(p,BASE,pr,keep);if(FX[fx].toon||fx==="blast")Object.assign(p,PAL[p.toonPal]);
   for(const k of PXKEYS)p[k]=nice(p[k]*IMG.K);if("pad" in pr){p.pad=Math.round(pr.pad*IMG.K);p.soft=Math.round(pr.soft*IMG.K)}c.dirty=true;c.poster=true;
 }
+// eyedropper: the browser's screen picker where it exists, otherwise one click on the stage
+async function pickColor(set){
+  if(window.EyeDropper){try{const r=await new EyeDropper().open(),m=/^#[0-9a-f]{6}/i.exec(r.sRGBHex||"");if(m){set(m[0].toLowerCase());return}}catch(e){if(e&&e.name==="AbortError")return}}
+  const v=$("view");toast("Кликните по сцене, чтобы взять цвет");v.classList.add("pick");
+  const off=()=>{v.classList.remove("pick");v.removeEventListener("click",h,true);document.removeEventListener("keydown",esc,true)},esc=e=>{if(e.key==="Escape")off()},
+    h=e=>{e.preventDefault();e.stopPropagation();off();const r=cv.getBoundingClientRect(),x=Math.floor((e.clientX-r.left)/r.width*cv.width),y=Math.floor((e.clientY-r.top)/r.height*cv.height);
+      if(x<0||y<0||x>=cv.width||y>=cv.height)return toast("Мимо картинки — цвет не взят",1);const p=cv.getContext("2d").getImageData(x,y,1,1).data;if(p[3]<12)return toast("Здесь прозрачно — цвет не взят",1);
+      set("#"+[p[0],p[1],p[2]].map(n=>n.toString(16).padStart(2,"0")).join(""))};
+  v.addEventListener("click",h,true);document.addEventListener("keydown",esc,true)}
 function defaultsOf(fx){const pr=FX[fx].preset,d=Object.assign({},BASE,pr);if(FX[fx].toon||fx==="blast")Object.assign(d,PAL[d.toonPal]);
   for(const k of PXKEYS)d[k]=nice(d[k]*IMG.K);if("pad" in pr){d.pad=Math.round(pr.pad*IMG.K);d.soft=Math.round(pr.soft*IMG.K)}return d}
 let DEF={};
@@ -127,6 +136,8 @@ function addRow(host,it){
     d.children[0].onchange=e=>{P[it.k]=e.target.checked;if(it.k==="reverse")buildPanel();changed()};
   }else{
     d.className="line";
+    if(it.type==="color"){d.className="line col";d.innerHTML="<label for='c_"+it.k+"'>"+it.l+"</label><span class='colbox'><input type='color' id='c_"+it.k+"' value='"+P[it.k]+"'><code></code><button type='button' class='ic pip' aria-label='Пипетка' title='Пипетка: взять цвет с экрана'><svg viewBox='0 0 20 20' aria-hidden='true'><path d='M12.5 4.5l3 3M11 6l3 3-6.8 6.8-3.4.6.6-3.4z'/><path d='M13.2 3.8a1.6 1.6 0 0 1 2.3 0l.7.7a1.6 1.6 0 0 1 0 2.3L14.5 8.5l-3-3z'/></svg></button></span>";
+      const ci=d.querySelector("input"),code=d.querySelector("code"),setC=v=>{P[it.k]=v;ci.value=v;code.textContent=v.toUpperCase();changed()};code.textContent=String(P[it.k]).toUpperCase();ci.oninput=()=>setC(ci.value);d.querySelector(".pip").onclick=()=>pickColor(setC);host.appendChild(d);return}
     d.innerHTML="<label for='c_"+it.k+"'>"+it.l+"</label>"+(it.type==="color"?"<input type='color' id='c_"+it.k+"' value='"+P[it.k]+"'>":"<select id='c_"+it.k+"'>"+it.opts.map(o=>"<option value='"+o[0]+"'"+(P[it.k]===o[0]?" selected":"")+">"+o[1]+"</option>").join("")+"</select>");
     d.children[1].oninput=e=>{P[it.k]=e.target.value;if(it.pal){Object.assign(P,PAL[P.toonPal]);P.toonLineW=nice(P.toonLineW*IMG.K);buildPanel()}if(it.mode){P.toonBehind=["perim","ignite"].includes(P.toonMode);buildPanel()}changed()};
   }
