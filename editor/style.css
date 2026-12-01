@@ -305,3 +305,43 @@ button.ic:hover,.tog:hover,.mini:hover{color:var(--tx)}
 }
 @media(max-width:860px){#prefsBtn span{display:none}#prefsBtn{width:var(--h);padding:0;justify-content:center}.colbox input[type=color],.line .colbox input[type=color]{width:28px;height:28px}.colbox .pip{width:32px;height:32px}}
 @media(prefers-reduced-motion:reduce){.lib,.stage{transition:none!important}}
+
+/* ===== round 5: phone fixes, tour layout, icon buttons ===== */
+svg.fill{fill:currentColor;stroke:none}
+.bar #play{gap:6px}
+#tourCard{width:min(calc(100vw - 24px),340px);padding:16px 16px 12px}
+.tour-b{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}.tour-b button{min-width:88px;justify-content:center}
+.tour-x{display:block;margin:8px auto 0;height:26px;padding:0 10px;color:var(--dim);font-size:11.5px;background:none;border-radius:999px}.tour-x:hover{color:var(--tx);background:var(--hover)}
+.tour-n{color:var(--dim)!important;font-size:11.5px;margin-top:-4px!important}
+#tourHole{border-radius:16px}
+/* touch devices: no sticky hover highlights, labels do not block scrolling */
+@media(hover:none){
+  .row:hover,.line:hover,.chk:hover{background:transparent;box-shadow:none}
+  .tile:hover{background:transparent;border-color:transparent}.tile.on:hover{background:var(--sel);border-color:var(--acc)}
+  .tile:hover canvas{transform:none}.row label{touch-action:auto;cursor:default}
+  button:hover,.btn:hover{background:transparent}button.sec:hover,.pimp:hover{background:var(--field)}button.pri:hover{background:var(--acc)}
+  .tabs button[aria-selected=true]:hover{background:var(--tx)}.chips button:hover{background:var(--field)}.chips button[aria-pressed=true]:hover{background:var(--acc)}
+}
+/* phones: big pill sliders that are easy to drag, value above on the right */
+@media(max-width:860px){
+  .bar #play span{display:none}.bar #play{font-size:inherit;width:var(--h);min-width:0;padding:0;justify-content:center;border-radius:50%}.bar #play::before{content:none}
+  .row{grid-template-columns:minmax(0,1fr) 64px 24px;grid-template-areas:"l n b" "r r r";gap:4px 8px;padding:6px 8px 10px 12px;min-height:0}
+  .row label{grid-area:l;padding:0}.row .num{grid-area:n;height:30px}.row .rst{grid-area:b;width:24px;height:24px}
+  .row input[type=range]{grid-area:r;height:36px;border-radius:12px}
+  .row input[type=range]::-webkit-slider-runnable-track{height:36px;border-radius:12px;background:linear-gradient(to right,var(--acc) var(--p),var(--field) var(--p))}
+  .row input[type=range]::-moz-range-track{height:36px;border-radius:12px;background:linear-gradient(to right,var(--acc) var(--p),var(--field) var(--p))}
+  .row input[type=range]::-webkit-slider-thumb{width:8px;height:26px;margin-top:5px;border-radius:4px;background:var(--thumb);box-shadow:0 0 0 1px #0005,0 1px 4px #0006}
+  .row input[type=range]::-moz-range-thumb{width:8px;height:26px;border-radius:4px}
+  .line,.chk{padding:4px 8px 4px 12px}
+  .tabs{margin:0;padding:16px 8px 6px;background:transparent;border-radius:0}.tabs button{background:var(--field);height:36px}.tabs button[aria-selected=true]{background:var(--tx)}
+  .tabs{gap:6px}
+}
+
+  #loader{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:var(--bg);transition:opacity .4s ease,visibility .4s}
+  #loader.out{opacity:0;visibility:hidden;pointer-events:none}
+  .ld{position:relative;width:64px;height:64px}
+  .ld i{position:absolute;inset:0;border-radius:50%;border:2px solid transparent;border-top-color:var(--acc);animation:ldSpin 1s cubic-bezier(.5,.1,.3,1) infinite}
+  .ld i:nth-child(2){inset:9px;border-top-color:var(--tx);opacity:.55;animation-duration:1.5s;animation-direction:reverse}
+  .ld b{position:absolute;inset:23px;background:var(--acc);clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);animation:ldPulse 1s ease-in-out infinite}
+  @keyframes ldSpin{to{transform:rotate(360deg)}}@keyframes ldPulse{0%,100%{transform:scale(.7) rotate(0)}50%{transform:scale(1.15) rotate(45deg)}}
+  @media(prefers-reduced-motion:reduce){.ld i,.ld b{animation-duration:3s}}

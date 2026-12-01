@@ -2,11 +2,11 @@
 // Mini player in the header: four endless generative moods synthesised with Web Audio (no recordings).
 (function(){
 const $=id=>document.getElementById(id),G=[["lofi","Lo-fi hip hop"],["ambient","Ambient"],["cyber","Cyber"],["focus","Calm power"]];
-let AC=null,master=null,bus=null,timer=0,cur="lofi",playing=false,step=0,next=0,bar=0;
+let an=null,AC=null,master=null,bus=null,timer=0,cur="lofi",playing=false,step=0,next=0,bar=0;
 try{const s=JSON.parse(localStorage.getItem("cvfx.music.v1")||"{}");if(s&&G.some(g=>g[0]===s.g))cur=s.g;if(s&&typeof s.v==="number")$("mpVol").value=s.v}catch(e){}
 const save=()=>{try{localStorage.setItem("cvfx.music.v1",JSON.stringify({g:cur,v:+$("mpVol").value}))}catch(e){}};
 const hz=m=>440*Math.pow(2,(m-69)/12),rnd=a=>a[Math.floor(Math.random()*a.length)];
-function init(){if(AC)return;AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=0;master.connect(AC.destination);
+function init(){if(AC)return;AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=0;an=AC.createAnalyser();an.fftSize=256;an.smoothingTimeConstant=0.82;master.connect(an);an.connect(AC.destination);
   bus=AC.createGain();const d=AC.createDelay(1.5),fb=AC.createGain(),lp=AC.createBiquadFilter();d.delayTime.value=0.42;fb.gain.value=0.38;lp.type="lowpass";lp.frequency.value=2400;
   bus.connect(master);bus.connect(d);d.connect(lp);lp.connect(fb);fb.connect(d);lp.connect(master)}
 function tone(t,f,dur,type,vol,cut,att){const o=AC.createOscillator(),g=AC.createGain(),fl=AC.createBiquadFilter();o.type=type;o.frequency.setValueAtTime(f,t);o.detune.value=(Math.random()-0.5)*14;fl.type="lowpass";fl.frequency.value=cut;
@@ -33,9 +33,19 @@ function unlock(){if(unlocked)return;unlocked=true;try{if(navigator.audioSession
   try{const a=new Audio("data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=");a.loop=true;a.setAttribute("playsinline","");a.volume=0.001;const p=a.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}
   try{const b=AC.createBuffer(1,1,22050),src=AC.createBufferSource();src.buffer=b;src.connect(AC.destination);src.start(0)}catch(e){}}
 function play(on){init();unlock();playing=on;if(AC.state!=="running"){const r=AC.resume();if(r&&r.then)r.then(()=>{if(playing){next=AC.currentTime+0.08;vol()}}).catch(()=>{})}clearInterval(timer);if(on){step=0;bar=0;next=AC.currentTime+0.08;timer=setInterval(tick,90);tick()}vol();ui()}
-function ui(){$("mpPlay").textContent=playing?"❚❚":"▶";$("mpBtn").classList.toggle("on",playing);$("mpBtn").classList.toggle("live",playing);$("mpViz").className="viz "+cur;
-  [...$("mpG").children].forEach(b=>{const on=b.dataset.g===cur;b.setAttribute("aria-pressed",on);b.classList.toggle("live",on&&playing)})}
-G.forEach(([id,name])=>{const b=document.createElement("button");b.dataset.g=id;b.innerHTML="<span class='viz "+id+"'><i></i><i></i><i></i><i></i></span><b></b>";b.lastChild.textContent=name;
+function ui(){$("mpPlay").innerHTML=playing?"<svg viewBox='0 0 20 20' aria-hidden='true'><path d='M5.5 4.5h3v11h-3zM11.5 4.5h3v11h-3z'/></svg>":"<svg viewBox='0 0 20 20' aria-hidden='true'><path d='M7 4.5v11l8.5-5.5z'/></svg>";$("mpBtn").classList.toggle("on",playing);$("mpBtn").classList.toggle("live",playing);$("mpViz").className="viz "+cur;
+  [...$("mpG").children].forEach(b=>{const on=b.dataset.g===cur;b.setAttribute("aria-pressed",on);b.classList.toggle("live",on&&playing)});
+  $("mpG").style.setProperty("--i",G.findIndex(g=>g[0]===cur));$("mpName").textContent=G.find(g=>g[0]===cur)[1]}
+// flowing layered waves, in the spirit of voice-assistant visualisers; they breathe gently when paused and follow the sound when playing
+const HUE={lofi:[28,330,48],ambient:[190,160,260],cyber:[300,185,265],focus:[215,25,280]},wv=$("mpWave"),wx=wv.getContext("2d"),fd=new Uint8Array(128);let lev=[0,0,0],ph=0;
+function wave(){requestAnimationFrame(wave);if($("mpPop").hidden)return;const W=wv.width,H=wv.height,h=HUE[cur];
+  if(an&&playing){an.getByteFrequencyData(fd);const band=(a,b)=>{let s=0;for(let i=a;i<b;i++)s+=fd[i];return s/(b-a)/255};[band(1,6),band(6,24),band(24,80)].forEach((v,i)=>{lev[i]+=(Math.min(1,v*1.9)-lev[i])*0.25})}else lev=lev.map(v=>v+(0.1-v)*0.05);
+  ph+=playing?0.035:0.012;wx.globalCompositeOperation="source-over";wx.fillStyle="#07070a";wx.fillRect(0,0,W,H);wx.globalCompositeOperation="lighter";
+  for(let k=0;k<3;k++){const A=H*(0.1+0.38*lev[k]),g=wx.createLinearGradient(0,0,W,0);g.addColorStop(0,"hsla("+h[k]+",95%,60%,0)");g.addColorStop(0.5,"hsla("+h[k]+",95%,62%,.85)");g.addColorStop(1,"hsla("+h[(k+1)%3]+",95%,60%,0)");
+    wx.fillStyle=g;wx.beginPath();wx.moveTo(0,H/2);for(let x=0;x<=W;x+=6){const u=x/W,env=Math.pow(Math.sin(Math.PI*u),1.6);wx.lineTo(x,H/2-A*env*Math.sin(u*(5+k*2.3)+ph*(1.2+k*0.7)+k*2))}
+    for(let x=W;x>=0;x-=6){const u=x/W,env=Math.pow(Math.sin(Math.PI*u),1.6);wx.lineTo(x,H/2+A*0.55*env*Math.sin(u*(4+k*1.7)-ph*(0.9+k*0.5)+k))}wx.closePath();wx.fill()}}
+wave();
+G.forEach(([id,name])=>{const b=document.createElement("button");b.dataset.g=id;b.title=name;b.setAttribute("aria-label",name);b.innerHTML="<span class='viz "+id+"'><i></i><i></i><i></i><i></i></span>";
   b.onclick=()=>{cur=id;save();play(true)};$("mpG").appendChild(b)});
 $("mpPlay").onclick=()=>play(!playing);$("mpVol").oninput=()=>{vol();save()};
 const pop=$("mpPop"),btn=$("mpBtn"),close=()=>{pop.hidden=true;btn.setAttribute("aria-expanded","false")};

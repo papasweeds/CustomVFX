@@ -7,11 +7,12 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%232c2c2c%27/%3E%3Cpath d=%27M16 5l3 8 8 3-8 3-3 8-3-8-8-3 8-3z%27 fill=%27%230d99ff%27/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400;500;600&family=Inter:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="../theme.css?v=12011945">
-<link rel="stylesheet" href="style.css?v=12011945">
-<script src="../prefs.js?v=12011945"></script>
+<link rel="stylesheet" href="../theme.css?v=12012025">
+<link rel="stylesheet" href="style.css?v=12012025">
+<script src="../prefs.js?v=12012025"></script>
 </head>
 <body>
+<div id="loader" role="status" aria-label="Загрузка"><div class="ld"><i></i><i></i><b></b></div></div>
 <div class="app" id="app" data-tab="set">
 
   <aside class="lib" id="lib" aria-label="Библиотека эффектов">
@@ -37,7 +38,7 @@
     </div>
     <div class="view checker" id="view"><canvas id="cv"></canvas></div>
     <div class="bar">
-      <button id="play" class="sec">⏸ Пауза</button>
+      <button id="play" class="sec" aria-label="Пауза"></button>
       <button id="restart" class="ic" aria-label="В начало" title="В начало"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 4v12M16 4.5v11L7.5 10z"/></svg></button>
       <input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Время">
       <span class="time" id="time">0.00 / 0.00 c</span>
@@ -67,7 +68,7 @@
           <div>
             <div class="line"><select id="upre" aria-label="Мои пресеты"></select><button id="pdel" class="ic" aria-label="Удалить пресет" title="Удалить выбранный пресет" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg></button></div>
             <div class="line"><input class="txt" id="pname" placeholder="Название пресета" aria-label="Название пресета"><button id="psave" class="sec">Сохранить</button></div>
-            <div class="duo"><button id="pdl" class="sec" title="Скачать текущие настройки файлом, чтобы передать коллеге">Скачать .json</button><label class="btn pimp" title="Загрузить пресет или файл эффекта">Загрузить .json<input type="file" id="pfile" accept=".json,.zip,application/json,application/zip"></label></div>
+            <div class="duo"><button id="plink" class="sec" title="Скопировать ссылку, которая открывает этот эффект с текущими настройками">Ссылка</button><button id="pdl" class="sec" title="Скачать текущие настройки файлом, чтобы передать коллеге">Скачать .json</button><label class="btn pimp" title="Загрузить пресет или файл эффекта">Загрузить .json<input type="file" id="pfile" accept=".json,.zip,application/json,application/zip"></label></div>
             <p class="hint">Хранятся в этом браузере. Чтобы передать коллеге, скачайте .json.</p>
           </div>
         </details>
@@ -94,13 +95,13 @@
 <dialog id="bigdlg" aria-labelledby="bigh"><form method="dialog"><h2 id="bigh">Большая картинка</h2><p id="bigtxt"></p><p class="dim">Размер при выгрузке потом поднимается параметром Scale на вкладке «Экспорт».</p>
   <div class="dlg-b"><button value="cancel">Отмена</button><button value="keep" class="sec">Оставить как есть</button><button value="fit" class="pri" id="bigfit" autofocus>Уменьшить</button></div></form></dialog>
 <div id="toast" role="status" aria-live="polite"></div>
-<script src="js/config.js?v=12011945"></script>
-<script src="js/engine.js?v=12011945"></script>
-<script src="js/kit-core.js?v=12011945"></script>
-<script src="js/kit-presets.js?v=12011945"></script>
-<script src="js/kit-run.js?v=12011945"></script>
-<script src="js/spine-lite.js?v=12011945"></script>
-<script src="js/spine-fx.js?v=12011945"></script>
-<script src="js/boot.js?v=12011945"></script>
+<script src="js/config.js?v=12012025"></script>
+<script src="js/engine.js?v=12012025"></script>
+<script src="js/kit-core.js?v=12012025"></script>
+<script src="js/kit-presets.js?v=12012025"></script>
+<script src="js/kit-run.js?v=12012025"></script>
+<script src="js/spine-lite.js?v=12012025"></script>
+<script src="js/spine-fx.js?v=12012025"></script>
+<script src="js/boot.js?v=12012025"></script>
 </body>
 </html>

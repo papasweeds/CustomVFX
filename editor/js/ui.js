@@ -7,7 +7,7 @@ const PR=CVFX_PREFS,$i=id=>document.getElementById(id),mob=()=>matchMedia("(max-
 const D={
 "Эффекты":["Effects","Ефекти"],"Настройки":["Settings","Налаштування"],"Экспорт":["Export","Експорт"],"Все":["All","Усі"],"Избранное":["Favourites","Обране"],
 "Поиск эффекта":["Search effects","Пошук ефекту"],"Найти настройку":["Find a setting","Знайти налаштування"],"Картинка":["Image","Зображення"],"Границы":["Bounds","Межі"],
-"Шашка":["Checker","Шахівниця"],"Тёмный":["Dark","Темний"],"Светлый":["Light","Світлий"],"⏸ Пауза":["⏸ Pause","⏸ Пауза"],"▶ Играть":["▶ Play","▶ Грати"],
+"Шашка":["Checker","Шахівниця"],"Тёмный":["Dark","Темний"],"Светлый":["Light","Світлий"],"Пауза":["Pause","Пауза"],"Играть":["Play","Грати"],"Ссылка":["Link","Посилання"],
 "Основные":["Basics","Основні"],"Огонь":["Fire","Вогонь"],"Движение":["Motion","Рух"],"Боевые":["Combat","Бойові"],"Орбы":["Orbs","Орби"],"UI и удары":["UI & hits","UI та удари"],"Загруженные":["Imported","Завантажені"],
 "Мои пресеты":["My presets","Мої пресети"],"Сохранить":["Save","Зберегти"],"Скачать .json":["Download .json","Завантажити .json"],"Загрузить .json":["Load .json","Відкрити .json"],
 "Название пресета":["Preset name","Назва пресету"],"Хранятся в этом браузере. Чтобы передать коллеге, скачайте .json.":["Stored in this browser. Download the .json to share it.","Зберігаються в цьому браузері. Щоб передати колезі, завантажте .json."],
@@ -28,9 +28,13 @@ const D={
 "Язык":["Language","Мова"],"Тема":["Theme","Тема"],"Тёмная":["Dark","Темна"],"Светлая":["Light","Світла"],"Контраст":["Contrast","Контраст"],
 "Акцентный цвет":["Accent colour","Акцентний колір"],"Свой цвет":["Custom colour","Свій колір"],"Оттенок":["Hue","Відтінок"],"Сочетаются с выбранным":["Go well with your pick","Поєднуються з обраним"],
 "Размер текста":["Text size","Розмір тексту"],"Жирность":["Weight","Жирність"],"Обычный":["Regular","Звичайний"],"Средний":["Medium","Середній"],"Жирный":["Bold","Жирний"],
-"Прозрачность панелей":["Panel transparency","Прозорість панелей"],"Звуки интерфейса":["Interface sounds","Звуки інтерфейсу"],"Вкл":["On","Увімк"],"Выкл":["Off","Вимк"],
+"Прозрачность панелей":["Panel transparency","Прозорість панелей"],"Звуки в туре":["Tour sounds","Звуки в турі"],"Вкл":["On","Увімк"],"Выкл":["Off","Вимк"],
 "Пропустить":["Skip","Пропустити"],"Начать тур":["Start the tour","Почати тур"],"Показать тур заново":["Replay the tour","Показати тур знову"],"Готово":["Done","Готово"],
 "Больше не показывать":["Don’t show again","Більше не показувати"],"Назад":["Back","Назад"],"Далее":["Next","Далі"],
+"Всё сохраняется само":["Everything saves itself","Усе зберігається саме"],
+"Оформление, избранное, категории и ваши пресеты запоминаются в этом браузере. Откроете сайт снова — всё будет на месте.":["Appearance, favourites, categories and your presets are remembered in this browser. Open the site again and it is all still there.","Оформлення, обране, категорії та ваші пресети запам’ятовуються в цьому браузері. Відкриєте сайт знову — усе буде на місці."],
+"Между устройствами настройки пока не переносятся — для этого в «Оформлении» есть файл настроек.":["Settings do not sync between devices yet — use the settings file in Appearance for that.","Між пристроями налаштування поки не переносяться — для цього в «Оформленні» є файл налаштувань."],
+"Мои настройки":["My settings","Мої налаштування"],"Скачать файл":["Download file","Завантажити файл"],"Загрузить файл":["Load file","Відкрити файл"],
 "Библиотека эффектов":["Effect library","Бібліотека ефектів"],"Наведите на карточку — эффект оживёт, клик откроет его на сцене. Сверху поиск, избранное ★ и свои категории через «+».":["Hover a card to see it move, click to open it on the stage. Search, favourites ★ and your own categories via “+” are on top.","Наведіть на картку — ефект оживе, клік відкриє його на сцені. Угорі пошук, обране ★ і свої категорії через «+»."],
 "Свои эффекты":["Your own effects","Власні ефекти"],"Эта кнопка загружает экспорт Spine (.zip с json и папкой images) или файл пресета.":["This button loads a Spine export (.zip with json and an images folder) or a preset file.","Ця кнопка завантажує експорт Spine (.zip з json і текою images) або файл пресету."],
 "Своя картинка":["Your own image","Власне зображення"],"Загрузите PNG с прозрачностью или просто перетащите в окно — эффект пойдёт по форме рисунка.":["Upload a transparent PNG or just drop it into the window — the effect follows its shape.","Завантажте PNG з прозорістю або просто перетягніть у вікно — ефект піде за формою малюнка."],
@@ -53,12 +57,9 @@ PR.on.push((p,langChanged)=>{if(langChanged)location.reload()});
 let AC=null;
 function sfx(kind){if(!PR.get().snd)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume();
   const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.connect(g);g.connect(AC.destination);
-  const S={tap:[720,900,.035,.05,"sine"],tick:[1300,1300,.02,.03,"triangle"],pop:[520,190,.09,.09,"sine"],up:[420,880,.12,.07,"sine"],ok:[660,990,.16,.07,"triangle"]}[kind]||[700,700,.03,.04,"sine"];
-  o.type=S[4];o.frequency.setValueAtTime(S[0],t);o.frequency.exponentialRampToValueAtTime(S[1],t+S[2]);g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(S[3],t+0.008);g.gain.exponentialRampToValueAtTime(0.0001,t+S[2]+0.05);o.start(t);o.stop(t+S[2]+0.08)}catch(e){}}
+  const S={tap:[760,900,.022,.04,"sine"],pop:[560,260,.045,.06,"sine"],up:[480,860,.06,.05,"sine"],ok:[700,1040,.07,.05,"triangle"]}[kind]||[760,900,.022,.04,"sine"];
+  o.type=S[4];o.frequency.setValueAtTime(S[0],t);o.frequency.exponentialRampToValueAtTime(S[1],t+S[2]);g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(S[3],t+0.008);g.gain.exponentialRampToValueAtTime(0.0001,t+S[2]+0.025);o.start(t);o.stop(t+S[2]+0.05)}catch(e){}}
 window.cvfxSfx=sfx;
-document.addEventListener("click",e=>{const el=e.target.closest&&e.target.closest("button,summary,label.btn,.tog,.chk");if(!el||el.closest("#tourCard,.pf-foot"))return;sfx(el.classList.contains("tile")?"pop":"tap")},true);
-document.addEventListener("change",e=>{if(e.target.matches&&e.target.matches("select,input[type=checkbox],input[type=color]"))sfx("tick")},true);
-
 /* ---------- settings / first-run dialog ---------- */
 const ACC=[["#ff3d9a","Розовый"],["#2bb8ff","Голубой"],["#b6ff2e","Кислотный зелёный"]];
 const hsl2hex=(h,s,l)=>{h=((h%360)+360)%360;s/=100;l/=100;const a=s*Math.min(l,1-l),f=n=>{const k=(n+h/30)%12;return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,"0")};return"#"+f(0)+f(8)+f(4)};
@@ -83,43 +84,61 @@ function openPrefs(first){
   const [fsI,fsV]=rng("fs",90,130,5,v=>v+"%");body.appendChild(row("Размер текста",fsI,fsV));
   body.appendChild(row("Жирность",seg("fw",[[400,"Обычный"],[500,"Средний"],[600,"Жирный"]])));
   const [paI,paV]=rng("alpha",60,100,2,v=>100-v+"%");body.appendChild(row("Прозрачность панелей",paI,paV));
-  body.appendChild(row("Звуки интерфейса",seg("snd",[[1,"Вкл"],[0,"Выкл"]])));
+  body.appendChild(row("Звуки в туре",seg("snd",[[1,"Вкл"],[0,"Выкл"]])));
+  if(!first){const io=document.createElement("div");io.className="seg";const mk=(t,fn)=>{const b=document.createElement("button");b.type="button";b.textContent=tr(t);b.onclick=fn;io.appendChild(b);return b};
+    const KEYS=["cvfx.prefs.v1","cvfx.fav.v1","cvfx.chips.v1","cvfx.presets.v1","cvfx.layout.v1","cvfx.music.v1"];
+    mk("Скачать файл",()=>{const o={type:"cvfx-settings",version:1,data:{}};KEYS.forEach(k=>{try{const v=localStorage.getItem(k);if(v!=null)o.data[k]=JSON.parse(v)}catch(e){}});
+      const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(o,null,2)],{type:"application/json"}));a.download="customvfx-settings.json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)});
+    const fi=document.createElement("input");fi.type="file";fi.accept=".json,application/json";fi.hidden=true;io.appendChild(fi);mk("Загрузить файл",()=>fi.click());
+    fi.onchange=async()=>{const f0=fi.files[0];if(!f0)return;try{const o=JSON.parse(await f0.text());if(!o||o.type!=="cvfx-settings"||!o.data)throw 0;KEYS.forEach(k=>{if(k in o.data)localStorage.setItem(k,JSON.stringify(o.data[k]))});location.reload()}catch(e){if(typeof toast==="function")toast("Это не файл настроек CustomVFX",1)}};
+    body.appendChild(row("Мои настройки",io))}
   const foot=document.createElement("div");foot.className="pf-foot";const btn=(t,cls,fn)=>{const b=document.createElement("button");b.type="button";b.textContent=tr(t);if(cls)b.className=cls;b.onclick=fn;foot.appendChild(b);return b};
   if(first){btn("Пропустить","grow",()=>{PR.set({setup:1,tour:1});dlg.close()});btn("Начать тур","pri",()=>{PR.set({setup:1});dlg.close();sfx("up");startTour()})}
-  else{btn("Показать тур заново","sec grow",()=>{dlg.close();startTour()});btn("Готово","pri",()=>{sfx("ok");dlg.close()})}
+  else{btn("Показать тур заново","sec grow",()=>{dlg.close();startTour()});btn("Готово","pri",()=>dlg.close())}
   f.appendChild(foot);dlg.oncancel=()=>{if(first)PR.set({setup:1,tour:1})};dlg.showModal()}
 $i("prefsBtn").onclick=()=>openPrefs(false);
 addEventListener("message",e=>{if(e.origin===location.origin&&e.data&&e.data.cvfx==="prefs"&&!dlg.open)openPrefs(false)});
 
 /* ---------- guided tour ---------- */
 const STEPS=[
+  {sel:null,t:"Всё сохраняется само",d:"Оформление, избранное, категории и ваши пресеты запоминаются в этом браузере. Откроете сайт снова — всё будет на месте.",note:"Между устройствами настройки пока не переносятся — для этого в «Оформлении» есть файл настроек."},
   {sel:"#lib",tab:"lib",t:"Библиотека эффектов",d:"Наведите на карточку — эффект оживёт, клик откроет его на сцене. Сверху поиск, избранное ★ и свои категории через «+»."},
   {sel:".addfx",tab:"lib",t:"Свои эффекты",d:"Эта кнопка загружает экспорт Spine (.zip с json и папкой images) или файл пресета."},
   {sel:".file",t:"Своя картинка",d:"Загрузите PNG с прозрачностью или просто перетащите в окно — эффект пойдёт по форме рисунка."},
   {sel:".bar",t:"Плеер",d:"Пробел — пауза, стрелки — по кадрам, R — в начало. Скорость и шкала времени здесь же."},
   {sel:"#ctrls",tab:"set",t:"Настройки",d:"Тяните название параметра влево-вправо, чтобы менять значение. Двойной клик по названию — вернуть как было."},
   {sel:"#preBox",tab:"set",t:"Мои пресеты",d:"Сохраните удачные настройки под именем или скачайте файлом, чтобы передать коллеге."},
-  {sel:".tabs button[data-tab=exp]",t:"Экспорт",d:"Спрайт-лист, Spine или сырые данные частиц — готовые файлы одним архивом."},
+  {sel:".tabs",tab:"exp",t:"Экспорт",d:"Спрайт-лист, Spine или сырые данные частиц — готовые файлы одним архивом."},
   {sel:"#prefsBtn",t:"Интерфейс под себя",d:"Тема, акцент, размер текста, прозрачность и звуки. Тур можно запустить заново отсюда."}];
 let hole=null,card=null,ti=0;
 function endTour(never){if(hole){hole.remove();card.remove();hole=card=null}removeEventListener("resize",place);removeEventListener("keydown",tourKey,true);PR.set({tour:1});if(!never)sfx("ok")}
 function tourKey(e){if(e.key==="Escape"){e.preventDefault();endTour()}else if(e.key==="ArrowRight"||e.key==="Enter"){e.preventDefault();step(1)}else if(e.key==="ArrowLeft"){e.preventDefault();step(-1)}}
-function place(){const s=STEPS[ti],el=document.querySelector(s.sel);if(!el)return;const r=el.getBoundingClientRect(),W=innerWidth,H=innerHeight,pad=6,
-    x=Math.max(4,r.left-pad),y=Math.max(4,r.top-pad),w=Math.min(W-4,r.right+pad)-x,h=Math.min(H-4,r.bottom+pad)-y;
-  hole.style.left=x+"px";hole.style.top=y+"px";hole.style.width=w+"px";hole.style.height=h+"px";
-  const cw=card.offsetWidth,ch=card.offsetHeight,g=14;let cx,cy;
-  if(W-(x+w)>=cw+g+8){cx=x+w+g;cy=y+Math.min(h/2-ch/2,Math.max(0,h-ch))}else if(x>=cw+g+8){cx=x-cw-g;cy=y+Math.min(h/2-ch/2,Math.max(0,h-ch))}
-  else if(H-(y+h)>=ch+g+8){cx=x+w/2-cw/2;cy=y+h+g}else if(y>=ch+g+8){cx=x+w/2-cw/2;cy=y-ch-g}else{cx=W/2-cw/2;cy=H-ch-12}
-  card.style.left=Math.max(8,Math.min(W-cw-8,cx))+"px";card.style.top=Math.max(8,Math.min(H-ch-8,cy))+"px"}
+// the highlight never touches the screen edge unevenly and never sits under the card
+function place(){if(!hole)return;const s=STEPS[ti],el=s.sel&&document.querySelector(s.sel),W=innerWidth,H=innerHeight,g=16,cw=card.offsetWidth,ch=card.offsetHeight;
+  if(!el){hole.style.cssText="left:"+W/2+"px;top:"+H/2+"px;width:0;height:0;box-shadow:0 0 0 9999px #000a";card.style.left=Math.max(8,(W-cw)/2)+"px";card.style.top=Math.max(8,(H-ch)/2)+"px";return}
+  hole.style.boxShadow="";const r=el.getBoundingClientRect(),pad=Math.max(0,Math.min(8,r.left,r.top,W-r.right,H-r.bottom));
+  let x=Math.max(0,r.left)-pad,y=Math.max(0,r.top)-pad,x1=Math.min(W,r.right)+pad,y1=Math.min(H,r.bottom)+pad;x=Math.max(0,x);y=Math.max(0,y);x1=Math.min(W,x1);y1=Math.min(H,y1);
+  let cx,cy;const narrow=W<700;
+  if(!narrow&&W-x1>=cw+g+8){cx=x1+g;cy=y+Math.min((y1-y)/2-ch/2,Math.max(0,y1-y-ch))}
+  else if(!narrow&&x>=cw+g+8){cx=x-cw-g;cy=y+Math.min((y1-y)/2-ch/2,Math.max(0,y1-y-ch))}
+  else{cx=(x+x1)/2-cw/2;if(y-g-ch>=8)cy=y-g-ch;else if(H-y1-g-ch>=8)cy=y1+g;
+    else if((y+y1)/2>H/2){cy=8;y=Math.max(y,cy+ch+g)}else{cy=H-ch-8;y1=Math.min(y1,cy-g)}}
+  cx=Math.max(8,Math.min(W-cw-8,cx));cy=Math.max(8,Math.min(H-ch-8,cy));
+  hole.style.left=x+"px";hole.style.top=y+"px";hole.style.width=Math.max(0,x1-x)+"px";hole.style.height=Math.max(0,y1-y)+"px";card.style.left=cx+"px";card.style.top=cy+"px"}
 function step(d){ti+=d;if(ti<0)ti=0;if(ti>=STEPS.length)return endTour();const s=STEPS[ti];
   if(s.tab&&typeof setTab==="function"&&(mob()||s.tab!=="lib"))setTab(s.tab);if(!mob()&&s.tab==="lib")$i("app").classList.remove("nolib");
-  const el=document.querySelector(s.sel);if(el&&el.scrollIntoView)el.scrollIntoView({block:"nearest"});
-  card.innerHTML="<div class='tour-dots'></div><h3></h3><p></p><div class='tour-b'></div>";STEPS.forEach((_,i)=>{const dd=document.createElement("i");if(i===ti)dd.className="on";card.firstChild.appendChild(dd)});
-  card.children[1].textContent=tr(s.t);card.children[2].textContent=tr(s.d);const bb=card.children[3],btn=(t,cls,fn)=>{const b=document.createElement("button");b.textContent=tr(t);b.className=cls;b.onclick=fn;bb.appendChild(b);return b};
-  btn("Больше не показывать","grow",()=>endTour(true));if(ti>0)btn("Назад","sec",()=>{sfx("tap");step(-1)});const nx=btn(ti===STEPS.length-1?"Готово":"Далее","pri",()=>{sfx("pop");step(1)});
-  card.style.animation="none";void card.offsetWidth;card.style.animation="";requestAnimationFrame(()=>{place();nx.focus({preventScroll:true})})}
+  const el=s.sel&&document.querySelector(s.sel);if(el&&el.scrollIntoView)el.scrollIntoView({block:"nearest"});
+  card.innerHTML="<div class='tour-dots'></div><h3></h3><p></p><p class='tour-n'></p><div class='tour-b'></div><button class='tour-x'></button>";STEPS.forEach((_,i)=>{const dd=document.createElement("i");if(i===ti)dd.className="on";card.firstChild.appendChild(dd)});
+  card.children[1].textContent=tr(s.t);card.children[2].textContent=tr(s.d);card.children[3].textContent=s.note?tr(s.note):"";card.children[3].hidden=!s.note;
+  const bb=card.children[4],btn=(t,cls,fn)=>{const b=document.createElement("button");b.textContent=tr(t);b.className=cls;b.onclick=fn;bb.appendChild(b);return b};
+  if(ti>0)btn("Назад","sec",()=>{sfx("tap");step(-1)});const nx=btn(ti===STEPS.length-1?"Готово":"Далее","pri",()=>{sfx("pop");step(1)});
+  card.children[5].textContent=tr("Больше не показывать");card.children[5].onclick=()=>endTour(true);
+  card.style.animation="none";void card.offsetWidth;card.style.animation="";requestAnimationFrame(()=>{place();nx.focus({preventScroll:true});setTimeout(place,360)})}
 function startTour(){if(hole)return;hole=document.createElement("div");hole.id="tourHole";card=document.createElement("div");card.id="tourCard";card.setAttribute("role","dialog");card.setAttribute("aria-live","polite");document.body.append(hole,card);
   addEventListener("resize",place);addEventListener("keydown",tourKey,true);ti=0;step(0)}
 window.cvfxTour=startTour;
-if(!PR.get().setup)setTimeout(()=>openPrefs(true),500);
+// the page is ready: drop the loader here and tell the site shell
+const ld=$i("loader");if(ld){ld.classList.add("out");setTimeout(()=>ld.remove(),450)}
+try{if(parent!==window)parent.postMessage({cvfx:"ready"},location.origin)}catch(e){}
+if(!PR.get().setup)setTimeout(()=>openPrefs(true),650);
 })();

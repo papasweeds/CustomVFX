@@ -128,7 +128,7 @@ function addRow(host,it){
     nm.onchange=()=>{const v=parseFloat(nm.value);if(isFinite(v)&&v>=min)set(v);else nm.value=P[k]};
     rs.onclick=()=>{if(typeof dv==="number")set(dv)};lb.ondblclick=rs.onclick;
     // drag the label left/right to scrub the value, like in design tools
-    lb.onpointerdown=e=>{if(e.button)return;const x0=e.clientX,v0=P[k];let moved=false;lb.setPointerCapture(e.pointerId);
+    lb.onpointerdown=e=>{if(e.button||e.pointerType==="touch")return;const x0=e.clientX,v0=P[k];let moved=false;lb.setPointerCapture(e.pointerId);
       lb.onpointermove=m=>{const dx=m.clientX-x0;if(!moved&&Math.abs(dx)<3)return;moved=true;document.body.classList.add("scrub");set(Math.min(max,Math.round((v0+dx*(max-min)/(m.shiftKey?1200:300))/step)*step))};
       lb.onpointerup=lb.onpointercancel=()=>{lb.onpointermove=null;document.body.classList.remove("scrub");if(moved)e.preventDefault()}};
     mark();
@@ -218,6 +218,10 @@ async function importFile(f){
     else{const r=addKit(Object.assign({},o,{group:"user"})),id=registerKit(r.id);addLocalTile(id);
       toast(r.skipped.length?"Эффект загружен, пропущены неизвестные слои: "+r.skipped.join(", "):"Эффект «"+FX[id].name+"» загружен",r.skipped.length)}
   }catch(err){toast("Не удалось загрузить: "+(err instanceof SyntaxError?"это не JSON-файл":err.message),1)}}
+// a link that opens this effect with the current settings
+$("plink").onclick=async()=>{const b=btoa(unescape(encodeURIComponent(JSON.stringify(snap())))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""),inShell=parent!==window;
+  const url=inShell?new URL("../",location.href).href+"?fx="+encodeURIComponent(cur)+"&p="+b:location.href.split("#")[0]+"#"+encodeURIComponent(cur)+"~"+b;
+  try{await navigator.clipboard.writeText(url);toast("Ссылка на эффект с настройками скопирована")}catch(e){toast("Не удалось скопировать — браузер запретил доступ к буферу",1)}};
 $("pfile").onchange=e=>{const f=e.target.files[0];e.target.value="";importFile(f)};
 $("lfile").onchange=e=>{const f=e.target.files[0];e.target.value="";importFile(f)};
 pList();
@@ -230,7 +234,8 @@ document.addEventListener("keydown",e=>{const t=e.target,tag=t.tagName;if(e.meta
 buildPanel();
 $("smooth").onchange=e=>{for(const k in CTX){CTX[k].P.smooth=e.target.checked;CTX[k].poster=true}};
 $("bgsel").onchange=e=>{$("view").className="view "+e.target.value};
-$("play").onclick=()=>{PL.playing=!PL.playing;$("play").textContent=PL.playing?"⏸ Пауза":"▶ Играть"};
+const ICO_PLAY="<svg viewBox=\"0 0 20 20\" aria-hidden=\"true\" class=\"fill\"><path d=\"M6 4.5v11l9-5.5z\"/></svg><span>Играть</span>",ICO_PAUSE="<svg viewBox=\"0 0 20 20\" aria-hidden=\"true\" class=\"fill\"><path d=\"M5.5 4.5h3v11h-3zM11.5 4.5h3v11h-3z\"/></svg><span>Пауза</span>";
+$("play").onclick=()=>{PL.playing=!PL.playing;$("play").innerHTML=PL.playing?ICO_PAUSE:ICO_PLAY;$("play").setAttribute("aria-label",PL.playing?"Пауза":"Играть")};$("play").innerHTML=ICO_PAUSE;
 $("restart").onclick=()=>{PL.t=0;PL.hold=0};
 $("scrub").oninput=e=>{PL.t=e.target.value/1000*S.duration;PL.hold=0;if(PL.playing)$("play").onclick()};
 $("nm").onchange=e=>{IMG.name=clean(e.target.value)||"dissolve";e.target.value=IMG.name};
@@ -410,4 +415,5 @@ $("ex_spine").onclick=()=>run(async()=>{const b=buildSpine(),png=await pngBytes(
   await save(zip(files),outName()+"_spine.zip")},"Spine");
 $("ex_json").onclick=()=>run(async()=>{await save(new Blob([JSON.stringify(buildRaw())],{type:"application/json"}),outName()+"_particles.json")},"JSON частиц");
 
-loadImage(DEFAULT_IMG,"scarab").then(()=>{const h=decodeURIComponent(location.hash.slice(1));if(FX[h]&&h!==cur)selectFx(h);requestAnimationFrame(t=>{last=t;tick(t)})});
+loadImage(DEFAULT_IMG,"scarab").then(()=>{const raw=decodeURIComponent(location.hash.slice(1)),cut=raw.indexOf("~"),h=cut<0?raw:raw.slice(0,cut);if(FX[h]&&h!==cur)selectFx(h);
+  if(cut>=0&&FX[h]){try{const o=JSON.parse(decodeURIComponent(escape(atob(raw.slice(cut+1).replace(/-/g,"+").replace(/_/g,"/")))));if(o&&typeof o==="object"){applySnap(o);toast("Настройки из ссылки применены")}}catch(e){toast("Ссылка с настройками повреждена",1)}}requestAnimationFrame(t=>{last=t;tick(t)})});
