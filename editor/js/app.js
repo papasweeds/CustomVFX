@@ -37,7 +37,7 @@ function tick(now){
   if(PL.t>S.duration)PL.t=0;
   paint();
   if(hov){ensure(hov);hovT+=dt;if(hovT>S.duration+(S.loop?0:0.4))hovT=0;drawTile(hov,Math.min(hovT,S.duration))}
-  else{const k=Object.keys(FX).find(k=>CTX[k].poster);if(k){CTX[k].poster=false;ensure(k);drawTile(k,S.duration*(FX[k].poster||0.5))}}
+  else if(++posterSkip>=(matchMedia("(max-width:860px)").matches?4:1)){posterSkip=0;const k=Object.keys(FX).find(k=>CTX[k].poster&&tiles[k]&&tiles[k].vis);if(k){CTX[k].poster=false;ensure(k);drawTile(k,S.duration*(FX[k].poster||0.5))}}
   use(cur);requestAnimationFrame(tick);
 }
 const TILE=Math.round(150*Math.min(2,window.devicePixelRatio||1)),tiles={},tbuf=mk(8,8);let hov=null,hovT=0;
@@ -53,8 +53,9 @@ const GALG=[["Основные","Основные эффекты"],["Огонь"
 const galGroup=k=>FX[k].kit||FX[k].sp?({combat:4,orb:5,ui:6}[FX[k].grp]??7):FX[k].toon?1:FX[k].tf?(FX[k].name[0]==="3"?3:2):0;
 const galSec=[];let galCat=-1;const FAV=new Set();try{const v=JSON.parse(localStorage.getItem("cvfx.fav.v1")||"[]");if(Array.isArray(v))v.forEach(k=>FAV.add(k))}catch(e){}
 GALG.forEach((g,i)=>{const d=document.createElement("details");d.className="grp";d.open=true;d.innerHTML="<summary></summary><div class='grid'></div>";d.firstChild.textContent=g[0];d.firstChild.title=g[1];d.firstChild.appendChild(document.createElement("i"));$("gal").appendChild(d);galSec.push(d)});
+let posterSkip=0;const tileIO="IntersectionObserver" in window?new IntersectionObserver(es=>es.forEach(e=>{const t=tiles[e.target.dataset.k];if(t)t.vis=e.isIntersecting}),{rootMargin:"200px"}):null;
 function addTile(k){if(tiles[k]){tiles[k].el.lastChild.textContent=FX[k].name;return}const d=document.createElement("button");d.className="tile"+(k===cur?" on":"");d.title=FX[k].name;d.innerHTML="<canvas width='"+TILE+"' height='"+TILE+"'></canvas><i class='fav' title='В избранное'>★</i><span></span>";d.lastChild.textContent=FX[k].name;d.classList.toggle("isfav",FAV.has(k));
-  d.onmouseenter=()=>{hov=k;hovT=0};d.onmouseleave=()=>{if(hov===k){hov=null;CTX[k].poster=true}};d.onclick=e=>{if(e.target.classList.contains("fav")){FAV.has(k)?FAV.delete(k):FAV.add(k);d.classList.toggle("isfav",FAV.has(k));try{localStorage.setItem("cvfx.fav.v1",JSON.stringify([...FAV]))}catch(err){}galFilter();return}selectFx(k);if(matchMedia("(max-width:860px)").matches)setTab("set")};galSec[galGroup(k)].lastChild.appendChild(d);tiles[k]={el:d,cv:d.firstChild,g:galGroup(k)}}
+  d.onmouseenter=()=>{hov=k;hovT=0};d.onmouseleave=()=>{if(hov===k){hov=null;CTX[k].poster=true}};d.onclick=e=>{if(e.target.classList.contains("fav")){FAV.has(k)?FAV.delete(k):FAV.add(k);d.classList.toggle("isfav",FAV.has(k));try{localStorage.setItem("cvfx.fav.v1",JSON.stringify([...FAV]))}catch(err){}galFilter();return}selectFx(k);if(matchMedia("(max-width:860px)").matches)setTab("set")};galSec[galGroup(k)].lastChild.appendChild(d);d.dataset.k=k;tiles[k]={el:d,cv:d.firstChild,g:galGroup(k),vis:!tileIO};if(tileIO)tileIO.observe(d)}
 for(const k in FX)addTile(k);
 const galEmpty=document.createElement("div");galEmpty.className="empty";galEmpty.textContent="Ничего не найдено";galEmpty.hidden=true;$("gal").appendChild(galEmpty);
 function galFilter(){const q=$("q").value.trim().toLowerCase(),n=GALG.map(()=>0);for(const k in tiles){const t=tiles[k],ok=(galCat===-2?FAV.has(k):galCat<0||t.g===galCat)&&(!q||FX[k].name.toLowerCase().includes(q));t.el.hidden=!ok;if(ok)n[t.g]++}
