@@ -2,11 +2,19 @@
 // UI: playback, gallery, panel, export
 const cv=$("cv"),cx2=cv.getContext("2d");let vs=1;
 const rt=t=>P.reverse&&!S.loop?Math.max(0,S.duration-t):t;
+// PQ is the preview quality: the canvas is rendered smaller and stretched by CSS when frames get slow
+let PQ=1,pqE=16,pqT=0,pqHold=0;
 function fit(){
   if(!IMG.src)return;const v=$("view"),cw=S.W+2*P.pad,ch=S.H+2*P.pad;
-  const k=Math.min((v.clientWidth-24)/cw,(v.clientHeight-24)/ch),dpr=window.devicePixelRatio||1;vs=Math.max(0.05,k)*dpr;LAY={};
+  const k=Math.max(0.05,Math.min((v.clientWidth-24)/cw,(v.clientHeight-24)/ch)),dpr=window.devicePixelRatio||1;vs=k*dpr*PQ;LAY={};
   cv.width=Math.max(1,Math.round(cw*vs));cv.height=Math.max(1,Math.round(ch*vs));
-  cv.style.width=cv.width/dpr+"px";cv.style.height=cv.height/dpr+"px";
+  cv.style.width=Math.round(cw*k)+"px";cv.style.height=Math.round(ch*k)+"px";
+}
+function pqStep(now,raw){
+  if(!PL.playing||document.hidden){if(PQ<1&&!PL.playing){PQ=1;pqE=16;fit()}return}
+  if(raw>250)return;pqE=pqE*0.9+raw*0.1;if(now-pqT<700)return;
+  if(pqE>21&&PQ>0.34){PQ=Math.max(0.34,PQ*0.8);pqT=now;pqHold=now+5000;pqE=17;fit();stats()}
+  else if(pqE<17.4&&PQ<1&&now>pqHold){PQ=Math.min(1,PQ*1.15);pqT=now;pqHold=now+2500;pqE=17;fit();stats()}
 }
 function paint(){
   if(!IMG.src)return;cx2.setTransform(1,0,0,1,0,0);cx2.clearRect(0,0,cv.width,cv.height);
@@ -16,12 +24,12 @@ function paint(){
     cx2.strokeStyle="#f4c542";cx2.strokeRect(0.5,0.5,cv.width-1,cv.height-1);
     cx2.strokeStyle="#49b6e0";cx2.strokeRect(P.pad*vs,P.pad*vs,S.W*vs,S.H*vs);cx2.setLineDash([]);
   }
-  $("scrub").value=S.duration?Math.round(PL.t/S.duration*1000):0;
+  $("scrub").value=S.duration?Math.round(PL.t/S.duration*1000):0;$("scrub").style.setProperty("--p",(S.duration?PL.t/S.duration*100:0)+"%");
   $("time").textContent=PL.t.toFixed(2)+" / "+S.duration.toFixed(2)+" c";
 }
 let last=0;
 function tick(now){
-  const dt=Math.min(0.1,(now-last)/1000);last=now;
+  const raw=now-last,dt=Math.min(0.1,raw/1000);last=now;pqStep(now,raw);
   use(cur);if(PL.playing&&IMG.src){
     if(PL.hold>0){PL.hold-=dt;if(PL.hold<=0)PL.t=0}
     else{PL.t+=dt*parseFloat($("speed").value);if(PL.t>=S.duration){PL.t=S.duration;PL.hold=S.loop?0.001:0.5}}
@@ -71,7 +79,7 @@ function stats(){
   if(FX[P.fx].spine&&FALL.includes(P.fx)){const per=P.fx==="crack"?900:760+(P.tintAmt>0?260:0)+(P.round>0?330:0)+(P.punch>0?120:0)+(P.pspin>0?70:0),mb=n*per/1e6;
     h+=" · Spine: <b>"+(n+1)+"</b> костей, ≈<b>"+mb.toFixed(2)+" МБ</b> JSON — "+(n<=300?"лёгкий":n<=800?"средний":"<span class='warn'>тяжёлый, уменьши «Макс. частиц»</span>")}
   if(L.w>8192||L.h>8192)h+=" · <span class='warn'>лист больше 8192 — уменьши Scale или FPS</span>";
-  $("stats").innerHTML=h;
+  if(PQ<1)h+=" · превью <b>"+Math.round(PQ*100)+"%</b> — качество снижено ради плавности, на паузе и в экспорте полное";$("stats").innerHTML=h;
 }
 
 /* ---------- controls ---------- */
@@ -89,12 +97,19 @@ let DEF={};
 function addRow(host,it){
   const d=document.createElement("div");
   if(Array.isArray(it)){
-    const [k,label,min,mx,step]=it,max=PXKEYS.includes(k)||k==="pad"||k==="soft"?Math.max(mx,Math.ceil(P[k]*2)):mx;d.className="row";
-    d.innerHTML="<label for='r_"+k+"'>"+label+"</label><input type='range' id='r_"+k+"' min='"+min+"' max='"+max+"' step='"+step+"' value='"+P[k]+"'><input type='number' min='"+min+"' step='"+step+"' value='"+P[k]+"' aria-label='"+label+"'><button class='rst' aria-label='Вернуть значение по умолчанию' title='Вернуть значение по умолчанию'>↺</button>";
-    const rg=d.children[1],nm=d.children[2],rs=d.children[3],dv=DEF[k],mark=()=>d.classList.toggle("mod",typeof dv==="number"&&Math.abs(P[k]-dv)>1e-9);
-    rg.oninput=()=>{P[k]=parseFloat(rg.value);nm.value=rg.value;mark();changed()};
-    nm.onchange=()=>{const v=parseFloat(nm.value);if(isFinite(v)&&v>=min){P[k]=v;rg.value=v;mark();changed()}else nm.value=P[k]};
-    rs.onclick=()=>{if(typeof dv!=="number")return;P[k]=dv;rg.value=dv;nm.value=dv;mark();changed()};d.children[0].ondblclick=rs.onclick;mark();
+    const [k,label,min,mx,step]=it,max=PXKEYS.includes(k)||k==="pad"||k==="soft"?Math.max(mx,Math.ceil(P[k]*2)):mx,short=label.replace(/\s*\(.*\)\s*$/,"");d.className="row";d.title=label;
+    d.innerHTML="<label for='r_"+k+"'></label><input type='range' id='r_"+k+"' min='"+min+"' max='"+max+"' step='"+step+"' value='"+P[k]+"' tabindex='-1'><input type='number' class='num' min='"+min+"' step='"+step+"' value='"+P[k]+"'><button class='rst' aria-label='Вернуть значение по умолчанию' title='Вернуть значение по умолчанию'>↺</button>";
+    const lb=d.children[0],rg=d.children[1],nm=d.children[2],rs=d.children[3],dv=DEF[k],dec=(String(step).split(".")[1]||"").length;lb.textContent=short;nm.setAttribute("aria-label",label);
+    const mark=()=>{d.classList.toggle("mod",typeof dv==="number"&&Math.abs(P[k]-dv)>1e-9);rg.style.setProperty("--p",Math.max(0,Math.min(100,(P[k]-min)/(max-min||1)*100))+"%")};
+    const set=v=>{v=Math.max(min,+(+v).toFixed(dec+2));P[k]=v;rg.value=v;nm.value=v;mark();changed()};
+    rg.oninput=()=>set(parseFloat(rg.value));
+    nm.onchange=()=>{const v=parseFloat(nm.value);if(isFinite(v)&&v>=min)set(v);else nm.value=P[k]};
+    rs.onclick=()=>{if(typeof dv==="number")set(dv)};lb.ondblclick=rs.onclick;
+    // drag the label left/right to scrub the value, like in design tools
+    lb.onpointerdown=e=>{if(e.button)return;const x0=e.clientX,v0=P[k];let moved=false;lb.setPointerCapture(e.pointerId);
+      lb.onpointermove=m=>{const dx=m.clientX-x0;if(!moved&&Math.abs(dx)<3)return;moved=true;document.body.classList.add("scrub");set(Math.min(max,Math.round((v0+dx*(max-min)/(m.shiftKey?1200:300))/step)*step))};
+      lb.onpointerup=lb.onpointercancel=()=>{lb.onpointermove=null;document.body.classList.remove("scrub");if(moved)e.preventDefault()}};
+    mark();
   }else if(it.type==="check"){
     d.className="chk";d.innerHTML="<input type='checkbox' id='c_"+it.k+"'"+(P[it.k]?" checked":"")+"><label for='c_"+it.k+"'>"+it.l+"</label>";
     d.children[0].onchange=e=>{P[it.k]=e.target.checked;if(it.k==="reverse")buildPanel();changed()};
@@ -132,7 +147,18 @@ for(const k in FX){const o=document.createElement("option");o.value=k;o.textCont
 $("fx").onchange=e=>selectFx(e.target.value);$("fxname").textContent=FX[cur].name;
 $("sq").oninput=setFilter;
 $("reset").onclick=()=>{applyFx(cur);use(cur);ensure(cur);fitScale();buildPanel();changed()};
-$("fold").onclick=()=>{const ds=[...document.querySelectorAll("#ctrls .acc")],open=ds.some(d=>d.open);ds.forEach(d=>{d.open=!open});$("fold").textContent=open?"Развернуть все":"Свернуть все"};
+$("fold").onclick=()=>{const ds=[...document.querySelectorAll("#ctrls .acc")],open=ds.some(d=>d.open);ds.forEach(d=>{d.open=!open})};
+/* ---------- resizable panels ---------- */
+{const LS="cvfx.layout.v1",app=$("app"),root=document.documentElement,lim={lw:[180,520,264],rw:[240,560,320],vh:[20,70,38]};let L={};try{L=JSON.parse(localStorage.getItem(LS)||"{}")||{}}catch(e){}
+  const apply=()=>{for(const k in lim){const v=L[k];if(typeof v==="number")root.style.setProperty("--"+k,Math.max(lim[k][0],Math.min(lim[k][1],v))+(k==="vh"?"dvh":"px"));else root.style.removeProperty("--"+k)}fit()};
+  const store=()=>{try{localStorage.setItem(LS,JSON.stringify(L))}catch(e){}};
+  const hook=(el,key,sign)=>{el.onpointerdown=e=>{if(e.button)return;e.preventDefault();el.setPointerCapture(e.pointerId);el.classList.add("on");document.body.classList.add("drag");
+      const p0=key==="vh"?e.clientY:e.clientX,v0=typeof L[key]==="number"?L[key]:lim[key][2];
+      el.onpointermove=m=>{const d=(key==="vh"?m.clientY:m.clientX)-p0;L[key]=key==="vh"?v0+d/innerHeight*100:v0+d*sign;apply()};
+      el.onpointerup=el.onpointercancel=()=>{el.onpointermove=null;el.classList.remove("on");document.body.classList.remove("drag");store()}};
+    el.ondblclick=()=>{delete L[key];apply();store()};
+    el.onkeydown=e=>{if(e.key!=="ArrowLeft"&&e.key!=="ArrowRight")return;e.preventDefault();L[key]=(typeof L[key]==="number"?L[key]:lim[key][2])+(e.key==="ArrowRight"?16:-16)*sign;apply();store()}};
+  hook($("rzL"),"lw",1);hook($("rzR"),"rw",-1);hook($("rzV"),"vh",1);apply()}
 setTab(matchMedia("(max-width:860px)").matches?"lib":"set");
 
 /* ---------- toast, user presets, import ---------- */
@@ -144,7 +170,7 @@ const pStore=()=>{try{localStorage.setItem(PKEY,JSON.stringify(UP))}catch(e){toa
 function snap(){const o={};for(const k in P){const v=P[k],t=typeof v;if(PSKIP.includes(k)||(t!=="number"&&t!=="string"&&t!=="boolean"))continue;o[k]=pxKey(k)&&t==="number"?+(v/IMG.K).toFixed(3):v}return o}
 function applySnap(o){for(const k in o){if(!(k in P)||PSKIP.includes(k)||typeof o[k]!==typeof P[k])continue;P[k]=pxKey(k)?nice(o[k]*IMG.K):o[k]}buildPanel();changed()}
 function pList(sel){const s=$("upre"),mine=UP.filter(p=>p.fx===cur);s.innerHTML="";const o0=document.createElement("option");o0.value="";o0.textContent=mine.length?"Выбрать пресет ("+mine.length+")":"Для этого эффекта пресетов нет";s.appendChild(o0);
-  mine.forEach(p=>{const o=document.createElement("option");o.value=p.id;o.textContent=p.name;s.appendChild(o)});s.value=sel&&mine.some(p=>p.id===sel)?sel:"";$("pdel").disabled=!s.value}
+  mine.forEach(p=>{const o=document.createElement("option");o.value=p.id;o.textContent=p.name;s.appendChild(o)});s.value=sel&&mine.some(p=>p.id===sel)?sel:"";$("pdel").disabled=!s.value;$("pcount").textContent=mine.length||""}
 $("upre").onchange=e=>{const p=UP.find(p=>p.id===e.target.value);$("pdel").disabled=!p;if(p){applySnap(p.params);$("pname").value=p.name}};
 $("psave").onclick=()=>{const name=$("pname").value.trim()||FX[cur].name+" — мой";let p=UP.find(p=>p.fx===cur&&p.name===name);if(p)p.params=snap();else{p={id:"p"+Date.now().toString(36),fx:cur,name,params:snap()};UP.push(p)}pStore();pList(p.id);toast("Пресет «"+name+"» сохранён")};
 $("pdel").onclick=()=>{const id=$("upre").value,p=UP.find(p=>p.id===id);if(!p)return;UP=UP.filter(q=>q!==p);pStore();pList();toast("Пресет «"+p.name+"» удалён")};

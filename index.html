@@ -4,19 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CustomVFX</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%23161920%27/%3E%3Cpath d=%27M16 5l3 8 8 3-8 3-3 8-3-8-8-3 8-3z%27 fill=%27%23ffb347%27/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%232c2c2c%27/%3E%3Cpath d=%27M16 5l3 8 8 3-8 3-3 8-3-8-8-3 8-3z%27 fill=%27%230d99ff%27/%3E%3C/svg%3E">
 <style>
-  :root{--bg:#14161b;--bar:#1c1f27;--line:#2c313c;--ink:#e8eaf0;--mute:#8d94a3;--acc:#ffb347}
+  :root{--bg:#1e1e1e;--bar:#2c2c2c;--line:#3b3b3b;--ink:#f2f2f2;--mute:#a0a0a0;--acc:#0d99ff}
   *{box-sizing:border-box}
-  html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+  html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font:12.5px/1.4 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
   body{display:flex;flex-direction:column}
-  header{display:flex;align-items:center;gap:6px;padding:0 14px;height:46px;background:var(--bar);border-bottom:1px solid var(--line);flex:none}
+  header{display:flex;align-items:center;gap:6px;padding:0 14px;height:40px;background:var(--bar);border-bottom:1px solid var(--line);flex:none}
   .logo{font-weight:700;letter-spacing:.04em;margin-right:14px}
   .logo span{color:var(--acc)}
   nav{display:flex;gap:2px}
-  nav button{white-space:nowrap;appearance:none;border:0;background:none;color:var(--mute);font:inherit;padding:8px 12px;border-radius:7px;cursor:pointer}
-  nav button:hover{color:var(--ink);background:#252a34}
-  nav button[aria-selected=true]{color:var(--ink);background:#2a303c}
+  nav button{white-space:nowrap;appearance:none;border:0;background:none;color:var(--mute);font:inherit;padding:6px 10px;border-radius:6px;cursor:pointer;font-weight:600}
+  nav button:hover{color:var(--ink);background:#3a3a3a}
+  nav button[aria-selected=true]{color:var(--ink);background:#3a3a3a}
   nav button:focus-visible,a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
   .right{margin-left:auto;display:flex;gap:14px;align-items:center;color:var(--mute);font-size:12px}
   .right a{color:var(--mute)}
