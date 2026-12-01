@@ -14,7 +14,7 @@
   .logo{font-weight:700;letter-spacing:.04em;margin-right:14px}
   .logo span{color:var(--acc)}
   nav{display:flex;gap:2px}
-  nav button{appearance:none;border:0;background:none;color:var(--mute);font:inherit;padding:8px 12px;border-radius:7px;cursor:pointer}
+  nav button{white-space:nowrap;appearance:none;border:0;background:none;color:var(--mute);font:inherit;padding:8px 12px;border-radius:7px;cursor:pointer}
   nav button:hover{color:var(--ink);background:#252a34}
   nav button[aria-selected=true]{color:var(--ink);background:#2a303c}
   nav button:focus-visible,a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
@@ -27,13 +27,14 @@
   .note{position:absolute;left:0;right:0;bottom:0;padding:8px 14px;background:var(--bar);border-top:1px solid var(--line);color:var(--mute);font-size:12px}
   .note[hidden]{display:none}
   .note a{color:var(--acc)}
+  @media(max-width:560px){header{padding:0 8px;gap:2px}.logo{margin-right:6px;font-size:13px}.x{display:none}nav button{padding:8px 9px}.right{gap:8px}#ext{display:none}}
 </style>
 </head>
 <body>
 <header>
   <div class="logo">Custom<span>VFX</span></div>
   <nav role="tablist" aria-label="Разделы">
-    <button role="tab" data-tab="editor" aria-selected="true">Редактор эффектов</button>
+    <button role="tab" data-tab="editor" aria-selected="true">Редактор<span class="x"> эффектов</span></button>
     <button role="tab" data-tab="viewer" aria-selected="false">Spine Viewer</button>
   </nav>
   <div class="right">

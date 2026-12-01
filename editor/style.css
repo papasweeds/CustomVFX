@@ -48,6 +48,11 @@ details[open]>summary::before{transform:rotate(45deg)}
 .tile[hidden]{display:none}
 .tile canvas{display:block;width:100%;aspect-ratio:1;border-radius:6px;background:conic-gradient(#20232b 25%,#191c22 0 50%,#20232b 0 75%,#191c22 0) 0 0/14px 14px}
 .tile span{font-size:10.5px;line-height:1.25;color:var(--mut);text-align:center;min-height:2.5em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tile{position:relative}
+.fav{position:absolute;top:7px;right:7px;width:24px;height:24px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:13px;line-height:1;background:#0009;color:#fff8;opacity:0;transition:opacity .12s}
+.tile:hover .fav,.tile:focus-visible .fav{opacity:1}.fav:hover{color:#fff}
+.tile.isfav .fav{opacity:1;color:var(--acc);background:#000a}
+@media(hover:none){.fav{opacity:.55}}
 .tile:hover{background:var(--s3)}.tile:hover span{color:var(--tx)}
 .tile.on{border-color:var(--acc);background:#2b2618}.tile.on span{color:var(--tx)}
 .empty{padding:26px 8px;color:var(--mut);text-align:center}
