@@ -26,7 +26,13 @@ const MOOD={
     if(i===4)tone(t,hz(root+12),3,"triangle",0.03,700,1);if(i===6&&Math.random()<0.5)tone(t,hz(root+rnd([19,24,26])),2.4,"sine",0.03,1500,0.5)}}};
 function tick(){const M=MOOD[cur];while(next<AC.currentTime+0.25){M.run(next,step);step++;const per=cur==="ambient"?4:cur==="focus"?8:16;if(step%per===0)bar++;next+=M.dt}}
 function vol(){if(master)master.gain.setTargetAtTime(playing?Math.pow(+$("mpVol").value/100,1.6)*0.9:0,AC.currentTime,0.25)}
-function play(on){init();playing=on;if(AC.state==="suspended")AC.resume();clearInterval(timer);if(on){step=0;bar=0;next=AC.currentTime+0.08;timer=setInterval(tick,90);tick()}vol();ui()}
+// phones: iOS mutes Web Audio while the ring switch is on silent unless the page is in "playback" mode,
+// and every browser needs the audio graph started from inside the tap itself
+let unlocked=false;
+function unlock(){if(unlocked)return;unlocked=true;try{if(navigator.audioSession)navigator.audioSession.type="playback"}catch(e){}
+  try{const a=new Audio("data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=");a.loop=true;a.setAttribute("playsinline","");a.volume=0.001;const p=a.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}
+  try{const b=AC.createBuffer(1,1,22050),src=AC.createBufferSource();src.buffer=b;src.connect(AC.destination);src.start(0)}catch(e){}}
+function play(on){init();unlock();playing=on;if(AC.state!=="running"){const r=AC.resume();if(r&&r.then)r.then(()=>{if(playing){next=AC.currentTime+0.08;vol()}}).catch(()=>{})}clearInterval(timer);if(on){step=0;bar=0;next=AC.currentTime+0.08;timer=setInterval(tick,90);tick()}vol();ui()}
 function ui(){$("mpPlay").textContent=playing?"❚❚":"▶";$("mpBtn").classList.toggle("on",playing);$("mpBtn").classList.toggle("live",playing);$("mpViz").className="viz "+cur;
   [...$("mpG").children].forEach(b=>{const on=b.dataset.g===cur;b.setAttribute("aria-pressed",on);b.classList.toggle("live",on&&playing)})}
 G.forEach(([id,name])=>{const b=document.createElement("button");b.dataset.g=id;b.innerHTML="<span class='viz "+id+"'><i></i><i></i><i></i><i></i></span><b></b>";b.lastChild.textContent=name;
