@@ -2,41 +2,69 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>CustomVFX — редактор эффектов</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div class="app">
-  <div class="stage">
+<div class="app" id="app" data-tab="set">
+
+  <aside class="lib" id="lib" aria-label="Библиотека эффектов">
+    <div class="lib-h">
+      <div class="search"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/><path d="M13.2 13.2 17 17"/></svg><input type="search" id="q" placeholder="Поиск эффекта" aria-label="Поиск эффекта"></div>
+      <div class="chips" id="chips" role="group" aria-label="Категории"></div>
+    </div>
+    <div class="gal" id="gal"></div>
+  </aside>
+
+  <section class="stage">
+    <div class="top">
+      <button id="libtg" class="ic" aria-label="Показать или скрыть библиотеку" title="Библиотека"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="3.5" width="14" height="13" rx="2.5"/><path d="M8 3.5v13"/></svg></button>
+      <div class="fxname" id="fxname"></div>
+      <label class="btn file" title="PNG с прозрачностью — эффект по форме рисунка. Можно перетащить картинку в окно."><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 13V4m0 0L6.5 7.5M10 4l3.5 3.5M4 13v2.5h12V13"/></svg><span>Картинка</span><input type="file" id="file" accept="image/*"></label>
+      <select id="bgsel" class="mini" aria-label="Фон"><option value="checker">Шашка</option><option value="dark">Тёмный</option><option value="light">Светлый</option></select>
+      <label class="tog" title="Показать границы картинки и контейнера"><input type="checkbox" id="guides"><span>Границы</span></label>
+    </div>
     <div class="view checker" id="view"><canvas id="cv"></canvas></div>
     <div class="bar">
       <button id="play" class="pri">⏸ Пауза</button>
-      <button id="restart">⏮</button>
+      <button id="restart" class="ic" aria-label="В начало" title="В начало"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 4v12M16 4.5v11L7.5 10z"/></svg></button>
       <input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Время">
       <span class="time" id="time">0.00 / 0.00 c</span>
-      <select id="speed" aria-label="Скорость"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
-      <select id="bgsel" aria-label="Фон"><option value="checker">Шашка</option><option value="dark">Тёмный</option><option value="light">Светлый</option></select>
+      <select id="speed" class="mini" aria-label="Скорость"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
     </div>
     <div class="stats" id="stats"></div>
-    <div class="gal" id="gal"></div>
-  </div>
-  <div class="panel">
-    <h1>Эффекты для картинки</h1>
-    <label class="file">Кинь картинку сюда или нажми<br><small style="color:var(--mut)">PNG с прозрачностью — эффект по форме рисунка</small><input type="file" id="file" accept="image/*"></label>
-    <select id="fx" class="fxsel" aria-label="Эффект"></select>
-    <div id="ctrls"></div>
-    <label class="chk"><input type="checkbox" id="guides"> Показать границы (картинка и контейнер)</label>
-    <h2>Экспорт</h2>
-    <div id="c_export"></div>
-    <div class="line"><label for="spver">Версия Spine</label><input class="txt" id="spver" value="4.3.23"></div>
-    <div class="line"><label for="nm">Имя</label><input class="txt" id="nm" value="dissolve"></div>
-    <label class="chk"><input type="checkbox" id="smooth" checked> Сглаживание (выкл. — чёткий пиксель-арт)</label>
-    <button class="wide pri" id="ex_sheet">Спрайт-лист → ZIP<small>.png + .json — эффект целиком, как в предпросмотре</small></button>
-    <button class="wide" id="ex_spine">Spine → ZIP<small>skeleton .json + images/ + .atlas</small></button>
-    <button class="wide" id="ex_json">Частицы → JSON<small>сырые данные: позиции, скорости, альфа-ключи</small></button>
-    <div id="msg"></div>
-    <p class="hint" id="spnote"></p>
+  </section>
+
+  <div class="side">
+    <nav class="tabs" role="tablist" aria-label="Разделы">
+      <button role="tab" data-tab="lib" class="t-lib">Эффекты</button>
+      <button role="tab" data-tab="set">Настройки</button>
+      <button role="tab" data-tab="exp">Экспорт</button>
+    </nav>
+    <div class="insp">
+      <div class="pane" data-pane="set">
+        <select id="fx" class="fxsel" aria-label="Эффект"></select>
+        <div class="tools">
+          <button id="reset" title="Вернуть настройки этого эффекта к исходным">Сбросить</button>
+          <button id="fold" title="Свернуть или развернуть все группы">Свернуть все</button>
+        </div>
+        <div id="ctrls"></div>
+      </div>
+      <div class="pane" data-pane="exp">
+        <div id="c_export"></div>
+        <div class="line"><label for="nm">Имя файлов</label><input class="txt" id="nm" value="dissolve"></div>
+        <div class="line"><label for="spver">Версия Spine</label><input class="txt" id="spver" value="4.3.23"></div>
+        <label class="chk"><input type="checkbox" id="smooth" checked> Сглаживание (выкл. — чёткий пиксель-арт)</label>
+        <div class="exports">
+          <button class="wide pri" id="ex_sheet">Спрайт-лист → ZIP<small>.png + .json — эффект целиком, как в предпросмотре</small></button>
+          <button class="wide" id="ex_spine">Spine → ZIP<small>skeleton .json + images/ + .atlas</small></button>
+          <button class="wide" id="ex_json">Частицы → JSON<small>сырые данные: позиции, скорости, альфа-ключи</small></button>
+        </div>
+        <div id="msg" role="status"></div>
+        <p class="hint" id="spnote"></p>
+      </div>
+    </div>
   </div>
 </div>
 <script src="js/config.js"></script>

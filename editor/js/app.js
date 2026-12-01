@@ -39,11 +39,21 @@ function drawTile(k,t){
   const b=tbuf.getContext("2d");b.setTransform(1,0,0,1,0,0);b.clearRect(0,0,fw,fh);render(b,rt(t),ts);
   x.clearRect(0,0,TILE,TILE);x.drawImage(tbuf,(TILE-fw)>>1,(TILE-fh)>>1);
 }
-function selectFx(k){cur=k;ensure(k);PL.t=0;PL.hold=0;$("fx").value=k;fitScale();buildPanel();stats();fit();for(const f in tiles)tiles[f].el.classList.toggle("on",f===k)}
-const galGroup=k=>FX[k].kit?(FX[k].name[0]==="A"?"Боевые VFX — вихри, молния, руны, удары":FX[k].name[0]==="B"?"Магические орбы — циклы":"UI и удары — взрывы, дым, баффы, рамки"):FX[k].toon?"Мультяшный огонь":FX[k].tf?(FX[k].name[0]==="3"?"Псевдо-3D":"Движение символа"):"Основные эффекты";let galLast="";
-for(const k in FX){const gg=galGroup(k);if(gg!==galLast){galLast=gg;const hd=document.createElement("div");hd.className="galh";hd.textContent=gg;$("gal").appendChild(hd)}
-  const d=document.createElement("button");d.className="tile"+(k===cur?" on":"");d.innerHTML="<canvas width='"+TILE+"' height='"+TILE+"'></canvas><span></span>";d.lastChild.textContent=FX[k].name;
-  d.onmouseenter=()=>{hov=k;hovT=0};d.onmouseleave=()=>{if(hov===k){hov=null;CTX[k].poster=true}};d.onclick=()=>selectFx(k);$("gal").appendChild(d);tiles[k]={el:d,cv:d.firstChild}}
+function selectFx(k){cur=k;ensure(k);PL.t=0;PL.hold=0;$("fx").value=k;$("fxname").textContent=FX[k].name;fitScale();buildPanel();stats();fit();for(const f in tiles)tiles[f].el.classList.toggle("on",f===k)}
+const GALG=[["Основные","Основные эффекты"],["Огонь","Мультяшный огонь"],["Движение","Движение символа"],["3D","Псевдо-3D"],["Боевые","Боевые VFX — вихри, молния, руны, удары"],["Орбы","Магические орбы — циклы"],["UI и удары","UI и удары — взрывы, дым, баффы, рамки"]];
+const galGroup=k=>FX[k].kit?(FX[k].name[0]==="A"?4:FX[k].name[0]==="B"?5:6):FX[k].toon?1:FX[k].tf?(FX[k].name[0]==="3"?3:2):0;
+const galSec=[];let galCat=-1;
+GALG.forEach((g,i)=>{const d=document.createElement("details");d.className="grp";d.open=true;d.innerHTML="<summary></summary><div class='grid'></div>";d.firstChild.textContent=g[1];d.firstChild.appendChild(document.createElement("i"));$("gal").appendChild(d);galSec.push(d)});
+for(const k in FX){const d=document.createElement("button");d.className="tile"+(k===cur?" on":"");d.title=FX[k].name;d.innerHTML="<canvas width='"+TILE+"' height='"+TILE+"'></canvas><span></span>";d.lastChild.textContent=FX[k].name;
+  d.onmouseenter=()=>{hov=k;hovT=0};d.onmouseleave=()=>{if(hov===k){hov=null;CTX[k].poster=true}};d.onclick=()=>{selectFx(k);if(matchMedia("(max-width:860px)").matches)setTab("set")};galSec[galGroup(k)].lastChild.appendChild(d);tiles[k]={el:d,cv:d.firstChild,g:galGroup(k)}}
+const galEmpty=document.createElement("div");galEmpty.className="empty";galEmpty.textContent="Ничего не найдено";galEmpty.hidden=true;$("gal").appendChild(galEmpty);
+function galFilter(){const q=$("q").value.trim().toLowerCase(),n=GALG.map(()=>0);for(const k in tiles){const t=tiles[k],ok=(galCat<0||t.g===galCat)&&(!q||FX[k].name.toLowerCase().includes(q));t.el.hidden=!ok;if(ok)n[t.g]++}
+  let tot=0;galSec.forEach((d,i)=>{d.hidden=!n[i];d.firstChild.lastChild.textContent=n[i];tot+=n[i];if(q&&n[i])d.open=true});galEmpty.hidden=tot>0}
+{const mkChip=(lbl,i)=>{const b=document.createElement("button");b.textContent=lbl;b.setAttribute("aria-pressed",i===galCat);b.onclick=()=>{galCat=i;[...$("chips").children].forEach((c,j)=>c.setAttribute("aria-pressed",j-1===i));galFilter()};$("chips").appendChild(b)};mkChip("Все",-1);GALG.forEach((g,i)=>mkChip(g[0],i))}
+$("q").oninput=galFilter;galFilter();
+function setTab(t){$("app").dataset.tab=t;document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===t||(t==="lib"&&b.dataset.tab==="set"&&!matchMedia("(max-width:860px)").matches)));requestAnimationFrame(fit)}
+document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
+$("libtg").onclick=()=>{$("app").classList.toggle("nolib");fit()};
 function frameCount(){return Math.max(1,Math.ceil(S.duration*P.fps)+(S.loop?0:1))}
 function sheetLayout(){
   const fw=Math.round((S.W+2*P.pad)*P.scale),fh=Math.round((S.H+2*P.pad)*P.scale),n=frameCount();
@@ -88,9 +98,11 @@ function addRow(host,it){
   }
   host.appendChild(d);
 }
+const ACC={};
 function buildPanel(){
   const host=$("ctrls");host.innerHTML="";
-  const gk=FX[P.fx].toon?"toon":FX[P.fx].tf?"tf":FX[P.fx].kit?"kit":P.fx;for(const g of GROUPS){if(g.fx&&!g.fx.includes(gk))continue;const h=document.createElement("h2");h.textContent=g.t;host.appendChild(h);for(const it of g.items)addRow(host,it)}
+  const gk=FX[P.fx].toon?"toon":FX[P.fx].tf?"tf":FX[P.fx].kit?"kit":P.fx;let gi=0;for(const g of GROUPS){if(g.fx&&!g.fx.includes(gk))continue;const d=document.createElement("details");d.className="acc";d.open=g.t in ACC?ACC[g.t]:(gi<3||!matchMedia("(max-width:860px)").matches);gi++;
+    d.innerHTML="<summary></summary><div></div>";d.firstChild.textContent=g.t;d.ontoggle=()=>{ACC[g.t]=d.open};host.appendChild(d);for(const it of g.items)addRow(d.lastChild,it)}
   const f=FX[P.fx],ex=$("c_export");ex.innerHTML="";addRow(ex,["scale","Scale",0.25,8,0.25]);addRow(ex,["fps","FPS спрайт-листа",8,60,1]);
   $("ex_spine").disabled=!f.spine||P.reverse;$("ex_json").disabled=!f.raw||P.reverse;
   $("spnote").textContent=(P.reverse?"В режиме «задом наперёд» работает только спрайт-лист. ":"")+(FX[P.fx].kit?"VFX-пресет рисуется процедурно и выгружается спрайт-листом. С галочкой «Только эффект» получается чистый слой эффекта без символа.":FX[P.fx].tf?"В Spine уходит всё, кроме тени: одна кость с ключами сдвига, масштаба, поворота, наклона (shear) и затемнения. Знак наклона в Spine не проверен.":FX[P.fx].toon?"Огонь рисуется процедурно и выгружается спрайт-листом. С галочкой «Только огонь» получается отдельный слой — клади его под символ или поверх.":{
@@ -108,7 +120,10 @@ function buildPanel(){
     "В Spine уходят частицы (движение, окраска, размер, вращение, скругление) и свечение — отдельными additive-слотами с картинкой _glow. Молнии, пламя, искры и мерцание — только в спрайт-листе.");
 }
 for(const k in FX){const o=document.createElement("option");o.value=k;o.textContent=FX[k].name;$("fx").appendChild(o)}
-$("fx").onchange=e=>selectFx(e.target.value);
+$("fx").onchange=e=>selectFx(e.target.value);$("fxname").textContent=FX[cur].name;
+$("reset").onclick=()=>{applyFx(cur);use(cur);ensure(cur);fitScale();buildPanel();changed()};
+$("fold").onclick=()=>{const ds=[...document.querySelectorAll("#ctrls .acc")],open=ds.some(d=>d.open);ds.forEach(d=>{d.open=!open});$("fold").textContent=open?"Развернуть все":"Свернуть все"};
+setTab(matchMedia("(max-width:860px)").matches?"lib":"set");
 buildPanel();
 $("smooth").onchange=e=>{for(const k in CTX){CTX[k].P.smooth=e.target.checked;CTX[k].poster=true}};
 $("bgsel").onchange=e=>{$("view").className="view "+e.target.value};
