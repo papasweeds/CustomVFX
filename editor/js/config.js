@@ -1,6 +1,6 @@
 "use strict";
 // Defaults, effect table, control groups
-const DEFAULT_IMG="assets/scarab.png?v=12020100";
+const DEFAULT_IMG="assets/scarab.png?v=12020140";
 const BASE={ease:"snap",punch:0.6,reverse:false,
   cell:6,maxParts:500,round:0,shrink:0,life:0,pspin:0,seed:1,dir:"down",delay:0.3,sweep:1.2,jitter:0.18,gravity:1400,gvar:0.35,spread:60,kick:40,
   tintCol:"#ffffff",tintAmt:0,heat:0,glow:0,glowR:12,flicker:0,
@@ -18,7 +18,7 @@ const BASE={ease:"snap",punch:0.6,reverse:false,
   auCol:"#ffe14a",auW:9,auN:2,auSpread:0.28,auDur:1.2,auGlow:1,
   tfKind:"drop",tfDur:0.9,tfPause:0.5,tfAmp:1,tfTurns:1,tfShadow:0.6,
   fxPix:0,fxPoster:0,fxNoise:0,fxScan:0,gifColors:"128",
-  sp:"",spEd:"",spX:0,spY:0,spBehind:false,spTint:0,
+  sp:"",spEd:"",lay:"",spX:0,spY:0,spBehind:false,spTint:0,
   kit:"",kT:1,kSize:1,kCount:1,kGlow:0.8,kPause:0.4,kOnly:false,kC1:"#e24bff",kC2:"#ffa6ff",kC3:"#3a0a5c",
   pad:15,soft:15};
 const PXKEYS=["cell","gravity","spread","kick","glowR","boltW","boltAmp","flameSize","flameRise","crackW","crGlowW","shake","burst","gWidth","gSize","toonSize","toonH","toonCurl","toonRise","toonLineW","popRing","puffSize","puffDist","slSep","slCreep","slW","fbH","fbSize","fbCurl","stSize","stDist","auW"];
@@ -61,7 +61,7 @@ const blankS=()=>({src:null,srcR:null,data:null,W:0,H:0,parts:[],order:[],blobs:
 const CTX={};for(const k in FX)CTX[k]={P:Object.assign({fx:k,scale:1,fps:30,smooth:true},BASE,FX[k].preset),S:blankS(),dirty:true,poster:true};
 let cur="dissolve",P=CTX[cur].P,S=CTX[cur].S;
 function use(fx){P=CTX[fx].P;S=CTX[fx].S}
-function ensure(fx){use(fx);if(CTX[fx].dirty){build();CTX[fx].dirty=false}}
+function ensure(fx){use(fx);if(CTX[fx].dirty){build();CTX[fx].dirty=false;S.baseDur=S.duration;layDur()}}
 const PARTS=["dissolve","electric","fire"],FALL=["dissolve","electric","fire","crack"];
 const GROUPS=[
   {t:"Движение",fx:null,items:[{k:"ease",l:"Характер",type:"select",opts:[["snap","Хлёсткий, мультяшный"],["inOut","Плавный (ease in-out)"],["lin","Линейный"]]},["punch","Оттяжка и перелёт",0,1,0.05],{k:"reverse",l:"Задом наперёд (появление вместо исчезновения)",type:"check"}]},

@@ -3,7 +3,7 @@
 const cv=$("cv"),cx2=cv.getContext("2d");let vs=1;
 const rt=t=>P.reverse&&!S.loop?Math.max(0,S.duration-t):t;
 // PQ is the preview quality: the canvas is rendered smaller and stretched by CSS when frames get slow
-let PQ=1,pqE=16,pqT=0,pqHold=0;
+let PQ=1,pqE=16,pqT=0,pqHold=0,edit=null;
 // preview zoom and pan: VZ.auto is a share of "fits the window" (follows resizing), otherwise VZ.z is screen px per image px
 const VZ={auto:0,z:1,x:0,y:0},vzDef=()=>matchMedia("(max-width:860px)").matches?1:0.7;let vk=1;VZ.auto=vzDef();
 function fitK(){const v=$("view");return Math.max(0.05,Math.min((v.clientWidth-24)/(S.W+2*P.pad),(v.clientHeight-24)/(S.H+2*P.pad)))}
@@ -30,6 +30,7 @@ function paint(){
     cx2.strokeStyle="#f4c542";cx2.strokeRect(0.5,0.5,cv.width-1,cv.height-1);
     cx2.strokeStyle="#49b6e0";cx2.strokeRect(P.pad*vs,P.pad*vs,S.W*vs,S.H*vs);cx2.setLineDash([]);
   }
+  $("tl").style.setProperty("--ph",S.duration?PL.t/S.duration:0);
   $("scrub").value=S.duration?Math.round(PL.t/S.duration*1000):0;$("scrub").style.setProperty("--p",(S.duration?PL.t/S.duration*100:0)+"%");
   $("time").textContent=PL.t.toFixed(2)+" / "+S.duration.toFixed(2)+" c";
 }
@@ -55,7 +56,7 @@ function drawTile(k,t){
   const b=tbuf.getContext("2d");b.setTransform(1,0,0,1,0,0);b.clearRect(0,0,fw,fh);render(b,rt(t),ts);
   x.clearRect(0,0,TILE,TILE);x.drawImage(tbuf,(TILE-fw)>>1,(TILE-fh)>>1);
 }
-function selectFx(k){cur=k;ensure(k);PL.t=0;PL.hold=0;$("fx").value=k;$("fxname").textContent=FX[k].name;fitScale();buildPanel();stats();fit();for(const f in tiles)tiles[f].el.classList.toggle("on",f===k);pList();
+function selectFx(k){edit=null;cur=k;ensure(k);PL.t=0;PL.hold=0;$("fx").value=k;$("fxname").textContent=FX[k].name;fitScale();buildPanel();stats();fit();for(const f in tiles)tiles[f].el.classList.toggle("on",f===k);pList();
   try{history.replaceState(null,"","#"+k);if(parent!==window)parent.postMessage({cvfx:"fx",id:k},location.origin)}catch(e){}}
 const GALG=[["Основные","Основные эффекты"],["Огонь","Мультяшный огонь"],["Движение","Движение символа"],["3D","Псевдо-3D"],["Боевые","Боевые VFX — вихри, молния, руны, удары"],["Орбы","Магические орбы — циклы"],["UI и удары","UI и удары — взрывы, дым, баффы, рамки"],["Загруженные","Загруженные из файла"]];
 const galGroup=k=>FX[k].kit||FX[k].sp?({combat:4,orb:5,ui:6}[FX[k].grp]??7):FX[k].toon?1:FX[k].tf?(FX[k].name[0]==="3"?3:2):0;
@@ -125,7 +126,7 @@ function stats(){
 
 /* ---------- controls ---------- */
 let dirty=false;
-function changed(){CTX[cur].dirty=true;CTX[cur].poster=true;if(dirty)return;dirty=true;requestAnimationFrame(()=>{dirty=false;ensure(cur);stats();fit()})}
+function changed(){CTX[cur].dirty=true;CTX[cur].poster=true;if(typeof edit!=="undefined"&&edit&&CTX[edit]){CTX[edit].dirty=true;CTX[edit].poster=true}if(dirty)return;dirty=true;requestAnimationFrame(()=>{dirty=false;ensure(cur);stats();fit();if(typeof tlBuild==="function")tlBuild()})}
 const nice=v=>Math.abs(v)>=10?Math.round(v):Math.round(v*10)/10;
 function fitScale(){let g=0;while(P.scale>0.25&&g++<40){const L=sheetLayout();if(L.w<=8192&&L.h<=8192)break;P.scale-=0.25}}
 function applyFx(fx){
@@ -176,12 +177,15 @@ function addRow(host,it){
 const ACC={};
 function setFilter(){const q=$("sq").value.trim().toLowerCase();document.querySelectorAll("#ctrls .acc").forEach(a=>{let n=0;a.lastChild.childNodes.forEach(r=>{const ok=!q||r.textContent.toLowerCase().includes(q);r.hidden=!ok;if(ok)n++});a.hidden=!n;if(q&&n)a.open=true})}
 function buildPanel(){
+  use(cur);if(edit&&!(FX[edit]&&layParse(P.lay).some(l=>l.fx===edit)))edit=null;if(edit)use(edit);
   const host=$("ctrls");host.innerHTML="";DEF=defaultsOf(P.fx);
+  if(edit){const b=document.createElement("div");b.className="edbar";b.innerHTML="<span></span><button type='button' class='sec'>К основному</button>";b.firstChild.textContent="Слой: "+FX[edit].name;b.lastChild.onclick=()=>{edit=null;buildPanel()};host.appendChild(b)}
   const gk=FX[P.fx].toon?"toon":FX[P.fx].tf?"tf":FX[P.fx].kit?"kit":FX[P.fx].sp?"sp":P.fx;let gi=0;for(const g of GROUPS){if((g.fx&&!g.fx.includes(gk))||(gk==="sp"&&g.t==="Движение"))continue;const d=document.createElement("details");d.className="acc";d.open=g.t in ACC?ACC[g.t]:(gi<3||!matchMedia("(max-width:860px)").matches);gi++;
     d.innerHTML="<summary></summary><div></div>";d.firstChild.textContent=g.t;d.ontoggle=()=>{ACC[g.t]=d.open};host.appendChild(d);for(const it of g.items)addRow(d.lastChild,it)}
+  if(FX[P.fx].sp)spPanel(host);use(cur);
   const f=FX[P.fx],ex=$("c_export");ex.innerHTML="";addRow(ex,["scale","Scale",0.25,8,0.25]);addRow(ex,["fps","Кадров в секунду",8,60,1]);addRow(ex,{k:"gifColors",l:"Цветов в GIF",type:"select",opts:[["256","256"],["128","128"],["64","64"],["32","32"],["16","16"],["8","8"]]});
   setFilter();
-  $("ex_spine").disabled=!(f.spine||f.sp)||P.reverse;$("ex_json").disabled=!(f.raw||f.sp)||P.reverse;if(f.sp)spPanel(host);
+  $("ex_spine").disabled=!(f.spine||f.sp)||P.reverse;$("ex_json").disabled=!(f.raw||f.sp)||P.reverse;
   $("spnote").textContent=(P.reverse?"В режиме «задом наперёд» работает только спрайт-лист. ":"")+(FX[P.fx].sp?"Spine-эффект. «Spine» выгружает skeleton JSON с вашими правками анимаций и слотов и папку images, «JSON» — только сам JSON. Положение, размер, общий оттенок и свечение попадают только в спрайт-лист, GIF и видео.":FX[P.fx].kit?"VFX-пресет рисуется процедурно и выгружается спрайт-листом. С галочкой «Только эффект» получается чистый слой эффекта без символа.":FX[P.fx].tf?"В Spine уходит всё, кроме тени: одна кость с ключами сдвига, масштаба, поворота, наклона (shear) и затемнения. Знак наклона в Spine не проверен.":FX[P.fx].toon?"Огонь рисуется процедурно и выгружается спрайт-листом. С галочкой «Только огонь» получается отдельный слой — клади его под символ или поверх.":{
     toon:"Мультяшный огонь рисуется процедурно и выгружается спрайт-листом. С галочкой «Только огонь» получается отдельный слой.",
     glint:"Блики выгружаются спрайт-листом. С галочкой «Только блик» получается отдельный слой — накладывай его в режиме Add.",
@@ -195,6 +199,8 @@ function buildPanel(){
     dissolve0:"",
     dissolve:"В Spine уходят частицы целиком, свечение — additive-слотами с картинкой _glow. Мерцание — только в спрайт-листе."}[P.fx]||
     "В Spine уходят частицы (движение, окраска, размер, вращение, скругление) и свечение — отдельными additive-слотами с картинкой _glow. Молнии, пламя, искры и мерцание — только в спрайт-листе.");
+  if(layParse(P.lay).length)$("spnote").textContent+=" Слои с таймлайна попадают в спрайт-лист, GIF и видео; в Spine и JSON уходит только основной эффект.";
+  if(typeof tlBuild==="function")tlBuild();
 }
 for(const k in FX){const o=document.createElement("option");o.value=k;o.textContent=FX[k].name;$("fx").appendChild(o)}
 $("fx").onchange=e=>selectFx(e.target.value);$("fxname").textContent=FX[cur].name;
@@ -276,9 +282,6 @@ function spPanel(host){const E=SPFX[FX[P.fx].sp],K=E&&E.K;if(!K||!K.names)return
   const sec=(title,n)=>{const d=document.createElement("details");d.className="acc";d.open=title in ACC?ACC[title]:n<=12;d.innerHTML="<summary></summary><div class='edlist'></div>";d.firstChild.textContent=title;const i=document.createElement("i");i.textContent=n;d.firstChild.appendChild(i);d.ontoggle=()=>{ACC[title]=d.open};host.appendChild(d);return d.lastChild};
   const num=(v,min,max,step,title,fn)=>{const i=document.createElement("input");i.type="number";i.className="num";i.min=min;i.max=max;i.step=step;i.value=v;i.title=title;i.setAttribute("aria-label",title);i.onchange=()=>{const x=Math.max(min,Math.min(max,parseFloat(i.value)||0));i.value=x;fn(x)};return i};
   const chk=(on,title,fn)=>{const c=document.createElement("input");c.type="checkbox";c.checked=on;c.title=title;c.setAttribute("aria-label",title);c.onchange=()=>fn(c.checked);return c};
-  const A=sec("Анимации файла",K.anims.length);A.insertAdjacentHTML("beforeend","<div class='edrow edhead'><span></span><span>Название</span><span>Скорость</span><span>Сдвиг, с</span></div>");
-  K.anims.forEach(a=>{const o=()=>ed.an[a.name]||(ed.an[a.name]={}),c=ed.an[a.name]||{},r=document.createElement("div");r.className="edrow";const nm=document.createElement("span");nm.textContent=a.name+(a.loop?" ↻":"");nm.title=a.name+" · "+a.dur.toFixed(2)+" c";
-    r.append(chk(!c.off,"Играть эту анимацию",v=>{o().off=!v;commit()}),nm,num(c.sp||1,0.1,4,0.1,"Скорость",v=>{o().sp=v;commit()}),num(c.sh||0,0,10,0.05,"Сдвиг начала, с",v=>{o().sh=v;commit()}));A.appendChild(r)});
   const Sx=sec("Слоты файла",K.names.length);Sx.insertAdjacentHTML("beforeend","<div class='edrow edhead sl'><span></span><span>Слот</span><span>Цвет</span><span>Непрозр.</span></div>");
   K.names.forEach(n=>{const o=()=>ed.sl[n]||(ed.sl[n]={}),c=ed.sl[n]||{},r=document.createElement("div");r.className="edrow sl";const nm=document.createElement("span");nm.textContent=n;nm.title=n;const col=document.createElement("input");col.type="color";col.value=c.c||"#ffffff";col.title="Оттенок слота (белый — без изменений)";col.setAttribute("aria-label","Оттенок слота");col.oninput=()=>{o().c=col.value.toLowerCase()==="#ffffff"?null:col.value;commit()};
     r.append(chk(!c.hide,"Показывать слот",v=>{o().hide=!v;commit()}),nm,col,num(c.a==null?1:c.a,0,1,0.05,"Непрозрачность",v=>{o().a=v;commit()}));Sx.appendChild(r)})}
@@ -321,6 +324,53 @@ addEventListener("blur",()=>{spaceHeld=false;$("view").classList.remove("grab")}
   if(!req||document.fullscreenEnabled===false)$("zfs").hidden=true;
   $("zfs").onclick=()=>{try{fsEl()?(document.exitFullscreen||document.webkitExitFullscreen).call(document):req.call(st)}catch(err){}};
   ["fullscreenchange","webkitfullscreenchange"].forEach(n=>document.addEventListener(n,()=>{const t0=performance.now(),lp=()=>{fit();if(performance.now()-t0<500)requestAnimationFrame(lp)};lp()}));
+})();
+/* ---------- timeline: the animations of a Spine file and effect layers over the current effect ---------- */
+let tlDrag=false;
+const layGet=()=>layParse(CTX[cur].P.lay).map(l=>Object.assign({},l)),laySet=L=>{CTX[cur].P.lay=L.length?JSON.stringify(L):"";changed()},canLayer=k=>FX[k]&&(FX[k].kit||FX[k].sp)&&k!==cur;
+function spEdSet(name,patch){const Pc=CTX[cur].P;let ed={};try{ed=JSON.parse(Pc.spEd||"{}")||{}}catch(e){}ed.an=ed.an||{};const o=Object.assign(ed.an[name]||{},patch);if(!o.off&&(o.sp||1)===1&&!o.sh)delete ed.an[name];else ed.an[name]=o;if(!Object.keys(ed.an).length)delete ed.an;if(ed.sl&&!Object.keys(ed.sl).length)delete ed.sl;Pc.spEd=Object.keys(ed).length?JSON.stringify(ed):"";changed()}
+const EYE="<svg viewBox='0 0 20 20' aria-hidden='true'><path d='M2.5 10s2.8-5 7.5-5 7.5 5 7.5 5-2.8 5-7.5 5-7.5-5-7.5-5z'/><circle cx='10' cy='10' r='2.2'/></svg>",EYEX="<svg viewBox='0 0 20 20' aria-hidden='true'><path d='M3 10s2.6-4.5 7-4.5c1.2 0 2.3.3 3.2.8M17 10s-2.6 4.5-7 4.5c-1.2 0-2.3-.3-3.2-.8M4 16 16 4'/></svg>",XI="<svg viewBox='0 0 20 20' aria-hidden='true'><path d='m6 6 8 8M14 6l-8 8'/></svg>";
+function tlBuild(){const host=$("tlrows");if(tlDrag||!host)return;use(cur);const T=Math.max(0.1,S.duration),pc=v=>Math.max(0,Math.min(100,v/T*100))+"%";host.innerHTML="";
+  const row=(o)=>{const r=document.createElement("div");r.className="tlr"+(o.sel?" sel":"")+(o.off?" off":"")+(o.sub?" sub":"");const h=document.createElement("div");h.className="tlh";
+    if(o.eye){const e=document.createElement("button");e.className="tli";e.innerHTML=o.off?EYEX:EYE;e.title=o.off?"Включить":"Выключить";e.setAttribute("aria-label",e.title);e.onclick=o.eye;h.appendChild(e)}
+    const n=document.createElement("button");n.className="tln";n.textContent=o.name;n.title=o.title||o.name;if(o.pick)n.onclick=o.pick;h.appendChild(n);
+    if(o.del){const x=document.createElement("button");x.className="tli";x.innerHTML=XI;x.title="Убрать слой";x.setAttribute("aria-label","Убрать слой");x.onclick=o.del;h.appendChild(x)}
+    const tr=document.createElement("div");tr.className="tlt";const b=document.createElement("div");b.className="tlb"+(o.loop?" loop":"")+(o.move?" mv":"");b.style.left=pc(o.st);b.style.width=pc(o.loop?T-o.st:o.len);if(o.col)b.style.setProperty("--c",o.col);tr.appendChild(b);if(o.info){const t=document.createElement("em");t.textContent=o.info;b.appendChild(t)}if(o.menu){const cm=e=>{e.preventDefault();ctxMenu(e.clientX,e.clientY,o.menu())};r.addEventListener("contextmenu",cm);longPress(b,()=>{const q=b.getBoundingClientRect();ctxMenu(q.left+10,q.top,o.menu())})}
+    if(o.size){const g=document.createElement("i");g.className="tlg";g.title="Потяните — скорость";b.appendChild(g);tlHook(g,tr,T,(dt)=>{const len=Math.max(0.05,o.len+dt);b.style.width=pc(len);o.size(len)},null)}
+    if(o.move)tlHook(b,tr,T,(dt)=>{const st=Math.max(0,Math.round((o.st+dt)*100)/100);b.style.left=pc(st);if(o.loop)b.style.width=pc(T-st);o.move(st)},o.pick);else if(o.pick)b.onclick=o.pick;
+    r.append(h,tr);host.appendChild(r)};
+  const base=S.baseDur||S.duration;row({name:FX[cur].name,st:0,len:base,loop:S.loop&&S.duration>base+1e-6,sel:!edit,info:"0–"+tf(base)+" c",pick:()=>{if(edit){edit=null;buildPanel()}},col:"var(--acc)",menu:()=>[[FX[cur].name],["Настройки эффекта",()=>{edit=null;buildPanel()}],["Добавить слой…",()=>$("tladd").click()],"-",["Убрать все слои",()=>{edit=null;laySet([]);buildPanel()}]]});
+  if(FX[cur].sp){const E=SPFX[FX[cur].sp],K=E&&E.K;if(K){use(cur);const an=(spEdits(E).an)||{},kT=P.kT||1;K.anims.forEach(a=>{const o=an[a.name]||{},sp=o.sp||1;
+    row({sub:1,name:a.name,title:a.name+" · "+a.dur.toFixed(2)+" c · скорость ×"+sp,info:tf((o.sh||0)*kT)+(a.loop?" ↻":"–"+tf((o.sh||0)*kT+a.dur/sp*kT))+(sp!==1?" · ×"+sp:""),st:(o.sh||0)*kT,len:a.dur/sp*kT,loop:a.loop,off:!!o.off,col:"#ff7a3c",eye:()=>spEdSet(a.name,{off:!o.off}),
+      menu:()=>[[a.name],["Начало — на курсор времени",()=>spEdSet(a.name,{sh:Math.round(PL.t/kT*100)/100})],["Начало — в 0 с",()=>spEdSet(a.name,{sh:0})],"-",...[0.5,1,1.5,2].map(v=>["Скорость ×"+v,()=>spEdSet(a.name,{sp:v}),sp===v]),"-",[o.off?"Включить":"Выключить",()=>spEdSet(a.name,{off:!o.off})],["Сбросить",()=>spEdSet(a.name,{off:false,sp:1,sh:0})]],move:st=>spEdSet(a.name,{sh:Math.round(st/kT*100)/100}),size:a.loop||a.dur<=0?null:len=>spEdSet(a.name,{sp:Math.max(0.1,Math.min(4,Math.round(a.dur*kT/len*100)/100))})})})}}
+  layGet().forEach((l,i)=>{if(!FX[l.fx])return;const C=CTX[l.fx],sp=l.sp||1,d0=layBuild(l.fx),d=d0/sp,upd=(patch)=>{const L=layGet();Object.assign(L[i],patch);for(const k of ["sp","op"])if(L[i][k]===1)delete L[i][k];if(L[i].bl==="normal")delete L[i].bl;laySet(L)},BL={normal:"Обычное",add:"Сложение (Add)",screen:"Экран (Screen)",multiply:"Умножение"},bl=l.bl||"normal",op=l.op==null?1:l.op;
+    row({name:FX[l.fx].name,title:FX[l.fx].name+" · "+BL[bl]+" · скорость ×"+sp,info:tf(l.st||0)+(C.S.loop?" ↻":"–"+tf((l.st||0)+d))+(sp!==1?" · ×"+sp:"")+(bl!=="normal"?" · "+bl:"")+(op!==1?" · "+Math.round(op*100)+"%":""),st:l.st||0,len:d,loop:C.S.loop,off:!!l.off,sel:edit===l.fx,col:FX[l.fx].sp?"#ff7a3c":"#2bb8ff",
+      pick:()=>{edit=l.fx;buildPanel();if(matchMedia("(max-width:860px)").matches)setTab("set")},eye:()=>upd({off:!l.off}),del:()=>{const L=layGet();L.splice(i,1);if(edit===l.fx)edit=null;laySet(L);buildPanel()},move:st=>upd({st}),
+      size:C.S.loop?null:len=>upd({sp:Math.max(0.1,Math.min(8,Math.round(d0/len*100)/100))}),
+      menu:()=>[[FX[l.fx].name],["Настройки слоя",()=>{edit=l.fx;buildPanel()}],"-",["Начало — на курсор времени",()=>upd({st:Math.round(PL.t*100)/100})],["Начало — в 0 с",()=>upd({st:0})],["Конец — на курсор времени",()=>upd({st:Math.max(0,Math.round((PL.t-d)*100)/100)})],"-",
+        ...[0.5,1,1.5,2].map(v=>["Скорость ×"+v,()=>upd({sp:v}),sp===v]),"-",...Object.keys(BL).map(k=>["Наложение: "+BL[k],()=>upd({bl:k}),bl===k]),"-",...[1,0.75,0.5,0.25].map(v=>["Непрозрачность "+v*100+"%",()=>upd({op:v}),op===v]),"-",
+        ["Выше (рисовать позже)",()=>{const L=layGet();if(i<L.length-1){[L[i],L[i+1]]=[L[i+1],L[i]];laySet(L)}}],["Ниже (рисовать раньше)",()=>{const L=layGet();if(i>0){[L[i],L[i-1]]=[L[i-1],L[i]];laySet(L)}}],["Дублировать",()=>{const L=layGet();if(L.length<6){L.splice(i+1,0,Object.assign({},l,{st:Math.round(((l.st||0)+0.2)*100)/100}));laySet(L)}}],"-",[l.off?"Включить":"Выключить",()=>upd({off:!l.off})],["Убрать слой",()=>{const L=layGet();L.splice(i,1);if(edit===l.fx)edit=null;laySet(L);buildPanel()}]]})});
+  // ruler
+  const ru=$("tlruler");ru.innerHTML="";const step=[0.1,0.2,0.25,0.5,1,2,5,10].find(v=>T/v<=10)||20;for(let v=0;v<=T+1e-6;v+=step){const m=document.createElement("i");m.style.left=pc(v);m.textContent=(Math.round(v*100)/100)+"";ru.appendChild(m)}
+  $("tlcount").textContent=layGet().length||"";use(cur)}
+const tf=v=>String(Math.round(v*100)/100);
+// right-click menu: items are [label, action, checked], [title] or "-"
+function ctxMenu(x,y,items){const old=$("ctxmenu");if(old)old.remove();const m=document.createElement("div");m.id="ctxmenu";m.className="menu ctx";m.setAttribute("role","menu");const shut=()=>{m.remove();document.removeEventListener("pointerdown",close,true);document.removeEventListener("keydown",esc,true)},close=e=>{if(!m.contains(e.target))shut()},esc=e=>{if(e.key==="Escape")shut()};
+  items.forEach(it=>{if(it==="-"){m.appendChild(document.createElement("hr"));return}if(it.length===1){const h=document.createElement("div");h.className="menu-h";h.textContent=it[0];m.appendChild(h);return}const b=document.createElement("button");b.setAttribute("role","menuitemcheckbox");b.setAttribute("aria-checked",!!it[2]);b.textContent=it[0];b.onclick=()=>{shut();it[1]()};m.appendChild(b)});
+  document.body.appendChild(m);const w=m.offsetWidth,h=m.offsetHeight;m.style.left=Math.max(6,Math.min(x,innerWidth-w-6))+"px";m.style.top=Math.max(6,Math.min(y,innerHeight-h-6))+"px";setTimeout(()=>{document.addEventListener("pointerdown",close,true);document.addEventListener("keydown",esc,true)},0)}
+function tlHook(el,track,T,onMove,onClick){el.addEventListener("pointerdown",e=>{if(e.button)return;e.preventDefault();e.stopPropagation();const x0=e.clientX,w=Math.max(1,track.clientWidth);let moved=false;el.setPointerCapture(e.pointerId);
+  const mv=m=>{const dx=m.clientX-x0;if(!moved&&Math.abs(dx)<3)return;moved=true;tlDrag=true;onMove(dx/w*T)},up=()=>{el.removeEventListener("pointermove",mv);el.removeEventListener("pointerup",up);el.removeEventListener("pointercancel",up);tlDrag=false;if(!moved&&onClick)onClick();else tlBuild()};
+  el.addEventListener("pointermove",mv);el.addEventListener("pointerup",up);el.addEventListener("pointercancel",up)})}
+(()=>{const tl=$("tl"),btn=$("tlBtn"),KEY="cvfx.tl.v1";let open=!matchMedia("(max-width:860px)").matches;try{const v=localStorage.getItem(KEY);if(v!=null)open=v==="1"}catch(e){}
+  const set=o=>{open=o;tl.hidden=!o;btn.setAttribute("aria-pressed",o);try{localStorage.setItem(KEY,o?"1":"0")}catch(e){}const t0=performance.now(),lp=()=>{fit();if(performance.now()-t0<300)requestAnimationFrame(lp)};lp();if(o)tlBuild()};btn.onclick=()=>set(!open);set(open);
+  const ru=$("tlruler"),seek=e=>{const r=ru.getBoundingClientRect();use(cur);PL.t=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*S.duration;PL.hold=0;if(PL.playing)$("play").onclick()};
+  ru.addEventListener("pointerdown",e=>{ru.setPointerCapture(e.pointerId);seek(e);ru.onpointermove=seek});ru.addEventListener("pointerup",()=>{ru.onpointermove=null});
+  // adding a layer: a small searchable list of the effects that can lie on top
+  const add=$("tladd"),pop=$("tlpop"),q=$("tlq"),list=$("tllist"),fill=()=>{const s=q.value.trim().toLowerCase();list.innerHTML="";Object.keys(FX).filter(k=>canLayer(k)&&(!s||FX[k].name.toLowerCase().includes(s))).forEach(k=>{const b=document.createElement("button");b.innerHTML="<u class='tag t-"+fxKind(k)+"'></u>";b.appendChild(document.createTextNode(FX[k].name));
+      b.onclick=()=>{pop.hidden=true;const L=layGet();if(L.length>=6)return toast("Не больше 6 слоёв",1);L.push({fx:k,st:Math.round(Math.min(PL.t,Math.max(0,S.duration-0.05))*100)/100});applyFx(k);laySet(L);edit=k;buildPanel()};list.appendChild(b)});if(!list.children.length){const d=document.createElement("div");d.className="menu-h";d.textContent="Ничего не найдено";list.appendChild(d)}};
+  document.body.appendChild(pop);add.onclick=e=>{e.stopPropagation();pop.hidden=!pop.hidden;if(!pop.hidden){q.value="";fill();const r=add.getBoundingClientRect();pop.style.left=Math.max(6,Math.min(r.left,innerWidth-246))+"px";pop.style.bottom=(innerHeight-r.top+6)+"px";setTimeout(()=>q.focus(),30)}};q.oninput=fill;document.addEventListener("pointerdown",e=>{if(!pop.hidden&&!e.target.closest("#tlpop,#tladd"))pop.hidden=true});
+  // the settings panel edits the selected layer: its controls work on that layer's parameters
+  const c=$("ctrls");["input","change","click","pointerdown","pointermove","pointerup","keydown","dblclick"].forEach(n=>{c.addEventListener(n,()=>{if(edit&&CTX[edit])use(edit)},true);c.addEventListener(n,()=>use(cur))});
 })();
 buildPanel();
 $("smooth").onchange=e=>{for(const k in CTX){CTX[k].P.smooth=e.target.checked;CTX[k].poster=true}};
