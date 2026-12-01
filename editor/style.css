@@ -443,3 +443,8 @@ svg.fill{fill:currentColor;stroke:none}
   .row input[type=range]::-webkit-slider-thumb,.row input[type=range]:hover::-webkit-slider-thumb,.row input[type=range]:active::-webkit-slider-thumb{transform:none;box-shadow:0 0 0 1px #0003,0 2px 6px #0006}
 }
 @media(max-width:860px){.line{grid-template-columns:minmax(84px,1fr) minmax(0,1.5fr)}.line.col{grid-template-columns:minmax(0,1fr) auto}}
+/* phones: the knob is drawn inside a 40px box, so it always sits inside the rounded end of the fill */
+@media(max-width:860px){
+  .row input[type=range]::-webkit-slider-thumb,.row input[type=range]:hover::-webkit-slider-thumb,.row input[type=range]:active::-webkit-slider-thumb,.row input[type=range]:focus::-webkit-slider-thumb{width:40px;height:40px;margin-top:0;border-radius:50%;background:radial-gradient(circle,var(--thumb) 14px,#0000002e 14.5px,transparent 16px);box-shadow:none!important;transform:none!important}
+  .row input[type=range]::-moz-range-thumb{width:40px;height:40px;border:0;border-radius:50%;background:radial-gradient(circle,var(--thumb) 14px,#0000002e 14.5px,transparent 16px);box-shadow:none;transform:none}
+}
