@@ -88,7 +88,11 @@ canvas{display:block}
 .acc>summary{padding:12px 2px;font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--mut);font-weight:600}
 .acc[open]>summary{color:var(--tx)}
 .acc>div{padding:2px 0 8px}
-.row{display:grid;grid-template-columns:minmax(0,1fr) 70px;grid-template-areas:"l n" "r r";gap:3px 8px;align-items:center;margin-bottom:10px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 26px 70px;grid-template-areas:"l b n" "r r r";gap:3px 6px;align-items:center;margin-bottom:10px}
+.row[hidden],.line[hidden],.chk[hidden],.acc[hidden]{display:none}
+.rst{grid-area:b;width:26px;height:26px;padding:0;justify-content:center;background:none;color:var(--acc);font-size:15px;visibility:hidden}
+.row.mod .rst{visibility:visible}.row.mod label{color:var(--tx)}.row.mod label::before{content:"";display:inline-block;width:6px;height:6px;border-radius:3px;background:var(--acc);margin-right:6px;vertical-align:middle}
+.sqw{margin:10px 0 2px;height:34px}
 .row label{grid-area:l;color:var(--mut);font-size:12.5px}
 .row input[type=range]{grid-area:r;width:100%}
 .row input[type=number]{grid-area:n}

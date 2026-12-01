@@ -83,14 +83,18 @@ function applyFx(fx){
   const c=CTX[fx],p=c.P,pr=FX[fx].preset,keep={scale:p.scale,fps:p.fps,smooth:p.smooth};Object.assign(p,BASE,pr,keep);if(FX[fx].toon||fx==="blast")Object.assign(p,PAL[p.toonPal]);
   for(const k of PXKEYS)p[k]=nice(p[k]*IMG.K);if("pad" in pr){p.pad=Math.round(pr.pad*IMG.K);p.soft=Math.round(pr.soft*IMG.K)}c.dirty=true;c.poster=true;
 }
+function defaultsOf(fx){const pr=FX[fx].preset,d=Object.assign({},BASE,pr);if(FX[fx].toon||fx==="blast")Object.assign(d,PAL[d.toonPal]);
+  for(const k of PXKEYS)d[k]=nice(d[k]*IMG.K);if("pad" in pr){d.pad=Math.round(pr.pad*IMG.K);d.soft=Math.round(pr.soft*IMG.K)}return d}
+let DEF={};
 function addRow(host,it){
   const d=document.createElement("div");
   if(Array.isArray(it)){
     const [k,label,min,mx,step]=it,max=PXKEYS.includes(k)||k==="pad"||k==="soft"?Math.max(mx,Math.ceil(P[k]*2)):mx;d.className="row";
-    d.innerHTML="<label for='r_"+k+"'>"+label+"</label><input type='range' id='r_"+k+"' min='"+min+"' max='"+max+"' step='"+step+"' value='"+P[k]+"'><input type='number' min='"+min+"' step='"+step+"' value='"+P[k]+"' aria-label='"+label+"'>";
-    const rg=d.children[1],nm=d.children[2];
-    rg.oninput=()=>{P[k]=parseFloat(rg.value);nm.value=rg.value;changed()};
-    nm.onchange=()=>{const v=parseFloat(nm.value);if(isFinite(v)&&v>=min){P[k]=v;rg.value=v;changed()}else nm.value=P[k]};
+    d.innerHTML="<label for='r_"+k+"'>"+label+"</label><input type='range' id='r_"+k+"' min='"+min+"' max='"+max+"' step='"+step+"' value='"+P[k]+"'><input type='number' min='"+min+"' step='"+step+"' value='"+P[k]+"' aria-label='"+label+"'><button class='rst' aria-label='Вернуть значение по умолчанию' title='Вернуть значение по умолчанию'>↺</button>";
+    const rg=d.children[1],nm=d.children[2],rs=d.children[3],dv=DEF[k],mark=()=>d.classList.toggle("mod",typeof dv==="number"&&Math.abs(P[k]-dv)>1e-9);
+    rg.oninput=()=>{P[k]=parseFloat(rg.value);nm.value=rg.value;mark();changed()};
+    nm.onchange=()=>{const v=parseFloat(nm.value);if(isFinite(v)&&v>=min){P[k]=v;rg.value=v;mark();changed()}else nm.value=P[k]};
+    rs.onclick=()=>{if(typeof dv!=="number")return;P[k]=dv;rg.value=dv;nm.value=dv;mark();changed()};d.children[0].ondblclick=rs.onclick;mark();
   }else if(it.type==="check"){
     d.className="chk";d.innerHTML="<input type='checkbox' id='c_"+it.k+"'"+(P[it.k]?" checked":"")+"><label for='c_"+it.k+"'>"+it.l+"</label>";
     d.children[0].onchange=e=>{P[it.k]=e.target.checked;if(it.k==="reverse")buildPanel();changed()};
@@ -102,11 +106,13 @@ function addRow(host,it){
   host.appendChild(d);
 }
 const ACC={};
+function setFilter(){const q=$("sq").value.trim().toLowerCase();document.querySelectorAll("#ctrls .acc").forEach(a=>{let n=0;a.lastChild.childNodes.forEach(r=>{const ok=!q||r.textContent.toLowerCase().includes(q);r.hidden=!ok;if(ok)n++});a.hidden=!n;if(q&&n)a.open=true})}
 function buildPanel(){
-  const host=$("ctrls");host.innerHTML="";
+  const host=$("ctrls");host.innerHTML="";DEF=defaultsOf(P.fx);
   const gk=FX[P.fx].toon?"toon":FX[P.fx].tf?"tf":FX[P.fx].kit?"kit":P.fx;let gi=0;for(const g of GROUPS){if(g.fx&&!g.fx.includes(gk))continue;const d=document.createElement("details");d.className="acc";d.open=g.t in ACC?ACC[g.t]:(gi<3||!matchMedia("(max-width:860px)").matches);gi++;
     d.innerHTML="<summary></summary><div></div>";d.firstChild.textContent=g.t;d.ontoggle=()=>{ACC[g.t]=d.open};host.appendChild(d);for(const it of g.items)addRow(d.lastChild,it)}
   const f=FX[P.fx],ex=$("c_export");ex.innerHTML="";addRow(ex,["scale","Scale",0.25,8,0.25]);addRow(ex,["fps","FPS спрайт-листа",8,60,1]);
+  setFilter();
   $("ex_spine").disabled=!f.spine||P.reverse;$("ex_json").disabled=!f.raw||P.reverse;
   $("spnote").textContent=(P.reverse?"В режиме «задом наперёд» работает только спрайт-лист. ":"")+(FX[P.fx].kit?"VFX-пресет рисуется процедурно и выгружается спрайт-листом. С галочкой «Только эффект» получается чистый слой эффекта без символа.":FX[P.fx].tf?"В Spine уходит всё, кроме тени: одна кость с ключами сдвига, масштаба, поворота, наклона (shear) и затемнения. Знак наклона в Spine не проверен.":FX[P.fx].toon?"Огонь рисуется процедурно и выгружается спрайт-листом. С галочкой «Только огонь» получается отдельный слой — клади его под символ или поверх.":{
     toon:"Мультяшный огонь рисуется процедурно и выгружается спрайт-листом. С галочкой «Только огонь» получается отдельный слой.",
@@ -124,6 +130,7 @@ function buildPanel(){
 }
 for(const k in FX){const o=document.createElement("option");o.value=k;o.textContent=FX[k].name;$("fx").appendChild(o)}
 $("fx").onchange=e=>selectFx(e.target.value);$("fxname").textContent=FX[cur].name;
+$("sq").oninput=setFilter;
 $("reset").onclick=()=>{applyFx(cur);use(cur);ensure(cur);fitScale();buildPanel();changed()};
 $("fold").onclick=()=>{const ds=[...document.querySelectorAll("#ctrls .acc")],open=ds.some(d=>d.open);ds.forEach(d=>{d.open=!open});$("fold").textContent=open?"Развернуть все":"Свернуть все"};
 setTab(matchMedia("(max-width:860px)").matches?"lib":"set");
