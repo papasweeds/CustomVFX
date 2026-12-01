@@ -7,8 +7,8 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%279%27 fill=%27%2317171c%27/%3E%3Cpath d=%27M16 5l3 8 8 3-8 3-3 8-3-8-8-3 8-3z%27 fill=%27%232bb8ff%27/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="theme.css?v=12012200">
-<script src="prefs.js?v=12012200"></script>
+<link rel="stylesheet" href="theme.css?v=12012230">
+<script src="prefs.js?v=12012230"></script>
 <style>
   *{box-sizing:border-box}
   html,body{height:100%;margin:0;background:var(--bg);color:var(--tx);font:12.5px/1.4 var(--font);font-weight:var(--fw)}
@@ -68,6 +68,14 @@
   .mp-c{position:absolute;right:12px;top:9px;width:96px;display:flex;align-items:center;gap:6px;color:#55555f}#mpVol{min-width:0;height:16px;accent-color:#111114}.mp-c svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex:none}
   #mpPlay{position:relative;z-index:1;width:46px;height:46px;background:#ffffffc4!important;color:#111114!important;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 6px 22px #0003,inset 0 0 0 1px #0000000f;border-radius:50%;background:var(--acc);color:var(--acc-ink);flex:none;display:grid;place-items:center;padding:0}#mpPlay svg{width:16px;height:16px;fill:currentColor;display:block}
   #mpVol{flex:1;accent-color:var(--acc)}
+  .mp-c{width:74px;right:14px;top:10px;gap:5px}.mp-c svg{width:15px;height:15px}
+  #mpVol{appearance:none;-webkit-appearance:none;flex:1;min-width:0;height:14px;margin:0;background:none;border:0;outline:0;cursor:pointer}
+  #mpVol::-webkit-slider-runnable-track{height:3px;border-radius:2px;border:0;background:linear-gradient(to right,#111114 var(--p,45%),#11111426 0)}
+  #mpVol::-moz-range-track{height:3px;border-radius:2px;border:0;background:linear-gradient(to right,#111114 var(--p,45%),#11111426 0)}
+  #mpVol::-webkit-slider-thumb{-webkit-appearance:none;width:10px;height:10px;margin-top:-3.5px;border-radius:50%;background:#111114;border:0;box-shadow:none}
+  #mpVol::-moz-range-thumb{width:10px;height:10px;border-radius:50%;background:#111114;border:0;box-shadow:none}
+  #mpPlay{width:76px;height:76px;background:radial-gradient(circle,#ffffffb8 0 34%,#ffffff00 68%)!important;box-shadow:none;backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);-webkit-mask-image:radial-gradient(circle,#000 38%,transparent 70%);mask-image:radial-gradient(circle,#000 38%,transparent 70%);opacity:.85;transition:opacity .2s,transform .2s}
+  #mpPlay:hover{opacity:1;transform:scale(1.06)}#mpPlay svg{width:15px;height:15px}
   .mp-n{margin:8px 2px 0;color:var(--dim);font-size:11px;line-height:1.4;text-align:center}
   /* one animated glyph per genre; they only move while that genre is playing */
   .viz{width:22px;height:16px;position:relative;display:flex;align-items:flex-end;justify-content:center;gap:2px;color:var(--acc);flex:none;overflow:hidden}
@@ -104,7 +112,7 @@
   <div class="right">
     <div class="mp">
       <button id="mpBtn" aria-haspopup="true" aria-expanded="false" title="Музыка для работы"><span class="viz lofi" id="mpViz"><i></i><i></i><i></i><i></i></span><span id="mpLbl">Музыка</span></button>
-      <div id="mpPop" hidden title="Сочиняется на лету. Дважды так не сыграет.">
+      <div id="mpPop" hidden>
         <div class="mp-w"><canvas id="mpWave" width="488" height="488" aria-hidden="true"></canvas><button id="mpPlay" aria-label="Играть или пауза"></button><b id="mpName"></b></div>
         <div class="mp-g" id="mpG" role="group" aria-label="Настроение"></div>
         <div class="mp-c"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 8v4h3l4 3V5L7 8zM14 7.5a3.5 3.5 0 0 1 0 5"/></svg><input type="range" id="mpVol" min="0" max="100" value="45" aria-label="Громкость"></div>
@@ -120,14 +128,14 @@
   <div id="vTint" hidden></div>
   <div class="note" id="note" hidden><span id="noteT">Spine Viewer сделал наш коллега — ссылка на автора появится здесь позже. Если окно пустое, откройте его</span> <a href="https://pixi-spine-viewer-42.vercel.app" target="_blank" rel="noopener" id="noteA">в отдельной вкладке</a>.</div>
 </main>
-<script src="music.js?v=12012200"></script>
+<script src="music.js?v=12012230"></script>
 <script>
   const VIEWER="https://pixi-spine-viewer-42.vercel.app",$=id=>document.getElementById(id);
   const tabs=[...document.querySelectorAll("nav button[role=tab]")],fe=$("f-editor"),fv=$("f-viewer");
   function show(t){tabs.forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===t));const v=t==="viewer";if(v&&!fv.src)fv.src=VIEWER;fe.hidden=v;fv.hidden=!v;$("note").hidden=!v;$("vTint").hidden=!v;try{history.replaceState(null,"","#"+t)}catch(e){}}
   tabs.forEach(b=>b.addEventListener("click",()=>show(b.dataset.tab)));
   // ?fx=<id> opens the editor on that effect; the editor reports the current effect back so the address can be shared
-  const qs=new URLSearchParams(location.search),q=qs.get("fx"),qp=qs.get("p");fe.src="editor/?v=12012200"+(q?"#"+encodeURIComponent(q)+(qp&&/^[\w-]+$/.test(qp)?"~"+qp:""):"");
+  const qs=new URLSearchParams(location.search),q=qs.get("fx"),qp=qs.get("p");fe.src="editor/?v=12012230"+(q?"#"+encodeURIComponent(q)+(qp&&/^[\w-]+$/.test(qp)?"~"+qp:""):"");
   addEventListener("message",e=>{if(e.origin!==location.origin||e.source!==fe.contentWindow||!e.data||e.data.cvfx!=="fx"||typeof e.data.id!=="string")return;try{history.replaceState(null,"","?fx="+encodeURIComponent(e.data.id)+location.hash)}catch(err){}});
   if(location.hash==="#viewer")show("viewer");
   // loader goes away when the editor reports ready (or after a few seconds whatever happens)

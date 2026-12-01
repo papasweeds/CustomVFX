@@ -430,3 +430,7 @@ svg.fill{fill:currentColor;stroke:none}
 #prefs.first .pf-foot{justify-content:center;padding:16px 0 8px;position:relative}#prefs.first .pf-foot .grow{margin-right:0}
 #prefs.first .pf-foot button{height:38px;padding:0 20px}
 @media(max-width:860px){#prefs.pop{inset:8px 8px auto 8px;width:auto}}
+
+/* colour rows end where the steppers end */
+.line.col{grid-template-columns:minmax(84px,1fr) auto 14px}.colbox{gap:8px}.colbox .pip{width:26px;height:26px;border-radius:8px}
+@media(max-width:860px){.line.col{grid-template-columns:minmax(0,1fr) auto 24px}}
