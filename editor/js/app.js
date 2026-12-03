@@ -250,9 +250,12 @@ function askAdd(title,info){return new Promise(res=>{const d=$("fxdlg");$("fxh")
 async function userSpine(rec,sel){const K=await spBuild(rec.json,rec.imgs),id=registerSp({id:rec.id,name:rec.name,duration:K.dur,group:"user"},K);FX[id].user=rec.id;if(sel)addLocalTile(id);else{applyFx(id);addTile(id);tiles[id].g=7;galSec[7].lastChild.appendChild(tiles[id].el)}return id}
 function userKit(rec,sel){const r=addKit(Object.assign({},rec.json,{group:"user"})),id=registerKit(r.id);FX[id].user=rec.id;if(sel)addLocalTile(id);else{applyFx(id);addTile(id);tiles[id].g=7;galSec[7].lastChild.appendChild(tiles[id].el)}return r}
 async function intakeFiles(files,hint){
-  const sp=await spRead(files,hint),plural=(n,a,b,c)=>n+" "+(n%10===1&&n%100!==11?a:n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?b:c);
-  if(sp){const got=Object.keys(sp.bytes).length;if(!got)throw new Error("нашёл скелет Spine, но нет картинок. Нужны рядом папка images, отдельные PNG или атлас (.atlas и его PNG)");
-    const how=await askAdd("Добавить «"+sp.base.replace(/_/g," ")+"» в ваши эффекты?","Spine "+sp.ver+" · "+plural(sp.anims,"анимация","анимации","анимаций")+" · "+plural(sp.slots,"слот","слота","слотов")+" · картинок "+got+" из "+sp.total+(sp.atlas?" (из атласа)":"")+(sp.lost.length?". Не найдены: "+sp.lost.slice(0,4).join(", ")+(sp.lost.length>4?"…":""):"")+". Можно править: анимации, слоты, цвет, положение.");
+  const names=Object.keys(files),proj=names.some(n=>/\.(spine|skel)$/i.test(n)),plural=(n,a,b,c)=>n+" "+(n%10===1&&n%100!==11?a:n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?b:c);
+  let sp=await spRead(files,hint);if(!sp&&names.some(n=>/\.png$/i.test(n))&&(proj||names.filter(n=>/\.png$/i.test(n)).length>1||!names.some(n=>/\.json$/i.test(n))))sp=await seqRead(files,hint);
+  if(!sp&&proj)throw new Error("это проект Spine (.spine) или бинарный .skel без картинок — их структуру редактор не читает. Экспортируйте из Spine JSON или положите рядом PNG");
+  if(sp){const got=Object.keys(sp.bytes).length,info=sp.seq?"PNG-секвенции: "+sp.slots+" · кадров "+sp.frames+" · 30 к/с."+(proj?" Проект .spine прочитать нельзя: расположение, тайминги и наложение из него не перенесены, секвенции стоят по центру и играют с нуля — сдвиньте их на таймлайне. Для точного переноса экспортируйте из Spine JSON.":" Каждая папка — своя дорожка на таймлайне.")
+      :"Spine "+sp.ver+" · "+plural(sp.anims,"анимация","анимации","анимаций")+" · "+plural(sp.slots,"слот","слота","слотов")+" · картинок "+got+" из "+sp.total+(sp.atlas?" (из атласа)":"")+(sp.lost.length?". Не найдены: "+sp.lost.slice(0,4).join(", ")+(sp.lost.length>4?" и ещё "+(sp.lost.length-4):"")+" — вместо них будут пустые рамки с крестом":"")+". Можно править: анимации, слоты, цвет, положение.";
+    const how=await askAdd("Добавить «"+sp.base.replace(/_/g," ")+"» в ваши эффекты?",info);
     if(!how)return;const rec={id:("u_"+sp.base).replace(/[^a-zA-Z0-9_]/g,"_"),kind:"spine",name:sp.base.replace(/_/g," "),json:sp.j,imgs:sp.bytes};
     if(SPFX[rec.id])rec.id+="_"+Date.now().toString(36);await userSpine(rec,true);if(how==="add"){try{await UDB.put(rec);toast("Эффект «"+rec.name+"» добавлен в ваши эффекты")}catch(e){toast("Эффект открыт, но браузер не дал его сохранить",1)}}else{FX["s_"+rec.id].user=null;toast("Эффект открыт до перезагрузки страницы")}return}
   const jn=Object.keys(files).filter(n=>/\.json$/i.test(n));if(!jn.length)throw new Error("не нашёл ни скелета Spine, ни JSON-пресета");
@@ -265,9 +268,14 @@ async function intakeFiles(files,hint){
   if(how==="add"){try{await UDB.put(rec)}catch(e){}}else for(const k in FX)if(FX[k].user===rec.id)FX[k].user=null;
   toast(r.skipped.length?"Эффект загружен, пропущены неизвестные слои: "+r.skipped.join(", "):"Эффект загружен",r.skipped.length)}
 async function intake(list){list=list.filter(x=>x.file&&!/(^|\/)(\.|__MACOSX)/.test(x.path));if(!list.length)return;
-  if(!list.some(x=>/\.(zip|json|atlas)$/i.test(x.path))){const im=list.find(x=>/^image\//.test(x.file.type));return im?takeFile(im.file):toast("Не понял, что это: нужен zip, папка или файлы эффекта, либо картинка",1)}
-  try{const files={};for(const x of list){const buf=await x.file.arrayBuffer();if(/\.zip$/i.test(x.path))Object.assign(files,await unzip(buf));else files[x.path]=new Uint8Array(buf)}
-    await intakeFiles(files,(list[0].path.split("/")[0]||"effect").replace(/\.(zip|json)$/i,""))}catch(err){toast("Не удалось загрузить: "+err.message,1)}}
+  if(!list.some(x=>/\.(zip|json|atlas|spine|skel)$/i.test(x.path))&&list.filter(x=>/\.png$/i.test(x.path)).length<2){const im=list.find(x=>/^image\//.test(x.file.type));return im?takeFile(im.file):toast("Не понял, что это: нужен zip, папка или файлы эффекта, либо картинка",1)}
+  try{const files={},packs=[],nm=p=>p.split("/").pop().replace(/\.(zip|json|spine)$/i,"");
+    for(const x of list){const buf=await x.file.arrayBuffer();if(/\.zip$/i.test(x.path)){const z=await unzip(buf),inner=Object.keys(z).filter(n=>/\.zip$/i.test(n)&&!/(^|\/)(\.|__MACOSX)/.test(n));
+        if(inner.length&&!Object.keys(z).some(n=>/\.(json|png|spine)$/i.test(n)&&!/(^|\/)(\.|__MACOSX)/.test(n))){for(const n of inner){try{packs.push([await unzip(z[n].buffer.slice(z[n].byteOffset,z[n].byteOffset+z[n].byteLength)),nm(n)])}catch(e){}}}
+        else if(list.length>1)for(const n in z)files[nm(x.path)+"/"+n]=z[n];else Object.assign(files,z)}else files[x.path]=new Uint8Array(buf)}
+    for(const n of Object.keys(files))if(/(^|\/)(\.|__MACOSX)/.test(n))delete files[n];
+    if(Object.keys(files).length)await intakeFiles(files,nm(list[0].path.split("/")[0]||"effect"));
+    for(const [f,n] of packs){for(const k of Object.keys(f))if(/(^|\/)(\.|__MACOSX)/.test(k))delete f[k];try{await intakeFiles(f,n)}catch(err){toast("«"+n+"»: "+err.message,1)}}}catch(err){toast("Не удалось загрузить: "+err.message,1)}}
 async function importFile(f){if(f)return intake([{path:f.name,file:f}])}
 function gather(dt){const out=[],ents=dt.items?[...dt.items].map(i=>i.kind==="file"&&i.webkitGetAsEntry?i.webkitGetAsEntry():null):[],flat=[...dt.files];
   const walk=async(en,path)=>{if(en.isFile)out.push({path:path+en.name,file:await new Promise((r,j)=>en.file(r,j))});else if(en.isDirectory){const rd=en.createReader();for(;;){const part=await new Promise((r,j)=>rd.readEntries(r,j));if(!part.length)break;for(const e of part)await walk(e,path+en.name+"/")}}};
@@ -287,7 +295,7 @@ function spPanel(host){const E=SPFX[FX[P.fx].sp],K=E&&E.K;if(!K||!K.names)return
     r.append(chk(!c.hide,"Показывать слот",v=>{o().hide=!v;commit()}),nm,col,num(c.a==null?1:c.a,0,1,0.05,"Непрозрачность",v=>{o().a=v;commit()}));Sx.appendChild(r)})}
 async function spExport(zipIt){const E=SPFX[FX[P.fx].sp],K=E.K;if(!K||!K.raw)throw new Error("Эффект ещё загружается");const j=spBake(E),nm=FX[P.fx].name.replace(/[^\w\-]+/g,"_").replace(/^_+|_+$/g,"")||"effect";
   if(!zipIt)return save(new Blob([JSON.stringify(j)],{type:"application/json"}),nm+".json");const files=[{name:nm+".json",data:txt(JSON.stringify(j))}];
-  for(const p in K.img){const im=K.img[p],c=mk(im.naturalWidth||im.width,im.naturalHeight||im.height);c.getContext("2d").drawImage(im,0,0);files.push({name:"images/"+p+".png",data:await pngBytes(c)})}
+  for(const p in K.img){const im=K.img[p];if(im._ph)continue;const c=mk(im.naturalWidth||im.width,im.naturalHeight||im.height);c.getContext("2d").drawImage(im,0,0);files.push({name:"images/"+p+".png",data:await pngBytes(c)})}
   await save(zip(files),nm+"_spine.zip")}
 // a link that opens this effect with the current settings
 $("plink").onclick=async()=>{const b=btoa(unescape(encodeURIComponent(JSON.stringify(snap())))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""),inShell=parent!==window;

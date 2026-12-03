@@ -1,140 +1,236 @@
 {
-  "version": 1,
-  "kit": [
-    "swordBuff",
-    "darkEye",
-    "runeCircle",
-    "meteor",
-    "mergeFlash",
-    "thunder",
-    "vortexArc",
-    "scar",
-    "vortexFire",
-    "vortexWater",
-    "vortexVolt",
-    "bladeHit",
-    "orbPink",
-    "orbWater",
-    "orbBubble",
-    "orbSwirl",
-    "orbFire",
-    "orbSlime",
-    "orbWind",
-    "iceCube",
-    "darkSmoke",
-    "holoCube",
-    "blastPurple",
-    "leafWhirl",
-    "arrowUp",
-    "debuffMark",
-    "crystalBloom",
-    "crescentBubbles",
-    "hitDustRing",
-    "hitBigDust",
-    "heartOrbit",
-    "cubeBlast",
-    "arrowBuff",
-    "iceSummon",
-    "gemShatter",
-    "unlock",
-    "fireFrame"
-  ],
-  "spine": [
-    {
-      "id": "beam_laser_sweep",
-      "name": "Beam Laser Sweep",
-      "duration": 2.2,
-      "group": "combat"
-    },
-    {
-      "id": "button_glow",
-      "name": "Button Glow",
-      "duration": 2,
-      "group": "ui"
-    },
-    {
-      "id": "comet_shower",
-      "name": "Comet Shower",
-      "duration": 2,
-      "group": "combat"
-    },
-    {
-      "id": "flying_coins",
-      "name": "Flying Coins",
-      "duration": 3,
-      "group": "ui"
-    },
-    {
-      "id": "fountain_of_sparks",
-      "name": "Fountain of Sparks",
-      "duration": 2,
-      "group": "ui"
-    },
-    {
-      "id": "level_up",
-      "name": "Level Up",
-      "duration": 1.67,
-      "group": "ui"
-    },
-    {
-      "id": "merge_swirl",
-      "name": "Merge Swirl",
-      "duration": 1,
-      "group": "orb"
-    },
-    {
-      "id": "nova",
-      "name": "Nova",
-      "duration": 4.2,
-      "group": "orb"
-    },
-    {
-      "id": "project_22_07",
-      "name": "Project 22.07",
-      "duration": 2,
-      "group": "ui"
-    },
-    {
-      "id": "pulse_cannon",
-      "name": "Pulse Cannon",
-      "duration": 4,
-      "group": "combat"
-    },
-    {
-      "id": "rays_from_point",
-      "name": "Rays from Point",
-      "duration": 3,
-      "group": "ui"
-    },
-    {
-      "id": "simple_smoke",
-      "name": "Simple Smoke",
-      "duration": 5,
-      "group": "ui"
-    },
-    {
-      "id": "tommy_gun_scatter",
-      "name": "Tommy Gun Scatter",
-      "duration": 2,
-      "group": "combat"
-    },
-    {
-      "id": "untitled_project",
-      "name": "Untitled Project",
-      "duration": 2,
-      "group": "ui"
-    },
-    {
-      "id": "wild_forge_strike",
-      "name": "Wild Forge Strike",
-      "duration": 2.13,
-      "group": "combat"
-    },
-    {
-      "id": "particles",
-      "name": "Particles",
-      "duration": 2,
-      "group": "ui"
-    }
-  ]
+ "version": 1,
+ "kit": [
+  "swordBuff",
+  "darkEye",
+  "runeCircle",
+  "meteor",
+  "mergeFlash",
+  "thunder",
+  "vortexArc",
+  "scar",
+  "vortexFire",
+  "vortexWater",
+  "vortexVolt",
+  "bladeHit",
+  "orbPink",
+  "orbWater",
+  "orbBubble",
+  "orbSwirl",
+  "orbFire",
+  "orbSlime",
+  "orbWind",
+  "iceCube",
+  "darkSmoke",
+  "holoCube",
+  "blastPurple",
+  "leafWhirl",
+  "arrowUp",
+  "debuffMark",
+  "crystalBloom",
+  "crescentBubbles",
+  "hitDustRing",
+  "hitBigDust",
+  "heartOrbit",
+  "cubeBlast",
+  "arrowBuff",
+  "iceSummon",
+  "gemShatter",
+  "unlock",
+  "fireFrame"
+ ],
+ "spine": [
+  {
+   "id": "beam_laser_sweep",
+   "name": "Beam Laser Sweep",
+   "duration": 2.2,
+   "group": "combat"
+  },
+  {
+   "id": "button_glow",
+   "name": "Button Glow",
+   "duration": 2,
+   "group": "ui"
+  },
+  {
+   "id": "comet_shower",
+   "name": "Comet Shower",
+   "duration": 2,
+   "group": "combat"
+  },
+  {
+   "id": "flying_coins",
+   "name": "Flying Coins",
+   "duration": 3,
+   "group": "ui"
+  },
+  {
+   "id": "fountain_of_sparks",
+   "name": "Fountain of Sparks",
+   "duration": 2,
+   "group": "ui"
+  },
+  {
+   "id": "level_up",
+   "name": "Level Up",
+   "duration": 1.67,
+   "group": "ui"
+  },
+  {
+   "id": "merge_swirl",
+   "name": "Merge Swirl",
+   "duration": 1,
+   "group": "orb"
+  },
+  {
+   "id": "nova",
+   "name": "Nova",
+   "duration": 4.2,
+   "group": "orb"
+  },
+  {
+   "id": "project_22_07",
+   "name": "Project 22.07",
+   "duration": 2,
+   "group": "ui"
+  },
+  {
+   "id": "pulse_cannon",
+   "name": "Pulse Cannon",
+   "duration": 4,
+   "group": "combat"
+  },
+  {
+   "id": "rays_from_point",
+   "name": "Rays from Point",
+   "duration": 3,
+   "group": "ui"
+  },
+  {
+   "id": "simple_smoke",
+   "name": "Simple Smoke",
+   "duration": 5,
+   "group": "ui"
+  },
+  {
+   "id": "tommy_gun_scatter",
+   "name": "Tommy Gun Scatter",
+   "duration": 2,
+   "group": "combat"
+  },
+  {
+   "id": "untitled_project",
+   "name": "Untitled Project",
+   "duration": 2,
+   "group": "ui"
+  },
+  {
+   "id": "wild_forge_strike",
+   "name": "Wild Forge Strike",
+   "duration": 2.13,
+   "group": "combat"
+  },
+  {
+   "id": "particles",
+   "name": "Particles",
+   "duration": 2,
+   "group": "ui"
+  },
+  {
+   "id": "seq_land_anubis",
+   "name": "Landing · Anubis",
+   "duration": 0.5,
+   "group": "ui"
+  },
+  {
+   "id": "seq_land_dragon",
+   "name": "Landing · Dragon",
+   "duration": 0.7,
+   "group": "ui"
+  },
+  {
+   "id": "seq_spin_dragon",
+   "name": "Spin streak · Dragon",
+   "duration": 0.8,
+   "group": "ui"
+  },
+  {
+   "id": "seq_explosion_asia",
+   "name": "Explosion · Asia",
+   "duration": 0.733,
+   "group": "combat"
+  },
+  {
+   "id": "seq_explosion_mexico",
+   "name": "Explosion · Mexico",
+   "duration": 1.167,
+   "group": "combat"
+  },
+  {
+   "id": "seq_explosion_catrina",
+   "name": "Explosion · Catrina",
+   "duration": 0.8,
+   "group": "combat"
+  },
+  {
+   "id": "seq_explosion_catrina2",
+   "name": "Explosion · Catrina 2",
+   "duration": 0.8,
+   "group": "combat"
+  },
+  {
+   "id": "seq_frame_asia",
+   "name": "Frame glow · Asia",
+   "duration": 0.933,
+   "group": "ui"
+  },
+  {
+   "id": "seq_sym_anubis",
+   "name": "Symbol burst · Anubis",
+   "duration": 0.833,
+   "group": "combat"
+  },
+  {
+   "id": "seq_sym_dragon",
+   "name": "Symbol burst · Dragon",
+   "duration": 0.833,
+   "group": "combat"
+  },
+  {
+   "id": "seq_zeus_bg",
+   "name": "Zeus · Background glow",
+   "duration": 0.567,
+   "group": "ui"
+  },
+  {
+   "id": "seq_zeus_burst",
+   "name": "Zeus · Symbol burst",
+   "duration": 0.833,
+   "group": "combat"
+  },
+  {
+   "id": "seq_zeus_intro",
+   "name": "Zeus · Multiplier intro",
+   "duration": 0.433,
+   "group": "ui"
+  },
+  {
+   "id": "seq_zeus_multi",
+   "name": "Zeus · Multiplier win",
+   "duration": 0.3,
+   "group": "ui"
+  },
+  {
+   "id": "seq_trail_win",
+   "name": "Trail · Win flame",
+   "duration": 0.8,
+   "group": "combat"
+  },
+  {
+   "id": "seq_trail_shot",
+   "name": "Trail · Fire shot",
+   "duration": 0.8,
+   "group": "combat"
+  }
+ ]
 }

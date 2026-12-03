@@ -43,7 +43,24 @@ async function spRead(files,fallbackName){
   return{j,bytes,lost,atlas,base,total:K0.paths.size,anims:K0.anims.length,slots:K0.slots.length,dur:K0.dur,ver:(j.skeleton&&j.skeleton.spine)||"?"}}
 async function spBuild(j,bytes){const K=SPL.parse(j);K.raw=j;K.names=j.slots.map(s=>s.name);
   await Promise.all(Object.keys(bytes).map(p=>new Promise(res=>{const im=new Image();im.onload=()=>{K.img[p]=im;res()};im.onerror=()=>res();im.src=URL.createObjectURL(new Blob([bytes[p]],{type:"image/png"}))})));
+  // a lost picture is shown as an empty frame with a cross, so the animation still plays
+  K.atts.forEach(sl=>{for(const n in sl){const a=sl[n];if(!a||!a.path||K.img[a.path])continue;const w=Math.max(8,Math.min(1024,Math.round(a.w||64))),h=Math.max(8,Math.min(1024,Math.round(a.h||64))),c=document.createElement("canvas");c.width=w;c.height=h;c._ph=1;const g=c.getContext("2d"),lw=Math.max(1.5,Math.min(w,h)/40);g.fillStyle="rgba(255,60,160,.14)";g.fillRect(0,0,w,h);g.strokeStyle="rgba(255,60,160,.9)";g.lineWidth=lw;g.setLineDash([lw*4,lw*3]);g.strokeRect(lw/2,lw/2,w-lw,h-lw);g.setLineDash([]);g.beginPath();g.moveTo(0,0);g.lineTo(w,h);g.moveTo(w,0);g.lineTo(0,h);g.stroke();K.img[a.path]=c}});
   K.bounds=SPL.bounds(K,40);return K}
+// No skeleton, only pictures (possibly next to a .spine project, which cannot be read): every folder of numbered PNGs becomes a frame-by-frame animation at 30 fps
+async function seqRead(files,fallbackName){
+  const png=Object.keys(files).filter(n=>/\.png$/i.test(n)&&!/(^|\/)\./.test(n)),by={};if(!png.length)return null;
+  png.forEach(n=>{const d=n.includes("/")?n.slice(0,n.lastIndexOf("/")):"";(by[d]=by[d]||[]).push(n)});
+  let dirs=Object.keys(by).filter(d=>by[d].length>1);const single=!dirs.length;if(single)dirs=Object.keys(by);
+  const cmp=new Intl.Collator(undefined,{numeric:true}).compare,bytes={},bones=[{name:"root"}],slots=[],att={},anims={},FPS=30;let frames=0,W=0,H=0;
+  for(const d of dirs.sort(cmp)){const list=by[d].sort(cmp),nm=(d.split("/").pop()||fallbackName||"seq").replace(/[^\w\-а-яё ]/gi,"_"),sn=slots.some(s=>s.name===nm)?nm+"_"+slots.length:nm,keys=[],at={};
+    for(let i=0;i<list.length;i++){const p=sn+"/"+String(i).padStart(4,"0");let w=64,h=64;try{const bm=await createImageBitmap(new Blob([files[list[i]]],{type:"image/png"}));w=bm.width;h=bm.height;bm.close&&bm.close()}catch(e){continue}
+      bytes[p]=files[list[i]];at[p]={width:w,height:h};keys.push(keys.length?{time:Math.round(i/FPS*1e4)/1e4,name:p}:{name:p});W=Math.max(W,w);H=Math.max(H,h);frames++}
+    if(!keys.length)continue;if(keys.length>1)keys.push({time:Math.round(list.length/FPS*1e4)/1e4,name:null});
+    slots.push({name:sn,bone:"root",attachment:keys[0].name});att[sn]=at;if(keys.length>1)anims[sn]={slots:{[sn]:{attachment:keys}}}}
+  if(!slots.length)return null;if(!Object.keys(anims).length)anims.animation={};
+  const j={skeleton:{hash:"seq",spine:"4.2.00",x:-W/2,y:-H/2,width:W,height:H,images:"./images/",fps:FPS},bones,slots,skins:[{name:"default",attachments:att}],animations:anims};
+  return{j,bytes,lost:[],atlas:false,seq:true,frames,base:(fallbackName||"sequence"),total:frames,anims:Object.keys(anims).length,slots:slots.length,ver:"4.2"}}
+
 // the edits made in the panel live in P.spEd as JSON: {an:{name:{off,sp,sh}},sl:{slot:{hide,c,a}}}
 function spEdits(E){if(E.edSrc!==P.spEd||!E.ed){E.edSrc=P.spEd;let ed={};try{ed=JSON.parse(P.spEd||"{}")||{}}catch(e){}E.ed=ed;const K=E.K;
     if(K){const sl=[];for(const n in ed.sl||{}){const i=K.names?K.names.indexOf(n):-1,o=ed.sl[n];if(i>=0)sl[i]={hide:!!o.hide,c:o.c?SPL.hex(o.c.replace("#","")+"ff").slice(0,3):null,a:o.a}}E.ov={an:ed.an||{},sl}}}
