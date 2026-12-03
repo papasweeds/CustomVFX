@@ -1,6 +1,6 @@
 "use strict";
 // Defaults, effect table, control groups
-const DEFAULT_IMG="assets/scarab.png?v=12030730";
+const DEFAULT_IMG="assets/scarab.png?v=12030800";
 const BASE={ease:"snap",punch:0.6,reverse:false,
   cell:6,maxParts:500,round:0,shrink:0,life:0,pspin:0,seed:1,dir:"down",delay:0.3,sweep:1.2,jitter:0.18,gravity:1400,gvar:0.35,spread:60,kick:40,
   tintCol:"#ffffff",tintAmt:0,heat:0,glow:0,glowR:12,flicker:0,
@@ -18,7 +18,7 @@ const BASE={ease:"snap",punch:0.6,reverse:false,
   auCol:"#ffe14a",auW:9,auN:2,auSpread:0.28,auDur:1.2,auGlow:1,
   tfKind:"drop",tfDur:0.9,tfPause:0.5,tfAmp:1,tfTurns:1,tfShadow:0.6,
   fxPix:0,fxPoster:0,fxNoise:0,fxScan:0,gifColors:"128",
-  sp:"",spEd:"",lay:"",spX:0,spY:0,spBehind:false,spTint:0,
+  sp:"",spEd:"",lay:"",padLink:true,spX:0,spY:0,spBehind:false,spTint:0,
   kit:"",kT:1,kSize:1,kCount:1,kGlow:0.8,kPause:0.4,kOnly:false,kC1:"#e24bff",kC2:"#ffa6ff",kC3:"#3a0a5c",
   pad:15,soft:15};
 const PXKEYS=["cell","gravity","spread","kick","glowR","boltW","boltAmp","flameSize","flameRise","crackW","crGlowW","shake","burst","gWidth","gSize","toonSize","toonH","toonCurl","toonRise","toonLineW","popRing","puffSize","puffDist","slSep","slCreep","slW","fbH","fbSize","fbCurl","stSize","stDist","auW"];
@@ -61,7 +61,10 @@ const blankS=()=>({src:null,srcR:null,data:null,W:0,H:0,parts:[],order:[],blobs:
 const CTX={};for(const k in FX)CTX[k]={P:Object.assign({fx:k,scale:1,fps:30,smooth:true},BASE,FX[k].preset),S:blankS(),dirty:true,poster:true};
 let cur="dissolve",P=CTX[cur].P,S=CTX[cur].S;
 function use(fx){P=CTX[fx].P;S=CTX[fx].S}
-function ensure(fx){use(fx);if(CTX[fx].dirty){build();CTX[fx].dirty=false;S.baseDur=S.duration;layDur()}}
+// the container margin can differ by width and height: the effect is computed with the larger one and the frame is cut to padX / padY
+const padX=()=>P.padX==null?P.pad:P.padX,padY=()=>P.padY==null?P.pad:P.padY,FW=()=>S.W+2*padX(),FH=()=>S.H+2*padY();
+function padNorm(){if(P.padX==null||P.padY==null){P.padX=P.padY=P.pad}P.pad=Math.max(P.padX,P.padY)}
+function ensure(fx){use(fx);if(CTX[fx].dirty){padNorm();build();CTX[fx].dirty=false;S.baseDur=S.duration;layDur()}}
 const PARTS=["dissolve","electric","fire"],FALL=["dissolve","electric","fire","crack"];
 const GROUPS=[
   {t:"Движение",fx:null,items:[{k:"ease",l:"Характер",type:"select",opts:[["snap","Хлёсткий, мультяшный"],["inOut","Плавный (ease in-out)"],["lin","Линейный"]]},["punch","Оттяжка и перелёт",0,1,0.05],{k:"reverse",l:"Задом наперёд (появление вместо исчезновения)",type:"check"}]},
@@ -88,6 +91,6 @@ const GROUPS=[
   {t:"Движение символа",fx:["tf"],items:[["tfDur","Длительность, с",0.2,5,0.05],["tfPause","Пауза перед повтором, с (для циклов с паузой)",0,4,0.05],["tfAmp","Амплитуда",0,2.5,0.05],["tfTurns","Обороты (перевороты, вращение)",1,6,1],["tfShadow","Тень под символом",0,1,0.05]]},
   {t:"VFX-пресет",fx:["sp"],items:[["kT","Растяжение времени ×",0.3,4,0.05],["kSize","Размер эффекта ×",0.2,3,0.05],["kGlow","Свечение",0,2,0.05],["spTint","Перекраска",0,1,0.05],{k:"kC1",l:"Цвет перекраски",type:"color"},["kPause","Пауза после эффекта, с",0,3,0.05],["spX","Сдвиг по горизонтали, %",-60,60,1],["spY","Сдвиг по вертикали, %",-60,60,1],{k:"kOnly",l:"Только эффект, без картинки",type:"check"},{k:"spBehind",l:"Эффект под картинкой",type:"check"}]},
   {t:"VFX-пресет",fx:["kit"],items:[["kT","Растяжение времени ×",0.3,4,0.05],["kSize","Размер эффекта ×",0.3,2.5,0.05],["kCount","Количество частиц ×",0,3,0.1],["kGlow","Свечение",0,2,0.05],{k:"kC1",l:"Основной цвет",type:"color"},{k:"kC2",l:"Второй цвет",type:"color"},{k:"kC3",l:"Тёмный цвет / обводка",type:"color"},["kPause","Пауза после эффекта, с",0,3,0.05],["seed","Сид (вариант)",1,999,1],{k:"kOnly",l:"Только эффект, без картинки",type:"check"}]},
-  {t:"Граница эффекта",fx:null,items:[["pad","Отступ контейнера, px",0,200,1],["soft","Мягкость края, px",0,200,1]]},
+  {t:"Отступ контейнера и край",fx:null,items:[["padX","По ширине",0,200,1],["padY","По высоте",0,200,1],["soft","Мягкость края, px",0,200,1]]},
   {t:"Пост-эффекты",fx:null,items:[["fxPix","Пикселизация (размер пикселя; 0 — выкл.)",0,24,1],["fxPoster","Уровней цвета (0 — выкл.)",0,16,1],["fxNoise","Шум",0,1,0.05],["fxScan","Строки развёртки",0,1,0.05]]}
 ];

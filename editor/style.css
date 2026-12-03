@@ -527,3 +527,12 @@ svg.fill{fill:currentColor;stroke:none}
 .tlb em{position:absolute;left:8px;right:12px;top:0;bottom:0;display:flex;align-items:center;font-style:normal;font-size:9.5px;line-height:1;color:#0b0b0d;white-space:nowrap;overflow:hidden;pointer-events:none;font-variant-numeric:tabular-nums;font-weight:600}
 
 .tlpop{position:fixed;left:8px;top:auto;bottom:60px;z-index:70}
+
+/* container margin: width and height with a link button */
+.padpair{position:relative}.padpair .row label{display:flex;align-items:center;gap:6px}.padpair .row label svg{width:15px;height:15px;flex:none;color:var(--dim);stroke-width:1.6}
+.padpair .row{padding-left:40px}
+.padlink{position:absolute;left:10px;top:50%;margin-top:-13px;width:24px;height:26px;padding:0;justify-content:center;border-radius:8px;color:var(--dim);z-index:1}
+.padlink svg{width:16px;height:18px;stroke-width:1.7}.padlink[aria-pressed=true]{color:var(--acc);background:var(--field)}
+.padpair::before{content:"";position:absolute;left:26px;top:25%;bottom:25%;width:8px;border:1.5px solid var(--b2);border-right:0;border-radius:5px 0 0 5px;pointer-events:none}
+.padpair:has(.padlink[aria-pressed=false])::before{border-style:dashed;opacity:.6}
+@media(max-width:860px){.padpair .row{padding-left:48px}.padlink{left:10px;width:30px;height:30px;margin-top:-15px}.padpair::before{left:32px}}

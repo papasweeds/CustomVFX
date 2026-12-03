@@ -6,9 +6,9 @@ const rt=t=>P.reverse&&!S.loop?Math.max(0,S.duration-t):t;
 let PQ=1,pqE=16,pqT=0,pqHold=0,edit=null;
 // preview zoom and pan: VZ.auto is a share of "fits the window" (follows resizing), otherwise VZ.z is screen px per image px
 const VZ={auto:0,z:1,x:0,y:0},vzDef=()=>matchMedia("(max-width:860px)").matches?1:0.7;let vk=1;VZ.auto=vzDef();
-function fitK(){const v=$("view");return Math.max(0.05,Math.min((v.clientWidth-24)/(S.W+2*P.pad),(v.clientHeight-24)/(S.H+2*P.pad)))}
+function fitK(){const v=$("view");return Math.max(0.05,Math.min((v.clientWidth-24)/FW(),(v.clientHeight-24)/FH()))}
 function fit(){
-  if(!IMG.src)return;const cw=S.W+2*P.pad,ch=S.H+2*P.pad;
+  if(!IMG.src)return;const cw=FW(),ch=FH();
   const k=VZ.auto?fitK()*VZ.auto:VZ.z,dpr=window.devicePixelRatio||1;vk=k;vs=Math.min(k*dpr*PQ,Math.sqrt(7e6/(cw*ch)));LAY={};
   cv.width=Math.max(1,Math.round(cw*vs));cv.height=Math.max(1,Math.round(ch*vs));
   cv.style.width=Math.round(cw*k)+"px";cv.style.height=Math.round(ch*k)+"px";cv.style.transform="translate("+VZ.x+"px,"+VZ.y+"px)";
@@ -28,7 +28,7 @@ function paint(){
   if($("guides").checked){
     cx2.lineWidth=Math.max(1,vs);cx2.setLineDash([3*vs,2*vs]);
     cx2.strokeStyle="#f4c542";cx2.strokeRect(0.5,0.5,cv.width-1,cv.height-1);
-    cx2.strokeStyle="#49b6e0";cx2.strokeRect(P.pad*vs,P.pad*vs,S.W*vs,S.H*vs);cx2.setLineDash([]);
+    cx2.strokeStyle="#49b6e0";cx2.strokeRect(padX()*vs,padY()*vs,S.W*vs,S.H*vs);cx2.setLineDash([]);
   }
   $("tl").style.setProperty("--ph",S.duration?PL.t/S.duration:0);
   $("scrub").value=S.duration?Math.round(PL.t/S.duration*1000):0;$("scrub").style.setProperty("--p",(S.duration?PL.t/S.duration*100:0)+"%");
@@ -51,7 +51,7 @@ function tick(now){
 }
 const TILE=Math.round(150*Math.min(2,window.devicePixelRatio||1)),tiles={},tbuf=mk(8,8);let hov=null,hovT=0;
 function drawTile(k,t){
-  const c=tiles[k].cv,x=c.getContext("2d"),cw=S.W+2*P.pad,ch=S.H+2*P.pad,ts=(TILE-6)/Math.max(cw,ch),fw=Math.round(cw*ts),fh=Math.round(ch*ts);
+  const c=tiles[k].cv,x=c.getContext("2d"),cw=FW(),ch=FH(),ts=(TILE-6)/Math.max(cw,ch),fw=Math.round(cw*ts),fh=Math.round(ch*ts);
   if(tbuf.width!==fw||tbuf.height!==fh){tbuf.width=fw;tbuf.height=fh}
   const b=tbuf.getContext("2d");b.setTransform(1,0,0,1,0,0);b.clearRect(0,0,fw,fh);render(b,rt(t),ts);
   x.clearRect(0,0,TILE,TILE);x.drawImage(tbuf,(TILE-fw)>>1,(TILE-fh)>>1);
@@ -109,7 +109,7 @@ document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>setTab(b.data
 $("libtg").onclick=()=>{const on=$("app").classList.toggle("nolib");$("libtg").setAttribute("aria-pressed",String(!on));const t0=performance.now(),loop=()=>{fit();if(performance.now()-t0<420)requestAnimationFrame(loop)};loop()};
 function frameCount(){return Math.max(1,Math.ceil(S.duration*P.fps)+(S.loop?0:1))}
 function sheetLayout(){
-  const fw=Math.round((S.W+2*P.pad)*P.scale),fh=Math.round((S.H+2*P.pad)*P.scale),n=frameCount();
+  const fw=Math.round(FW()*P.scale),fh=Math.round(FH()*P.scale),n=frameCount();
   const cols=Math.max(1,Math.min(n,Math.ceil(Math.sqrt(n*fw*fh)/fw))),rows=Math.ceil(n/cols);
   return{fw,fh,n,cols,rows,w:cols*fw,h:rows*fh};
 }
@@ -131,7 +131,7 @@ const nice=v=>Math.abs(v)>=10?Math.round(v):Math.round(v*10)/10;
 function fitScale(){let g=0;while(P.scale>0.25&&g++<40){const L=sheetLayout();if(L.w<=8192&&L.h<=8192)break;P.scale-=0.25}}
 function applyFx(fx){
   const c=CTX[fx],p=c.P,pr=FX[fx].preset,keep={scale:p.scale,fps:p.fps,smooth:p.smooth};Object.assign(p,BASE,pr,keep);if(FX[fx].toon||fx==="blast")Object.assign(p,PAL[p.toonPal]);
-  for(const k of PXKEYS)p[k]=nice(p[k]*IMG.K);if("pad" in pr){p.pad=Math.round(pr.pad*IMG.K);p.soft=Math.round(pr.soft*IMG.K)}c.dirty=true;c.poster=true;
+  for(const k of PXKEYS)p[k]=nice(p[k]*IMG.K);if("pad" in pr){p.pad=Math.round(pr.pad*IMG.K);p.soft=Math.round(pr.soft*IMG.K)}p.padX=p.padY=p.pad;c.dirty=true;c.poster=true;
 }
 // eyedropper: the browser's screen picker where it exists, otherwise one click on the stage
 async function pickColor(set){
@@ -143,12 +143,12 @@ async function pickColor(set){
       set("#"+[p[0],p[1],p[2]].map(n=>n.toString(16).padStart(2,"0")).join(""))};
   v.addEventListener("click",h,true);document.addEventListener("keydown",esc,true)}
 function defaultsOf(fx){const pr=FX[fx].preset,d=Object.assign({},BASE,pr);if(FX[fx].toon||fx==="blast")Object.assign(d,PAL[d.toonPal]);
-  for(const k of PXKEYS)d[k]=nice(d[k]*IMG.K);if("pad" in pr){d.pad=Math.round(pr.pad*IMG.K);d.soft=Math.round(pr.soft*IMG.K)}return d}
+  for(const k of PXKEYS)d[k]=nice(d[k]*IMG.K);if("pad" in pr){d.pad=Math.round(pr.pad*IMG.K);d.soft=Math.round(pr.soft*IMG.K)}d.padX=d.padY=d.pad;return d}
 let DEF={};
 function addRow(host,it){
   const d=document.createElement("div");
   if(Array.isArray(it)){
-    const [k,label,min,mx,step]=it,max=PXKEYS.includes(k)||k==="pad"||k==="soft"?Math.max(mx,Math.ceil(P[k]*2)):mx,short=label.replace(/\s*\(.*\)\s*$/,"");d.className="row";d.title=label;
+    const [k,label,min,mx,step]=it,max=PXKEYS.includes(k)||k==="pad"||k==="padX"||k==="padY"||k==="soft"?Math.max(mx,Math.ceil(P[k]*2)):mx,short=label.replace(/\s*\(.*\)\s*$/,"");d.className="row";d.title=label;
     d.innerHTML="<label for='r_"+k+"'></label><input type='range' id='r_"+k+"' min='"+min+"' max='"+max+"' step='"+step+"' value='"+P[k]+"' tabindex='-1'><span class='stp'><button type='button' class='dec' aria-label='Меньше' tabindex='-1'>−</button><input type='number' class='num' min='"+min+"' step='"+step+"' value='"+P[k]+"'><button type='button' class='inc' aria-label='Больше' tabindex='-1'>+</button></span><button class='rst' aria-label='Вернуть значение по умолчанию' title='Вернуть значение по умолчанию'>↺</button>";
     const lb=d.children[0],rg=d.children[1],nm=d.querySelector(".num"),rs=d.querySelector(".rst"),bigStep=Math.max(step,Math.round((max-min)/40/step)*step),dv=DEF[k],dec=(String(step).split(".")[1]||"").length;lb.textContent=short;nm.setAttribute("aria-label",label);
     const mark=()=>{d.classList.toggle("mod",typeof dv==="number"&&Math.abs(P[k]-dv)>1e-9);const pn=Math.max(0,Math.min(1,(P[k]-min)/(max-min||1)));rg.style.setProperty("--p",pn*100+"%");rg.style.setProperty("--pn",pn)};
@@ -182,6 +182,12 @@ function buildPanel(){
   if(edit){const b=document.createElement("div");b.className="edbar";b.innerHTML="<span></span><button type='button' class='sec'>К основному</button>";b.firstChild.textContent="Слой: "+FX[edit].name;b.lastChild.onclick=()=>{edit=null;buildPanel()};host.appendChild(b)}
   const gk=FX[P.fx].toon?"toon":FX[P.fx].tf?"tf":FX[P.fx].kit?"kit":FX[P.fx].sp?"sp":P.fx;let gi=0;for(const g of GROUPS){if((g.fx&&!g.fx.includes(gk))||(gk==="sp"&&g.t==="Движение"))continue;const d=document.createElement("details");d.className="acc";d.open=g.t in ACC?ACC[g.t]:(gi<3||!matchMedia("(max-width:860px)").matches);gi++;
     d.innerHTML="<summary></summary><div></div>";d.firstChild.textContent=g.t;d.ontoggle=()=>{ACC[g.t]=d.open};host.appendChild(d);for(const it of g.items)addRow(d.lastChild,it)}
+  {const rx=host.querySelector("#r_padX"),ry=host.querySelector("#r_padY");if(rx&&ry){const a=rx.closest(".row"),b=ry.closest(".row"),pair=document.createElement("div");pair.className="padpair";a.before(pair);pair.append(a,b);
+    a.firstChild.insertAdjacentHTML("afterbegin","<svg viewBox='0 0 20 20' aria-hidden='true'><path d='M3 10h14M6 7l-3 3 3 3M14 7l3 3-3 3'/></svg>");b.firstChild.insertAdjacentHTML("afterbegin","<svg viewBox='0 0 20 20' aria-hidden='true'><path d='M10 3v14M7 6l3-3 3 3M7 14l3 3 3-3'/></svg>");
+    const lk=document.createElement("button");lk.type="button";lk.className="padlink";const on=()=>P.padLink!==false,draw=()=>{lk.setAttribute("aria-pressed",on());lk.title=on()?"Ширина и высота связаны — нажмите, чтобы менять отдельно":"Ширина и высота отдельно — нажмите, чтобы связать";lk.setAttribute("aria-label",lk.title);lk.innerHTML=on()?"<svg viewBox='0 0 20 20' aria-hidden='true'><path d='M8 6.5V5a2 2 0 0 1 4 0v1.5M8 13.5V15a2 2 0 0 0 4 0v-1.5M10 7.5v5'/></svg>":"<svg viewBox='0 0 20 20' aria-hidden='true'><path d='M8 6.5V5a2 2 0 0 1 4 0v1.5M8 13.5V15a2 2 0 0 0 4 0v-1.5'/></svg>"};
+    const put=(row,k)=>{const rg=row.querySelector("input[type=range]"),nm=row.querySelector(".num"),pn=Math.max(0,Math.min(1,(P[k]-rg.min)/((rg.max-rg.min)||1)));if(+rg.max<P[k])rg.max=P[k];rg.value=P[k];nm.value=P[k];rg.style.setProperty("--p",pn*100+"%");rg.style.setProperty("--pn",pn)};
+    lk.onclick=()=>{P.padLink=!on();if(on()){P.padY=P.padX;put(b,"padY");changed()}draw()};draw();pair.appendChild(lk);
+    ["input","change","click","pointermove"].forEach(n=>pair.addEventListener(n,e=>{if(!on()||e.target.closest(".padlink"))return;const src=e.target.closest(".row");if(src===a&&P.padY!==P.padX){P.padY=P.padX;put(b,"padY");changed()}else if(src===b&&P.padX!==P.padY){P.padX=P.padY;put(a,"padX");changed()}}))}}
   if(FX[P.fx].sp)spPanel(host);use(cur);
   const f=FX[P.fx],ex=$("c_export");ex.innerHTML="";addRow(ex,["scale","Scale",0.25,8,0.25]);addRow(ex,["fps","Кадров в секунду",8,60,1]);addRow(ex,{k:"gifColors",l:"Цветов в GIF",type:"select",opts:[["256","256"],["128","128"],["64","64"],["32","32"],["16","16"],["8","8"]]});
   setFilter();
@@ -222,12 +228,12 @@ setTab(matchMedia("(max-width:860px)").matches?"lib":"set");
 
 /* ---------- toast, user presets, import ---------- */
 let toastT=0;function toast(t,err){const el=$("toast");el.textContent=t;el.className="on"+(err?" err":"");clearTimeout(toastT);toastT=setTimeout(()=>{el.className=""},err?5200:2600)}
-const PKEY="cvfx.presets.v1",PSKIP=["fx","scale","fps","smooth","kit","sp"],pxKey=k=>PXKEYS.includes(k)||k==="pad"||k==="soft";let UP=[];
+const PKEY="cvfx.presets.v1",PSKIP=["fx","scale","fps","smooth","kit","sp"],pxKey=k=>PXKEYS.includes(k)||k==="pad"||k==="padX"||k==="padY"||k==="soft";let UP=[];
 try{const v=JSON.parse(localStorage.getItem(PKEY)||"[]");if(Array.isArray(v))UP=v}catch(e){}
 const pStore=()=>{try{localStorage.setItem(PKEY,JSON.stringify(UP))}catch(e){toast("Браузер не дал сохранить пресет",1)}};
 // pixel values are stored relative to the reference image size so a preset fits any picture
 function snap(){const o={};for(const k in P){const v=P[k],t=typeof v;if(PSKIP.includes(k)||(t!=="number"&&t!=="string"&&t!=="boolean"))continue;o[k]=pxKey(k)&&t==="number"?+(v/IMG.K).toFixed(3):v}return o}
-function applySnap(o){for(const k in o){if(!(k in P)||PSKIP.includes(k)||typeof o[k]!==typeof P[k])continue;P[k]=pxKey(k)?nice(o[k]*IMG.K):o[k]}buildPanel();changed()}
+function applySnap(o){for(const k in o){if(!(k in P)||PSKIP.includes(k)||typeof o[k]!==typeof P[k])continue;P[k]=pxKey(k)?nice(o[k]*IMG.K):o[k]}if("pad" in o&&!("padX" in o))P.padX=P.padY=P.pad;buildPanel();changed()}
 function pList(sel){const s=$("upre"),mine=UP.filter(p=>p.fx===cur);s.innerHTML="";const o0=document.createElement("option");o0.value="";o0.textContent=mine.length?"Выбрать пресет ("+mine.length+")":"Для этого эффекта пресетов нет";s.appendChild(o0);
   mine.forEach(p=>{const o=document.createElement("option");o.value=p.id;o.textContent=p.name;s.appendChild(o)});s.value=sel&&mine.some(p=>p.id===sel)?sel:"";$("pdel").disabled=!s.value;$("pcount").textContent=mine.length||""}
 $("upre").onchange=e=>{const p=UP.find(p=>p.id===e.target.value);$("pdel").disabled=!p;if(p){applySnap(p.params);$("pname").value=p.name}};
@@ -471,7 +477,7 @@ function buildSheet(){
     if(TH>8192)throw new Error("Лист "+tw+"×"+TH+" больше 8192 px — уменьши Scale или FPS");
     sheet=mk(tw,TH);sc=sheet.getContext("2d");L.w=tw;L.h=TH;L.cols=L.rows=0;
     cut.forEach(f=>{sc.drawImage(f.c,f.x,f.y);frames[f.key]={frame:{x:f.x,y:f.y,w:f.w,h:f.h},rotated:false,trimmed:true,spriteSourceSize:{x:f.x0,y:f.y0,w:f.w,h:f.h},sourceSize:{w:L.fw,h:L.fh},duration:R(1000/P.fps,3)}})}
-  const json={frames,animations:{[nm]:names},meta:{app:"particle-dissolve",version:"3.0",effect:P.fx,image:nm+"_sheet.png",format:"RGBA8888",size:{w:L.w,h:L.h},scale:String(P.scale),fps:P.fps,frameCount:L.n,packed:pack,columns:L.cols,rows:L.rows,frameSize:{w:L.fw,h:L.fh},padding:P.pad,sourceImage:{w:S.W,h:S.H},loop:!!S.loop,reversed:!!(P.reverse&&!S.loop),blend:P.fx==="glint"&&P.gOnly?"add":"normal"}};
+  const json={frames,animations:{[nm]:names},meta:{app:"particle-dissolve",version:"3.0",effect:P.fx,image:nm+"_sheet.png",format:"RGBA8888",size:{w:L.w,h:L.h},scale:String(P.scale),fps:P.fps,frameCount:L.n,packed:pack,columns:L.cols,rows:L.rows,frameSize:{w:L.fw,h:L.fh},padding:P.pad,paddingX:padX(),paddingY:padY(),sourceImage:{w:S.W,h:S.H},loop:!!S.loop,reversed:!!(P.reverse&&!S.loop),blend:P.fx==="glint"&&P.gOnly?"add":"normal"}};
   return{sheet,json};
 }
 

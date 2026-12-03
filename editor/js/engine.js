@@ -12,11 +12,11 @@ function ezInv(u){if(P.ease==="lin")return c01(u);let a=0,b=1;for(let i=0;i<22;i
 const outCubic=x=>1-Math.pow(1-c01(x),3),inCubic=x=>{x=c01(x);return x*x*x};
 const outBack=(x,k)=>{x=c01(x);const c=1.70158*k;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)};
 const tri=u=>u<0.07?u/0.07:u<0.14?(0.14-u)/0.07:0;
-const softPx=()=>Math.min(P.soft,P.pad);
+const softPx=()=>Math.min(P.soft,Math.min(padX(),padY()));
 const isParts=()=>PARTS.includes(P.fx);
 function posAt(p,t){const u=t>p.t0?t-p.t0:0;return[p.x+p.vx*u,p.y+p.vy*u+0.5*p.g*u*u]}
 function edgeA(x0,y0,x1,y1){
-  const d=Math.min(x0+P.pad,S.W+P.pad-x1,y0+P.pad,S.H+P.pad-y1);
+  const d=Math.min(x0+padX(),S.W+padX()-x1,y0+padY(),S.H+padY()-y1);
   if(d<0)return 0;const s=softPx();if(s<1e-6)return 1;const k=Math.min(1,d/s);return k*k*(3-2*k);
 }
 function alphaOf(p,t){
@@ -283,9 +283,9 @@ let SPRITES={};const SPR={};
 function sprite(col){let c=SPR[col];if(c)return c;c=SPR[col]=mk(64,64);const x=c.getContext("2d"),g=x.createRadialGradient(32,32,0,32,32,32);
   g.addColorStop(0,col);g.addColorStop(0.35,col+"aa");g.addColorStop(1,col+"00");x.fillStyle=g;x.fillRect(0,0,64,64);return c}
 function softMask(L,fw,fh,s){
-  const sp=softPx()*s;if(sp<=0.5)return;L.setTransform(1,0,0,1,0,0);L.globalAlpha=1;L.globalCompositeOperation="destination-out";
+  const sp=Math.min(P.soft,padX())*s,sy=Math.min(P.soft,padY())*s;if(sp<=0.5&&sy<=0.5)return;L.setTransform(1,0,0,1,0,0);L.globalAlpha=1;L.globalCompositeOperation="destination-out";
   const e=(x0,y0,x1,y1,rx,ry,rw,rh)=>{const g=L.createLinearGradient(x0,y0,x1,y1);g.addColorStop(0,"rgba(0,0,0,1)");g.addColorStop(1,"rgba(0,0,0,0)");L.fillStyle=g;L.fillRect(rx,ry,rw,rh)};
-  e(0,0,0,sp,0,0,fw,sp);e(0,fh,0,fh-sp,0,fh-sp,fw,sp);e(0,0,sp,0,0,0,sp,fh);e(fw,0,fw-sp,0,fw-sp,0,sp,fh);L.globalCompositeOperation="source-over";
+  if(sy>0.5){e(0,0,0,sy,0,0,fw,sy);e(0,fh,0,fh-sy,0,fh-sy,fw,sy)}if(sp>0.5){e(0,0,sp,0,0,0,sp,fh);e(fw,0,fw-sp,0,fw-sp,0,sp,fh)}L.globalCompositeOperation="source-over";
 }
 function maskLayer(i,fw,fh,s){const M=layer("M"+i,fw,fh);M.setTransform(s,0,0,s,P.pad*s,P.pad*s);return M}
 function cutHoles(M,holes,inset){if(!holes.length)return;M.globalCompositeOperation="destination-out";M.fillStyle="#000";M.beginPath();
@@ -310,15 +310,17 @@ function layBuild(k){const C=CTX[k],bP=P,bS=S;if(C.dirty){P=C.P;S=C.S;build();C.
 function layDur(){const L=layParse(P.lay);if(!L.length||LAYDEPTH)return;let d=S.baseDur||S.duration;for(const l of L){if(l.off||!CTX[l.fx]||CTX[l.fx].P===P)continue;d=Math.max(d,(l.st||0)+layBuild(l.fx)/(l.sp||1))}S.duration=d}
 function render(ctx,t,s){
   const L=LAYDEPTH?[]:layParse(P.lay);if(!L.length)return renderOne(ctx,t,s);
-  const bP=P,bS=S,bd=S.baseDur||S.duration,fw=Math.round((S.W+2*P.pad)*s),fh=Math.round((S.H+2*P.pad)*s);
+  const bP=P,bS=S,bd=S.baseDur||S.duration,fw=Math.round(FW()*s),fh=Math.round(FH()*s);
   renderOne(ctx,S.loop?t%bd:Math.min(t,bd),s);LAYDEPTH++;let i=0;
   for(const l of L){const C=CTX[l.fx];i++;if(l.off||!C||C.P===bP||!FX[l.fx])continue;if(FX[l.fx].sp&&typeof SPFX!=="undefined"&&SPFX[FX[l.fx].sp].state===0)loadSp(FX[l.fx].sp);
     const d=layBuild(l.fx);P=C.P;S=C.S;let te=(t-(l.st||0))*(l.sp||1);
-    if(te>=0&&(S.loop||te<=d+1e-6)){if(S.loop)te%=d;const w=Math.round((S.W+2*P.pad)*s),h=Math.round((S.H+2*P.pad)*s),c=LAYC[i]||(LAYC[i]=document.createElement("canvas"));if(c.width!==w||c.height!==h){c.width=w;c.height=h}
+    if(te>=0&&(S.loop||te<=d+1e-6)){if(S.loop)te%=d;const w=Math.round(FW()*s),h=Math.round(FH()*s),c=LAYC[i]||(LAYC[i]=document.createElement("canvas"));if(c.width!==w||c.height!==h){c.width=w;c.height=h}
       const g=c.getContext("2d"),was=P.kOnly;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);P.kOnly=true;renderOne(g,te,s);P.kOnly=was;ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=l.op==null?1:l.op;ctx.globalCompositeOperation=l.bl==="add"?"lighter":l.bl==="screen"?"screen":l.bl==="multiply"?"multiply":"source-over";ctx.drawImage(c,Math.round((fw-w)/2),Math.round((fh-h)/2));ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over"}}
   P=bP;S=bS;LAYDEPTH--;const od=S.duration;layDur();if(S.duration<(S.baseDur||0))S.duration=od}
-function renderOne(ctx,t,s){
-  const fw=Math.round((S.W+2*P.pad)*s),fh=Math.round((S.H+2*P.pad)*s),f=P.fx;
+let PADC=null;
+function renderOne(out,t,s){
+  const fw=Math.round((S.W+2*P.pad)*s),fh=Math.round((S.H+2*P.pad)*s),f=P.fx,px=padX(),py=padY(),cut=px!==P.pad||py!==P.pad;let ctx=out;
+  if(cut){PADC=PADC||document.createElement("canvas");if(PADC.width!==fw||PADC.height!==fh){PADC.width=fw;PADC.height=fh}ctx=PADC.getContext("2d");ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,fw,fh)}
   ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over";ctx.imageSmoothingEnabled=P.smooth;
   if(f==="glint")renderGlint(ctx,t,s,fw,fh);
   else if(FX[f].kit)renderKit(ctx,t,s,fw,fh);
@@ -333,9 +335,11 @@ function renderOne(ctx,t,s){
   else if(f==="blast")renderBlast(ctx,t,s,fw,fh);
   else if(f==="crack")renderCrack(ctx,t,s);
   else{renderParts(ctx,t,s,fw,fh);renderBlobs(ctx,t,s);if(f==="electric")renderBolts(ctx,t,s)}
-  softMask(ctx,fw,fh,s);
-  ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over";
-  postFx(ctx,fw,fh,t,s);
+  const ow=Math.round(FW()*s),oh=Math.round(FH()*s);
+  if(cut){out.setTransform(1,0,0,1,0,0);out.globalAlpha=1;out.globalCompositeOperation="source-over";out.drawImage(PADC,-Math.round((P.pad-px)*s),-Math.round((P.pad-py)*s))}
+  softMask(out,ow,oh,s);
+  out.setTransform(1,0,0,1,0,0);out.globalAlpha=1;out.globalCompositeOperation="source-over";
+  postFx(out,ow,oh,t,s);
 }
 // post-effects on the finished frame: pixelation, colour reduction, grain, scanlines
 let NOISE=null;

@@ -7,8 +7,8 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%279%27 fill=%27%2317171c%27/%3E%3Cpath d=%27M16 5l3 8 8 3-8 3-3 8-3-8-8-3 8-3z%27 fill=%27%232bb8ff%27/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="theme.css?v=12030730">
-<script src="prefs.js?v=12030730"></script>
+<link rel="stylesheet" href="theme.css?v=12030800">
+<script src="prefs.js?v=12030800"></script>
 <style>
   *{box-sizing:border-box}
   html,body{height:100%;margin:0;background:var(--bg);color:var(--tx);font:12.5px/1.4 var(--font);font-weight:var(--fw)}
@@ -128,14 +128,14 @@
   <div id="vTint" hidden></div>
   <div class="note" id="note" hidden><span id="noteT">Spine Viewer сделал наш коллега — ссылка на автора появится здесь позже. Если окно пустое, откройте его</span> <a href="https://pixi-spine-viewer-42.vercel.app" target="_blank" rel="noopener" id="noteA">в отдельной вкладке</a>.</div>
 </main>
-<script src="music.js?v=12030730"></script>
+<script src="music.js?v=12030800"></script>
 <script>
   const VIEWER="https://pixi-spine-viewer-42.vercel.app",$=id=>document.getElementById(id);
   const tabs=[...document.querySelectorAll("nav button[role=tab]")],fe=$("f-editor"),fv=$("f-viewer");
   function show(t){tabs.forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===t));const v=t==="viewer";if(v&&!fv.src)fv.src=VIEWER;fe.hidden=v;fv.hidden=!v;$("note").hidden=!v;$("vTint").hidden=!v;try{history.replaceState(null,"","#"+t)}catch(e){}}
   tabs.forEach(b=>b.addEventListener("click",()=>show(b.dataset.tab)));
   // ?fx=<id> opens the editor on that effect; the editor reports the current effect back so the address can be shared
-  const qs=new URLSearchParams(location.search),q=qs.get("fx"),qp=qs.get("p");fe.src="editor/?v=12030730"+(q?"#"+encodeURIComponent(q)+(qp&&/^[\w-]+$/.test(qp)?"~"+qp:""):"");
+  const qs=new URLSearchParams(location.search),q=qs.get("fx"),qp=qs.get("p");fe.src="editor/?v=12030800"+(q?"#"+encodeURIComponent(q)+(qp&&/^[\w-]+$/.test(qp)?"~"+qp:""):"");
   addEventListener("message",e=>{if(e.origin!==location.origin||e.source!==fe.contentWindow||!e.data||e.data.cvfx!=="fx"||typeof e.data.id!=="string")return;try{history.replaceState(null,"","?fx="+encodeURIComponent(e.data.id)+location.hash)}catch(err){}});
   if(location.hash==="#viewer")show("viewer");
   // loader goes away when the editor reports ready (or after a few seconds whatever happens)
