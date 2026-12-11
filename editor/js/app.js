@@ -584,27 +584,48 @@ async function buildSpineSeq(){use(cur);const L=sheetLayout(),fps=P.fps,sc=P.sca
   let tracks=[{name:"fx",solo:null}];
   if(FX[P.fx].kit&&!layParse(P.lay).length){const K=KIT[P.kit],tr=(L2,li)=>({name:("layer"+String(li+1).padStart(2,"0")+"_"+L2.y).replace(/[^\w]+/g,"_"),solo:li}),back=[],front=[];K.L.forEach((L2,li)=>{if(L2.y==="sym")return;((L2.z||0)<0?back:front).push(tr(L2,li))});
     tracks=[...back,...(P.kOnly?[]:[{name:"symbol",solo:-2}]),...front]}
-  const fr=mk(L.fw,L.fh),fc=fr.getContext("2d",{willReadFrequently:true}),imgs=[],slots=[],att={},tl={},T=Math.round(L.n/fps*1e4)/1e4;let done=0;
-  for(const tk of tracks){const seen=new Map(),keys=[];let last;
+  const fr=mk(L.fw,L.fh),fc=fr.getContext("2d",{willReadFrequently:true}),gw=96,gh=Math.max(8,Math.round(96*L.fh/L.fw)),gc=mk(gw,gh),gx=gc.getContext("2d",{willReadFrequently:true}),kx=L.fw/gw,ky=L.fh/gh;
+  const imgs=[],bones=[{name:"root"}],slots=[],att={},tl={},bt={},T=Math.round(L.n/fps*1e4)/1e4,tm=i=>Math.round(i/fps*1e4)/1e4,hx=v=>Math.max(0,Math.min(255,Math.round(v*255))).toString(16).padStart(2,"0");let done=0,rigid=0;
+  // drops keys that the straight line between their neighbours already gives
+  const thin=(keys,fs,eps)=>{if(keys.length<3)return keys;const out=[keys[0]];for(let i=1;i<keys.length-1;i++){const a=out[out.length-1],b=keys[i],c=keys[i+1],u=(b.time-a.time)/((c.time-a.time)||1);if(fs.some((f,k)=>Math.abs(a[f]+(c[f]-a[f])*u-b[f])>eps[k]))out.push(b)}out.push(keys[keys.length-1]);return out};
+  for(const tk of tracks){const seen=new Map(),keys=[],recs=[],timg=[],tatt={};let last;
     for(let i=0;i<L.n;i++){use(cur);KSOLO=tk.solo;try{fc.setTransform(1,0,0,1,0,0);fc.clearRect(0,0,L.fw,L.fh);(tk.solo==null?render:renderOne)(fc,rt(Math.min(S.duration,i/fps)),sc)}finally{KSOLO=null}
       const d=fc.getImageData(0,0,L.fw,L.fh).data;let x0=L.fw,y0=L.fh,x1=-1,y1=-1;for(let y=0,p=3;y<L.fh;y++)for(let x=0;x<L.fw;x++,p+=4)if(d[p]>2){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
-      let name=null;if(x1>=0){const w=x1-x0+1,h=y1-y0+1,u=new Uint32Array(d.buffer,d.byteOffset,d.length>>2);let hsh=2166136261>>>0;for(let y=y0;y<=y1;y++){const r=y*L.fw;for(let x=x0;x<=x1;x++){hsh^=u[r+x];hsh=Math.imul(hsh,16777619)>>>0}}const hk=hsh+"_"+x0+"_"+y0+"_"+w+"_"+h;name=seen.get(hk);
-        if(!name){name=tk.name+"_"+String(seen.size).padStart(4,"0");seen.set(hk,name);const c=mk(w,h);c.getContext("2d").drawImage(fr,-x0,-y0);imgs.push({name,canvas:c});(att[tk.name]=att[tk.name]||{})[name]={x:R(x0+w/2-L.fw/2),y:R(L.fh/2-(y0+h/2)),width:w,height:h}}}
-      if(name!==last||!keys.length){keys.push(i?{time:Math.round(i/fps*1e4)/1e4,name}:{name});last=name}
+      let name=null,rec=null;if(x1>=0){const w=x1-x0+1,h=y1-y0+1,u=new Uint32Array(d.buffer,d.byteOffset,d.length>>2);let hsh=2166136261>>>0;for(let y=y0;y<=y1;y++){const r=y*L.fw;for(let x=x0;x<=x1;x++){hsh^=u[r+x];hsh=Math.imul(hsh,16777619)>>>0}}const hk=hsh+"_"+x0+"_"+y0+"_"+w+"_"+h;name=seen.get(hk);
+        if(!name){name=tk.name+"/"+tk.name+"_"+seen.size;seen.set(hk,name);const c=mk(w,h);c.getContext("2d").drawImage(fr,-x0,-y0);timg.push({name,canvas:c,x0,y0,w,h});tatt[name]={x:R(x0+w/2-L.fw/2),y:R(L.fh/2-(y0+h/2)),width:w,height:h}}
+        gx.clearRect(0,0,gw,gh);gx.drawImage(fr,0,0,gw,gh);const g=gx.getImageData(0,0,gw,gh).data,al=new Uint8Array(gw*gh);let m=0,sx=0,sy=0;for(let q=0,y=0;y<gh;y++)for(let x=0;x<gw;x++,q++){const v=g[q*4+3];al[q]=v;m+=v;sx+=v*(x+0.5);sy+=v*(y+0.5)}
+        if(m>0){const cx=sx/m,cy=sy/m;let rr=0;for(let q=0,y=0;y<gh;y++)for(let x=0;x<gw;x++,q++){const dx=(x+0.5-cx)*kx,dy=(y+0.5-cy)*ky;rr+=al[q]*(dx*dx+dy*dy)}rec={i,al,g:new Uint8ClampedArray(g),m,cx,cy,r:Math.sqrt(rr/m),name}}}
+      recs.push(rec);if(name!==last||!keys.length){keys.push(i?{time:tm(i),name}:{name});last=name}
       if(++done%3===0){say("Spine: кадр "+done+" из "+L.n*tracks.length);await nextFrame()}}
-    if(!seen.size)continue;const first=keys[0].name,end=S.loop?first:null;if(last!==end)keys.push({time:T,name:end});else if(S.loop&&keys.length>1&&keys[keys.length-1].time!==T)keys.push({time:T,name:first});
+    if(!seen.size)continue;
+    // can this part be one picture moved, scaled and faded by a bone? then it goes out as a procedural animation instead of frames
+    let fit=null;const live=recs.filter(Boolean);
+    if(seen.size>2&&live.length>2&&tk.solo!==-2){const ref=live.reduce((a,b)=>b.m/(b.r*b.r+4)>a.m/(a.r*a.r+4)?b:a),maxM=Math.max(...live.map(r=>r.m)),rc=mk(gw,gh),rx=rc.getContext("2d");rx.putImageData(new ImageData(ref.g,gw,gh),0,0);
+      fit={ref,keys:[]};for(const r of live){const s2=ref.r>0.5?r.r/ref.r:1,a2=Math.min(1,(r.m/ref.m)/(s2*s2||1));gx.setTransform(1,0,0,1,0,0);gx.clearRect(0,0,gw,gh);gx.globalAlpha=a2;gx.setTransform(s2,0,0,s2,r.cx,r.cy);gx.drawImage(rc,-ref.cx,-ref.cy);gx.setTransform(1,0,0,1,0,0);gx.globalAlpha=1;
+          const g=gx.getImageData(0,0,gw,gh).data,h=r.g;let df=0,mx=0;for(let q=0;q<gw*gh*4;q+=4){const A=g[q+3],B=h[q+3],ka=A/255,kb=B/255;df+=Math.abs(A-B)+Math.abs(g[q]*ka-h[q]*kb)+Math.abs(g[q+1]*ka-h[q+1]*kb)+Math.abs(g[q+2]*ka-h[q+2]*kb);mx+=4*(A>B?A:B)}
+          if(r.m>maxM*0.05&&df/(mx+1)>0.085){fit=null;break}fit.keys.push({time:tm(r.i),x:R((r.cx-ref.cx)*kx),y:R(-(r.cy-ref.cy)*ky),s:R(s2,3),a:R(a2,3)})}}
+    if(fit){rigid++;const ref=fit.ref,im=timg.find(t=>t.name===ref.name),cxp=ref.cx*kx,cyp=ref.cy*ky,an=tk.name,K2=fit.keys,endK=k=>{if(K2[K2.length-1].time<T&&recs[L.n-1])k.push(Object.assign({},S.loop?k[0]:k[k.length-1],{time:T}));return k};
+      bones.push({name:tk.name,parent:"root",x:R(cxp-L.fw/2),y:R(L.fh/2-cyp)});slots.push(recs[0]?{name:tk.name,bone:tk.name,attachment:an}:{name:tk.name,bone:tk.name});
+      att[tk.name]={[an]:{x:R(im.x0+im.w/2-cxp),y:R(-(im.y0+im.h/2-cyp)),width:im.w,height:im.h}};imgs.push({name:an,canvas:im.canvas});
+      const B={},tr=thin(endK(K2.map(k=>({time:k.time,x:k.x,y:k.y}))),["x","y"],[0.6,0.6]),sk=thin(endK(K2.map(k=>({time:k.time,x:k.s,y:k.s}))),["x","y"],[0.012,0.012]),ck=thin(endK(K2.map(k=>({time:k.time,a:k.a}))),["a"],[0.02]);
+      if(tr.some(k=>k.x||k.y))B.translate=tr;if(sk.some(k=>Math.abs(k.x-1)>0.005))B.scale=sk;if(Object.keys(B).length)bt[tk.name]=B;
+      const st={};if(ck.some(k=>k.a<0.99))st.rgba=ck.map(k=>({time:k.time,color:"ffffff"+hx(k.a)}));
+      const vis=[];let on=null;recs.forEach((r,i)=>{const v=r?an:null;if(v!==on||!i){vis.push(i?{time:tm(i),name:v}:{name:v});on=v}});if(!S.loop&&on!==null)vis.push({time:T,name:null});if(vis.length>1||vis[0].name===null)st.attachment=vis;
+      if(Object.keys(st).length)tl[tk.name]=st;continue}
+    const first=keys[0].name,end=S.loop?first:null;if(last!==end)keys.push({time:T,name:end});else if(S.loop&&keys.length>1&&keys[keys.length-1].time!==T)keys.push({time:T,name:first});
+    timg.forEach(t=>imgs.push({name:t.name,canvas:t.canvas}));att[tk.name]=tatt;
     slots.push(first?{name:tk.name,bone:"root",attachment:first}:{name:tk.name,bone:"root"});if(keys.length>1||!first)tl[tk.name]={attachment:keys}}
   if(!slots.length)throw new Error("В кадрах пусто — нечего выгружать");
-  const anim=Object.keys(tl).length?{slots:tl}:{};
-  const json={skeleton:{hash:"seq"+P.seed+"_"+imgs.length,spine:$("spver").value.trim()||"4.3.23",x:R(-L.fw/2),y:R(-L.fh/2),width:L.fw,height:L.fh,images:"./images/",audio:""},bones:[{name:"root"}],slots,skins:[{name:"default",attachments:att}],animations:{[P.fx.replace(/[^\w\-]+/g,"_")]:anim}};
-  return{json,imgs,name:nm,T,slots:slots.length}}
+  const anim={};if(Object.keys(tl).length)anim.slots=tl;if(Object.keys(bt).length)anim.bones=bt;
+  const json={skeleton:{hash:"seq"+P.seed+"_"+imgs.length,spine:(v=>!v||v==="4.3.23"?"4.2.43":v)($("spver").value.trim()),x:R(-L.fw/2),y:R(-L.fh/2),width:L.fw,height:L.fh,images:"./images/",audio:""},bones,slots,skins:[{name:"default",attachments:att}],animations:{[P.fx.replace(/[^\w\-]+/g,"_")]:anim}};
+  return{json,imgs,name:nm,T,slots:slots.length,rigid}}
 const spSeqOn=()=>!(FX[P.fx].sp||(FX[P.fx].spine&&!P.reverse&&!$("spSeq").checked));
 // the current effect as a flat set a Spine viewer can open: skeleton .json, .atlas and its PNG pages
 async function viewerFiles(){const out=[];
   if(FX[P.fx].sp){const E=SPFX[FX[P.fx].sp],K=E.K;if(!K||!K.raw)throw new Error("Эффект ещё загружается");const nm=FX[P.fx].name.replace(/[^\w\-]+/g,"_").replace(/^_+|_+$/g,"")||"effect";let atlas="";
     for(const p in K.img){const im=K.img[p];if(im._ph)continue;const w=im.naturalWidth||im.width,h=im.naturalHeight||im.height,c=mk(w,h),fn=p.replace(/[\/\\]/g,"_")+".png";c.getContext("2d").drawImage(im,0,0);out.push({name:fn,data:await pngBytes(c)});atlas+=(atlas?"\n":"")+fn+"\nsize:"+w+","+h+"\nfilter:Linear,Linear\n"+p+"\nbounds:0,0,"+w+","+h+"\n"}
     out.unshift({name:nm+".json",data:txt(JSON.stringify(spBake(E)))},{name:nm+".atlas",data:txt(atlas)});return{name:nm,files:out}}
-  if(spSeqOn()){const q=await buildSpineSeq();let atlas="";for(const im of q.imgs){out.push({name:im.name+".png",data:await pngBytes(im.canvas)});atlas+=(atlas?"\n":"")+im.name+".png\nsize:"+im.canvas.width+","+im.canvas.height+"\nfilter:Linear,Linear\n"+im.name+"\nbounds:0,0,"+im.canvas.width+","+im.canvas.height+"\n"}
+  if(spSeqOn()){const q=await buildSpineSeq();let atlas="";for(const im of q.imgs){const fn=im.name.replace(/\//g,"_")+".png";out.push({name:fn,data:await pngBytes(im.canvas)});atlas+=(atlas?"\n":"")+fn+"\nsize:"+im.canvas.width+","+im.canvas.height+"\nfilter:Linear,Linear\n"+im.name+"\nbounds:0,0,"+im.canvas.width+","+im.canvas.height+"\n"}
     out.unshift({name:q.name+".json",data:txt(JSON.stringify(q.json))},{name:q.name+".atlas",data:txt(atlas)});return{name:q.name,files:out}}
   const b=buildSpine(),nm=IMG.name;out.push({name:nm+".json",data:txt(JSON.stringify(b.json))},{name:nm+".atlas",data:txt(b.atlas)},{name:nm+".png",data:await pngBytes(scaledImage(S.src))});
   if(b.round)out.push({name:nm+"_round.png",data:await pngBytes(scaledImage(S.srcR))});for(const e of b.extra||[])out.push({name:e.name+".png",data:await pngBytes(e.canvas)});return{name:nm,files:out}}
@@ -613,8 +634,8 @@ $("slotBtn").onclick=()=>run(async()=>{use(cur);const v=await viewerFiles(),pack
   await save(pack,v.name+"_viewer.zip");return "файлы для Spine Viewer скачаны"},"файлы для Spine Viewer");
 $("ex_spine").onclick=()=>run(async()=>{if(FX[P.fx].sp)return spExport(true);
   if(spSeqOn()){const q=await buildSpineSeq(),files=[{name:q.name+".json",data:txt(JSON.stringify(q.json))}];let n=0;for(const im of q.imgs){files.push({name:"images/"+im.name+".png",data:await pngBytes(im.canvas)});if(++n%8===0){say("Spine: картинка "+n+" из "+q.imgs.length);await nextFrame()}}
-    files.push({name:"КАК ОТКРЫТЬ В SPINE.txt",data:txt("1. Распакуйте архив целиком: файл "+q.name+".json и папка images должны лежать рядом.\n2. В Spine: меню Spine → Import Data… → выберите "+q.name+".json → New project → Import.\n3. Если картинки не появились: в дереве выберите узел Images и укажите путь к папке images из архива.\n\nВнутри: "+q.slots+" слот(ов), каждый — отдельная часть эффекта с покадровыми ключами (Attachment). Их можно сдвигать по времени, красить, скрывать и удалять.\nДлительность "+q.T+" с, "+P.fps+" к/с, версия данных "+q.json.skeleton.spine+".\n")});
-    await save(zip(files),q.name+"_spine.zip");return q.slots+" слот(ов), "+q.imgs.length+" картинок"}const b=buildSpine(),png=await pngBytes(scaledImage(S.src)),nm=IMG.name;
+    files.push({name:"КАК ОТКРЫТЬ В SPINE.txt",data:txt("1. Распакуйте архив целиком: файл "+q.name+".json и папка images должны лежать рядом.\n2. В Spine: меню Spine → Import Data… → выберите "+q.name+".json → New project → Import.\n3. Если картинки не появились: в дереве выберите узел Images и укажите путь к папке images из архива.\n\nВнутри: "+q.slots+" слот(ов). "+q.rigid+" из них — одна картинка на своей кости с ключами Translate / Scale / Color (процедурная анимация), остальные — покадровые ключи Attachment; кадры лежат в images/<слот>/<слот>_N.png, как в обычном проекте с секвенциями. Их можно сдвигать по времени, красить, скрывать и удалять.\nДлительность "+q.T+" с, "+P.fps+" к/с, версия данных "+q.json.skeleton.spine+".\n")});
+    await save(zip(files),q.name+"_spine.zip");return q.slots+" слот(ов): "+q.rigid+" костями, "+(q.slots-q.rigid)+" кадрами; "+q.imgs.length+" картинок"}const b=buildSpine(),png=await pngBytes(scaledImage(S.src)),nm=IMG.name;
   const files=[{name:nm+".json",data:txt(JSON.stringify(b.json))},{name:"images/"+nm+".png",data:png},{name:nm+".png",data:png},{name:nm+".atlas",data:txt(b.atlas)}];
   if(b.round){const pr=await pngBytes(scaledImage(S.srcR));files.push({name:"images/"+nm+"_round.png",data:pr},{name:nm+"_round.png",data:pr})}
   for(const e of b.extra||[]){const pe=await pngBytes(e.canvas);files.push({name:"images/"+e.name+".png",data:pe},{name:e.name+".png",data:pe})}
