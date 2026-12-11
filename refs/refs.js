@@ -61,10 +61,11 @@
   // ---- one slot: header with the facts, then boards of screenshots by part of the game
   function detail(id){const it=items().find(i=>i.id===id);if(!it)return build();open=id;host.textContent="";host.scrollTop=0;
     const top=el("div","rd-top"),back=el("button","rd-back");back.type="button";back.innerHTML=I("<path d='M12 4.500 6.500 10l5.500 5.500'/>").replace(/(\d)\.(\d)00\b/g,"$1.$2");back.append(el("span",null,t("Назад")));back.onclick=build;
-    const th=el("div","rd-th"),im=new Image();im.referrerPolicy="no-referrer";im.alt="";im.onerror=()=>im.remove();if(it.thumb)DB.get(it.thumb).then(r=>{if(r&&r.blob)im.src=URL.createObjectURL(r.blob)});else if(it.img)im.src=it.img;th.appendChild(im);
-    const head=el("div","rd-head");head.append(el("h2",null,it.title),el("p",null,(it.provider||"—")+(it.site?" · "+it.site:"")+" · "+stName(it.style)));
-    const act=el("div","rd-act"),link=(href,label,pri)=>{const a=el("a",pri?"pri":"",label);a.href=href;a.target="_blank";a.rel="noopener noreferrer";act.appendChild(a)};if(it.url)link(it.url,t("Открыть слот")+" ↗",1);const dev=it.dev||DEV[it.provider];if(dev)link(dev,t("Разработчик")+" ↗");
-    top.append(back,th,head,act);
+    const th=el("div","rd-th"),im=new Image(),bg=el("div","rd-bg");im.referrerPolicy="no-referrer";im.alt="";im.onerror=()=>{im.remove();th.classList.add("ph");th.textContent=it.title.split(/\s+/).slice(0,2).map(w=>w[0]).join("").toUpperCase()};
+    const setSrc=u=>{im.src=u;bg.style.backgroundImage="url('"+u.replace(/'/g,"%27")+"')"};if(it.thumb)DB.get(it.thumb).then(r=>{if(r&&r.blob)setSrc(URL.createObjectURL(r.blob));else im.onerror()});else if(it.img)setSrc(it.img.replace("w=408","w=640"));else setTimeout(()=>im.onerror(),0);th.appendChild(im);
+    const head=el("div","rd-head");head.append(el("p","rd-kick",(it.site?it.site+" · ":"")+stName(it.style)),el("h2",null,it.title),el("p","rd-prov",it.provider||"—"));
+    const act=el("div","rd-act"),link=(href,label,pri)=>{const a=el("a",pri?"pri":"",label);a.href=href;a.target="_blank";a.rel="noopener noreferrer";act.appendChild(a)};if(it.url)link(it.url,t("Открыть слот")+" ↗",1);const dev=it.dev||DEV[it.provider];if(dev)link(dev,t("Разработчик")+" ↗");head.appendChild(act);
+    top.className="rd-hero";top.append(bg,back,th,head);
     const meta=el("div","rd-meta"),field=(label,node)=>{const l=el("label");l.append(el("span",null,label),node);meta.appendChild(l)},txt=(val,ph,fn)=>{const i=el("input");i.value=val||"";i.placeholder=ph;i.onchange=()=>fn(i.value.trim());return i};
     field(t("Стиль"),sel(data.styles.map(s=>[s.id,s.name]),it.style,v=>move(id,v)));
     field(t("Доступ"),sel(Object.keys(ACC).map(k=>[k,t(ACC[k][0])]),it.access||"unknown",v=>edit(id,{access:v})));
@@ -72,7 +73,7 @@
     field(t("Разработчик"),txt(it.provider,"студия",v=>{edit(id,{provider:v});detail(id)}));
     field(t("Сайт разработчика"),txt(it.dev||DEV[it.provider]||"","https://…",v=>{edit(id,{dev:/^https?:\/\//i.test(v)?v:""});detail(id)}));
     field(t("Заметка"),txt(it.note,"что здесь стоит посмотреть",v=>edit(id,{note:v})));
-    const secs=el("div","rd-secs");host.append(top,meta,secs);
+    top.appendChild(meta);const secs=el("div","rd-secs");host.append(top,secs);
     SECT.forEach(([sid,name])=>{const box=el("section","rd-sec"),h=el("h4"),cnt=el("i",null,"0"),grid=el("div","rd-grid"),add=el("label","rd-add");h.append(el("span",null,name),cnt);
       const fi=el("input");fi.type="file";fi.accept="image/*";fi.multiple=true;add.innerHTML=I("<path d='M10 5v10M5 10h10'/>");add.append(el("span",null,"скриншоты: файл, перетащить или ⌘V"),fi);add.title="Добавить картинки в «"+name+"»";
       const put=async files=>{for(const f of files){if(!/^image\//.test(f.type))continue;const blob=await shrink(f,1800),rec={id:"i"+Date.now().toString(36)+Math.random().toString(36).slice(2,7),ref:id,sect:sid,blob};try{await DB.put(rec);show(rec)}catch(e){toast("Браузер не дал сохранить картинку");break}}};
