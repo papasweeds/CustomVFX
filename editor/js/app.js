@@ -99,6 +99,7 @@ function tileMenu(k,x,y){popMenu(x,y,(m,shut)=>{const item=(lbl,on,fn,col)=>{con
   item("★ Избранное",FAV.has(k),()=>{FAV.has(k)?FAV.delete(k):FAV.add(k);tiles[k].el.classList.toggle("isfav",FAV.has(k));try{localStorage.setItem("cvfx.fav.v1",JSON.stringify([...FAV]))}catch(err){}galFilter()});
   TABS.forEach(t=>item((t.icon?t.icon+" ":"")+t.name,t.fx.includes(k),()=>{t.fx=t.fx.includes(k)?t.fx.filter(x=>x!==k):[...t.fx,k];tabsSave();galFilter()},t.color));
   if(!TABS.length){const h=document.createElement("div");h.className="menu-h";h.textContent="Свои вкладки создаются кнопкой «+» над списком";m.appendChild(h)}
+  if(FX[k].spine||FX[k].sp){m.appendChild(document.createElement("hr"));const b=document.createElement("button");b.textContent="Проверить в Spine Viewer";b.onclick=()=>{shut();if(cur!==k)selectFx(k);let n=0;const go=()=>{const E=FX[k].sp&&SPFX[FX[k].sp];if(E&&!(E.K&&E.K.raw)&&n++<50)return setTimeout(go,120);$("slotBtn").click()};setTimeout(go,60)};m.appendChild(b)}
   if(FX[k].user||tiles[k].g===7){const b=document.createElement("button");b.textContent="Удалить из моих эффектов";b.style.color="var(--err)";b.onclick=()=>{shut();userDelete(k)};m.appendChild(b)}})}
 [...$("legend").children].forEach(b=>{b.onclick=()=>{galKind=galKind===b.dataset.k?null:b.dataset.k;[...$("legend").children].forEach(c=>c.setAttribute("aria-pressed",c.dataset.k===galKind));galFilter()}});
 chipsBuild();
