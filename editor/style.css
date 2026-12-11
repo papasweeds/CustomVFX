@@ -348,7 +348,7 @@ svg.fill{fill:currentColor;stroke:none}
 
 /* ===== round 6: steppers, pill sliders with a round handle, soft sticky headers, equal export cards ===== */
 .embedded #prefsBtn{display:none}
-#slotBtn{opacity:.5}
+#slotBtn{opacity:1}
 .stp{display:flex;align-items:center;height:26px;border-radius:8px;background:var(--field);overflow:hidden}
 .stp .num{flex:1;min-width:0;height:26px;border-radius:0;background:transparent;text-align:center;padding:0 2px}
 .stp .num:focus{box-shadow:none}.stp:focus-within{box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 24%,transparent)}

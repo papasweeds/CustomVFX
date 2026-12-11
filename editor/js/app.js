@@ -576,6 +576,17 @@ async function run(fn,label){if(busy)return;busy=true;document.querySelectorAll(
   try{const r=await fn();say("Готово: "+label+(typeof r==="string"?" — "+r:""))}catch(e){say(e.message)}finally{busy=false;use(cur);document.querySelectorAll(".exports button:not(.soon)").forEach(b=>b.disabled=false)}}
 $("ex_sheet").onclick=()=>run(async()=>{const b=buildSheet(),n=outName(),L0=sheetLayout();const info=b.sheet.width+"×"+b.sheet.height+(b.sheet.width*b.sheet.height<L0.w*L0.h?" вместо "+L0.w+"×"+L0.h:"");
   await save(zip([{name:n+"_sheet.png",data:await pngBytes(b.sheet)},{name:n+"_sheet.json",data:txt(JSON.stringify(b.json))}]),n+"_spritesheet.zip");return info},"спрайт-лист");
+// the current effect as a flat set a Spine viewer can open: skeleton .json, .atlas and its PNG pages
+async function viewerFiles(){const out=[];
+  if(FX[P.fx].sp){const E=SPFX[FX[P.fx].sp],K=E.K;if(!K||!K.raw)throw new Error("Эффект ещё загружается");const nm=FX[P.fx].name.replace(/[^\w\-]+/g,"_").replace(/^_+|_+$/g,"")||"effect";let atlas="";
+    for(const p in K.img){const im=K.img[p];if(im._ph)continue;const w=im.naturalWidth||im.width,h=im.naturalHeight||im.height,c=mk(w,h),fn=p.replace(/[\/\\]/g,"_")+".png";c.getContext("2d").drawImage(im,0,0);out.push({name:fn,data:await pngBytes(c)});atlas+=(atlas?"\n":"")+fn+"\nsize:"+w+","+h+"\nfilter:Linear,Linear\n"+p+"\nbounds:0,0,"+w+","+h+"\n"}
+    out.unshift({name:nm+".json",data:txt(JSON.stringify(spBake(E)))},{name:nm+".atlas",data:txt(atlas)});return{name:nm,files:out}}
+  if(!FX[P.fx].spine||P.reverse)throw new Error("У этого эффекта нет выгрузки в Spine — проверьте его спрайт-листом, GIF или видео");
+  const b=buildSpine(),nm=IMG.name;out.push({name:nm+".json",data:txt(JSON.stringify(b.json))},{name:nm+".atlas",data:txt(b.atlas)},{name:nm+".png",data:await pngBytes(scaledImage(S.src))});
+  if(b.round)out.push({name:nm+"_round.png",data:await pngBytes(scaledImage(S.srcR))});for(const e of b.extra||[])out.push({name:e.name+".png",data:await pngBytes(e.canvas)});return{name:nm,files:out}}
+$("slotBtn").onclick=()=>run(async()=>{use(cur);const v=await viewerFiles(),pack=zip(v.files.map(f=>({name:f.name,data:f.data})));
+  if(parent!==window){parent.postMessage({cvfx:"toViewer",name:v.name,zip:pack,files:v.files.map(f=>({name:f.name,type:/\.png$/.test(f.name)?"image/png":/\.json$/.test(f.name)?"application/json":"text/plain",buffer:f.data.buffer.slice(f.data.byteOffset,f.data.byteOffset+f.data.byteLength)}))},location.origin);return "передан в Spine Viewer"}
+  await save(pack,v.name+"_viewer.zip");return "файлы для Spine Viewer скачаны"},"файлы для Spine Viewer");
 $("ex_spine").onclick=()=>run(async()=>{if(FX[P.fx].sp)return spExport(true);const b=buildSpine(),png=await pngBytes(scaledImage(S.src)),nm=IMG.name;
   const files=[{name:nm+".json",data:txt(JSON.stringify(b.json))},{name:"images/"+nm+".png",data:png},{name:nm+".png",data:png},{name:nm+".atlas",data:txt(b.atlas)}];
   if(b.round){const pr=await pngBytes(scaledImage(S.srcR));files.push({name:"images/"+nm+"_round.png",data:pr},{name:nm+"_round.png",data:pr})}
