@@ -7,9 +7,9 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%232c2c2c%27/%3E%3Cpath d=%27M16 5l3 8 8 3-8 3-3 8-3-8-8-3 8-3z%27 fill=%27%230d99ff%27/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400;500;600&family=Inter:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="../theme.css?v=12111620">
-<link rel="stylesheet" href="style.css?v=12111620">
-<script src="../prefs.js?v=12111620"></script>
+<link rel="stylesheet" href="../theme.css?v=12111710">
+<link rel="stylesheet" href="style.css?v=12111710">
+<script src="../prefs.js?v=12111710"></script>
 </head>
 <body>
 <div id="loader" role="status" aria-label="Загрузка"><div class="ld"><i></i><i></i><b></b></div></div>
@@ -85,6 +85,7 @@
       </div>
       <div class="pane" data-pane="exp">
         <div class="sect"><h3>Размер и кадры</h3><div id="c_export"></div>
+          <label class="chk"><input type="checkbox" id="spSeq"> <span>Spine покадрово: части эффекта — отдельные слоты с кадрами, точно как в превью</span></label>
           <label class="chk"><input type="checkbox" id="pack" checked> <span>Плотная упаковка листа (обрезать пустоту вокруг кадров)</span></label>
           <label class="chk"><input type="checkbox" id="smooth" checked> <span>Сглаживание (выкл. — чёткий пиксель-арт)</span></label></div>
         <div class="sect"><h3>Файлы</h3>
@@ -92,7 +93,7 @@
           <div class="line"><label for="spver">Версия Spine</label><input class="txt" id="spver" value="4.3.23"></div></div>
         <div class="sect"><h3>Выгрузка</h3>
           <div class="exports">
-            <button class="xc pri" id="ex_sheet" title="Спрайт-лист: .png и .json, эффект целиком, как в предпросмотре"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M3.5 9.2h17M3.5 14.8h17M9.2 3.5v17M14.8 3.5v17"/></svg><b>Спрайт-лист</b><small>PNG + JSON</small></button>
+            <button class="xc pri" id="ex_sheet" title="Спрайт-лист для движка: .png и .json в формате TexturePacker. В Spine он не импортируется — для Spine есть карточка «Spine»"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M3.5 9.2h17M3.5 14.8h17M9.2 3.5v17M14.8 3.5v17"/></svg><b>Спрайт-лист</b><small>PNG + JSON</small></button>
             <button class="xc" id="ex_spine" title="Spine: skeleton .json, папка images и .atlas"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2.2"/><circle cx="18" cy="9" r="2.2"/><circle cx="9" cy="18" r="2.2"/><path d="M7.9 7 16 8.4M16.8 10.9 10.3 16.3M6.7 8.1 8.4 15.9"/></svg><b>Spine</b><small>JSON + images</small></button>
             <button class="xc" id="ex_json" title="Частицы: сырые данные — позиции, скорости, альфа-ключи"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 4.5c-2 0-2.5 1-2.5 2.5v2.5c0 1.2-.8 2.5-2 2.5 1.2 0 2 1.3 2 2.5V17c0 1.5.5 2.5 2.5 2.500M15.5 4.500c2 0 2.5 1 2.5 2.500v2.500c0 1.2.8 2.5 2 2.5-1.2 0-2 1.3-2 2.500V17c0 1.5-.5 2.5-2.5 2.5"/><circle cx="12" cy="12" r="1.2"/></svg><b>Частицы</b><small>JSON</small></button>
             <button class="xc" id="ex_gif" title="GIF с прозрачным фоном: частота кадров и число цветов задаются выше"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="3"/><path d="M8 14.500v-5M8 9.500h2.500M11.8 9.500v5M14.5 14.500v-5h3M14.5 12h2.2"/></svg><b>GIF</b><small>прозрачный фон</small></button>
@@ -112,13 +113,13 @@
 <dialog id="fxdlg" aria-labelledby="fxh"><form method="dialog"><h2 id="fxh"></h2><p id="fxtxt"></p>
   <div class="dlg-sq"><button value="add" class="pri" autofocus><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4.5v11M4.5 10h11"/></svg><b>Добавить</b><small>в мои эффекты</small></button><button value="once"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 10s2.8-5 7.5-5 7.5 5 7.5 5-2.8 5-7.5 5-7.5-5-7.5-5z"/><circle cx="10" cy="10" r="2.2"/></svg><b>Посмотреть</b><small>без сохранения</small></button><button value="cancel"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5.5 5.5 9 9M14.5 5.5l-9 9"/></svg><b>Отмена</b><small>&nbsp;</small></button></div></form></dialog>
 <div id="toast" role="status" aria-live="polite"></div>
-<script src="js/config.js?v=12111620"></script>
-<script src="js/engine.js?v=12111620"></script>
-<script src="js/kit-core.js?v=12111620"></script>
-<script src="js/kit-presets.js?v=12111620"></script>
-<script src="js/kit-run.js?v=12111620"></script>
-<script src="js/spine-lite.js?v=12111620"></script>
-<script src="js/spine-fx.js?v=12111620"></script>
-<script src="js/boot.js?v=12111620"></script>
+<script src="js/config.js?v=12111710"></script>
+<script src="js/engine.js?v=12111710"></script>
+<script src="js/kit-core.js?v=12111710"></script>
+<script src="js/kit-presets.js?v=12111710"></script>
+<script src="js/kit-run.js?v=12111710"></script>
+<script src="js/spine-lite.js?v=12111710"></script>
+<script src="js/spine-fx.js?v=12111710"></script>
+<script src="js/boot.js?v=12111710"></script>
 </body>
 </html>
