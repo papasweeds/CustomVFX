@@ -8,15 +8,15 @@ SPL.hex=h=>{h=h||"ffffffff";return[parseInt(h.slice(0,2),16)/255,parseInt(h.slic
 SPL.parse=function(j){
   const bi={},bones=j.bones.map((b,i)=>{bi[b.name]=i;return{p:b.parent!=null?bi[b.parent]:-1,x:b.x||0,y:b.y||0,r:b.rotation||0,sx:b.scaleX??1,sy:b.scaleY??1}});
   const si={},slots=j.slots.map((s,i)=>{si[s.name]=i;return{b:bi[s.bone]||0,att:s.attachment||null,c:SPL.hex(s.color),blend:s.blend||"normal"}});
-  const sk=j.skins||{},skinName=Array.isArray(sk)?((sk.find(s=>s.name==="default")||sk[0]||{}).name||"default"):(sk.default?"default":Object.keys(sk)[0]);
-  const skin=Array.isArray(sk)?((sk.find(s=>s.name===skinName)||{}).attachments||{}):(sk[skinName]||{});
-  const atts=slots.map(()=>({})),paths=new Set();
-  for(const sn in skin){const i=si[sn];if(i==null)continue;
-    for(const an in skin[sn]){const a=skin[sn][an],type=a.type||"region";if(type!=="region"&&type!=="mesh")continue;
+  // skins: the default one plus one named skin on top of it; pictures of every skin are listed so that all of them get loaded
+  const skl=Array.isArray(j.skins)?j.skins:Object.keys(j.skins||{}).map(n=>({name:n,attachments:j.skins[n]})),rawSkins={};skl.forEach(s=>{rawSkins[s.name]=s.attachments||{}});
+  const skinNames=skl.map(s=>s.name).filter(n=>n!=="default"),atts=slots.map(()=>({})),paths=new Set(),mkAtt=(a,an)=>{const type=a.type||"region";if(type!=="region"&&type!=="mesh")return null;
       const path=a.path||a.name||an,o={type,path,x:a.x||0,y:a.y||0,r:(a.rotation||0)*Math.PI/180,sx:a.scaleX??1,sy:a.scaleY??1,w:a.width||0,h:a.height||0,c:SPL.hex(a.color)};
-      if(type==="mesh"){if(!a.uvs||!a.vertices||a.vertices.length!==a.uvs.length||!a.triangles)continue;o.uv=a.uvs;o.v=a.vertices;o.tri=a.triangles;o.def=null}
-      paths.add(path);atts[i][an]=o}}
-  const K={bones,slots,atts,paths,img:{},anims:[],dur:0,tint:new Map(),tintPx:0};
+      if(type==="mesh"){if(!a.uvs||!a.vertices||a.vertices.length!==a.uvs.length||!a.triangles)return null;o.uv=a.uvs;o.v=a.vertices;o.tri=a.triangles;o.def=null}return o};
+  for(const sn2 in rawSkins)for(const sn in rawSkins[sn2])for(const an in rawSkins[sn2][sn]){const o=mkAtt(rawSkins[sn2][sn][an],an);if(o)paths.add(o.path)}
+  const setSkin=name=>{atts.forEach(o=>{for(const k in o)delete o[k]});for(const nm of ["default",name]){const skin=rawSkins[nm];if(!skin||(nm!=="default"&&nm===undefined))continue;for(const sn in skin){const i=si[sn];if(i==null)continue;for(const an in skin[sn]){const o=mkAtt(skin[sn][an],an);if(o)atts[i][an]=o}}}};
+  const skinName=rawSkins.default?(skinNames[0]||"default"):(skinNames[0]||"default");setSkin(skinName);
+  const K={bones,slots,atts,paths,img:{},anims:[],dur:0,tint:new Map(),tintPx:0,skinNames,skin:skinName,setSkin:n=>{if(n&&n!==K.skin&&(rawSkins[n]||n==="default")){K.skin=n;setSkin(n)}}};
   const key=k=>({t:k.time||0,c:k.curve});
   for(const name in j.animations||{}){const A=j.animations[name],o={name,dur:0,loop:/^loop/i.test(name),bones:[],slots:[],deform:[],order:null},end=q=>{if(q&&q.length)o.dur=Math.max(o.dur,q[q.length-1].t)};
     for(const bn in A.bones||{}){const i=bi[bn];if(i==null)continue;const T=A.bones[bn],e={i};
@@ -30,9 +30,9 @@ SPL.parse=function(j){
       else if(T.rgb)e.c3=T.rgb.map(k=>Object.assign(key(k),{v:SPL.hex((k.color||"ffffff")+"ff").slice(0,3)}));
       if(T.alpha)e.al=T.alpha.map(k=>Object.assign(key(k),{v:[k.value??1]}));
       end(e.at);end(e.co);end(e.c3);end(e.al);o.slots.push(e)}
-    const D=(A.attachments||A.deform||{})[skinName]||{};
+    const DA=A.attachments||A.deform||{};for(const dsk in DA){const D=DA[dsk]||{};
     for(const sn in D){const i=si[sn];if(i==null)continue;for(const an in D[sn]){const d=D[sn][an],keys=Array.isArray(d)?d:d.deform;if(!keys)continue;
-      const e={i,an,keys:keys.map(k=>Object.assign(key(k),{off:k.offset||0,v:k.vertices||[]}))};end(e.keys);o.deform.push(e)}}
+      const e={i,an,keys:keys.map(k=>Object.assign(key(k),{off:k.offset||0,v:k.vertices||[]}))};end(e.keys);o.deform.push(e)}}}
     if(A.drawOrder||A.draworder){o.order=(A.drawOrder||A.draworder).map(k=>({t:k.time||0,offs:(k.offsets||[]).map(f=>[si[f.slot],f.offset]).filter(f=>f[0]!=null)}));end(o.order)}
     K.dur=Math.max(K.dur,o.dur);K.anims.push(o)}
   const nb=bones.length;K.st={lx:new Float64Array(nb),ly:new Float64Array(nb),lr:new Float64Array(nb),lsx:new Float64Array(nb),lsy:new Float64Array(nb),w:new Float64Array(nb*6),
@@ -55,7 +55,7 @@ SPL.pose=function(K,t){
   for(let i=0;i<nb;i++){const b=B[i];st.lx[i]=b.x;st.ly[i]=b.y;st.lr[i]=b.r;st.lsx[i]=b.sx;st.lsy[i]=b.sy}
   for(let i=0;i<S.length;i++){st.att[i]=S[i].att;const c=S[i].c,d=st.col[i];d[0]=c[0];d[1]=c[1];d[2]=c[2];d[3]=c[3];st.order[i]=i}
   for(const an in K.defs||{})K.defs[an]=null;
-  for(const A of K.anims){const oa=K.ov&&K.ov.an&&K.ov.an[A.name];if(oa&&oa.off)continue;const tt=oa?Math.max(0,t-(oa.sh||0))*(oa.sp||1):t,ta=A.dur<=0?0:A.loop?tt%A.dur:Math.min(tt,A.dur);
+  const solo=K.ov&&K.ov.solo;for(const A of K.anims){const oa=K.ov&&K.ov.an&&K.ov.an[A.name];if(solo?A.name!==solo:(oa&&oa.off))continue;const tt=oa?Math.max(0,t-(oa.sh||0))*(oa.sp||1):t,ta=A.dur<=0?0:(A.loop||solo)?tt%A.dur:Math.min(tt,A.dur);
     for(const e of A.bones){const i=e.i;
       if(e.tr&&SPL.samp(e.tr,ta,tmp)){st.lx[i]=B[i].x+tmp[0];st.ly[i]=B[i].y+tmp[1]}
       if(e.ro&&SPL.samp(e.ro,ta,tmp))st.lr[i]=B[i].r+tmp[0];

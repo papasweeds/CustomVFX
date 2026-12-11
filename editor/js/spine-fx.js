@@ -32,13 +32,14 @@ async function atlasCut(files,an){
       if(rot){g.translate(dx+w,dy);g.rotate(Math.PI/2);g.drawImage(im,x,y,h,w,0,0,h,w)}else g.drawImage(im,x,y,w,h,dx,dy,w,h);out[r.name]=c}}
   return out}
 async function spRead(files,fallbackName){
-  const names=Object.keys(files),dec=new TextDecoder();let j=null,jn="";
+  const names=Object.keys(files),dec=new TextDecoder();let j=null,jn="",skelErr="";
   for(const n of names){if(!/\.json$/i.test(n)||/(^|\/)\./.test(n))continue;try{const o=JSON.parse(dec.decode(files[n]));if(o&&o.bones&&o.slots&&o.skins){j=o;jn=n;break}}catch(e){}}
+  if(!j){const sn=names.find(n=>/\.skel(\.bytes)?$/i.test(n)&&!/(^|\/)\./.test(n));if(sn){try{j=SKEL.toJson(files[sn]);jn=sn.replace(/\.skel(\.bytes)?$/i,".json")}catch(e){throw new Error("не смог разобрать "+sn.split("/").pop()+": "+e.message)}}}
   if(!j)return null;
   const K0=SPL.parse(j),dir=jn.includes("/")?jn.slice(0,jn.lastIndexOf("/")+1):"",low={};names.forEach(n=>{low[n.toLowerCase()]=n});const bytes={},lost=[];
   for(const p of K0.paths){const cand=[dir+"images/"+p+".png",dir+p+".png","images/"+p+".png",p+".png"].map(c=>low[c.toLowerCase()]).find(Boolean)||names.find(n=>n.toLowerCase().endsWith("/"+p.toLowerCase()+".png"));if(cand)bytes[p]=files[cand];else lost.push(p)}
   const an=names.find(n=>/\.atlas(\.txt)?$/i.test(n));let atlas=false;
-  if(lost.length&&an){const regs=await atlasCut(files,an);for(const p of lost.slice()){const c=regs[p]||regs[p.split("/").pop()];if(c){bytes[p]=await pngBytes(c);lost.splice(lost.indexOf(p),1);atlas=true}}}
+  if(lost.length&&an){const regs=await atlasCut(files,an);for(const p of lost.slice()){const c=regs[p]||regs[p.split("/").pop()];if(c){bytes[p]=await new Promise(r=>c.toBlob(async b=>r(new Uint8Array(await b.arrayBuffer())),"image/png"));lost.splice(lost.indexOf(p),1);atlas=true}}}
   const base=(jn.split("/").pop()||fallbackName).replace(/(_spine)?\.json$/i,"")||fallbackName;
   return{j,bytes,lost,atlas,base,total:K0.paths.size,anims:K0.anims.length,slots:K0.slots.length,dur:K0.dur,ver:(j.skeleton&&j.skeleton.spine)||"?"}}
 async function spBuild(j,bytes){const K=SPL.parse(j);K.raw=j;K.names=j.slots.map(s=>s.name);
@@ -63,9 +64,9 @@ async function seqRead(files,fallbackName){
 
 // the edits made in the panel live in P.spEd as JSON: {an:{name:{off,sp,sh}},sl:{slot:{hide,c,a}}}
 function spEdits(E){if(E.edSrc!==P.spEd||!E.ed){E.edSrc=P.spEd;let ed={};try{ed=JSON.parse(P.spEd||"{}")||{}}catch(e){}E.ed=ed;const K=E.K;
-    if(K){const sl=[];for(const n in ed.sl||{}){const i=K.names?K.names.indexOf(n):-1,o=ed.sl[n];if(i>=0)sl[i]={hide:!!o.hide,c:o.c?SPL.hex(o.c.replace("#","")+"ff").slice(0,3):null,a:o.a}}E.ov={an:ed.an||{},sl}}}
+    if(K){if(ed.skin&&K.setSkin)K.setSkin(ed.skin);const sl=[];for(const n in ed.sl||{}){const i=K.names?K.names.indexOf(n):-1,o=ed.sl[n];if(i>=0)sl[i]={hide:!!o.hide,c:o.c?SPL.hex(o.c.replace("#","")+"ff").slice(0,3):null,a:o.a}}E.ov={an:ed.an||{},sl,solo:ed.solo&&K.anims.some(a=>a.name===ed.solo)?ed.solo:null};K.ov=E.ov;E.bnd=E.ov.solo||ed.skin?SPL.bounds(K,40):null}}
   return E.ed}
-function spDur(E){const K=E.K;if(!K)return E.m.duration||2;const an=(spEdits(E).an)||{};let d=0,any=false;for(const A of K.anims){const o=an[A.name];if(o&&o.off)continue;any=true;d=Math.max(d,A.dur/((o&&o.sp)||1)+((o&&o.sh)||0))}return any&&d>0?d:K.dur}
+function spDur(E){const K=E.K;if(!K)return E.m.duration||2;const edd=spEdits(E),an=edd.an||{};if(E.ov&&E.ov.solo){const A=K.anims.find(a=>a.name===E.ov.solo),o=an[A.name];return Math.max(0.05,A.dur/((o&&o.sp)||1))}let d=0,any=false;for(const A of K.anims){const o=an[A.name];if(o&&o.off)continue;any=true;d=Math.max(d,A.dur/((o&&o.sp)||1)+((o&&o.sh)||0))}return any&&d>0?d:K.dur}
 // writes the edits into a copy of the original skeleton JSON
 function spBake(E){const j=JSON.parse(JSON.stringify(E.K.raw)),ed=spEdits(E),r4=v=>Math.round(v*1e4)/1e4,mul=(hex,c,a)=>{const v=SPL.hex(hex||"ffffffff"),q=c?SPL.hex(c.replace("#","")+"ff"):[1,1,1,1],h=x=>Math.max(0,Math.min(255,Math.round(x*255))).toString(16).padStart(2,"0");return h(v[0]*q[0])+h(v[1]*q[1])+h(v[2]*q[2])+h(v[3]*(a==null?1:a))};
   for(const n in ed.an||{}){const o=ed.an[n],A=j.animations&&j.animations[n];if(!A)continue;if(o.off){delete j.animations[n];continue}const sp=o.sp||1,sh=o.sh||0;if(sp===1&&!sh)continue;
@@ -81,7 +82,7 @@ function renderSp(ctx,t,s,fw,fh){
   if(E.state===0&&(P.fx===cur||(typeof hov!=="undefined"&&P.fx===hov)))loadSp(P.sp);
   const sym=()=>{if(!P.kOnly){ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over";ctx.drawImage(S.src,pad*s,pad*s,W*s,H*s)}};
   if(E.state!==2){sym();if(E.poster){const m=Math.min(fw,fh)*0.92;ctx.globalAlpha=E.state===1?0.45:1;ctx.drawImage(E.poster,X-m/2,Y-m/2,m,m);ctx.globalAlpha=1}return}
-  const K=E.K,b=K.bounds,bw=Math.max(1,b[2]-b[0]),bh=Math.max(1,b[3]-b[1]),k=Math.min((W+2*pad)/bw,(H+2*pad)/bh)*0.96*P.kSize*s;
+  const K=E.K,b=(E.bnd||K.bounds),bw=Math.max(1,b[2]-b[0]),bh=Math.max(1,b[3]-b[1]),k=Math.min((W+2*pad)/bw,(H+2*pad)/bh)*0.96*P.kSize*s;
   const cx=(b[0]+b[2])/2,cy=(b[1]+b[3])/2,ox=P.spX/100*(W+2*pad)*s,oy=P.spY/100*(H+2*pad)*s,te=t/P.kT;
   if(!P.spBehind)sym();
   spEdits(E);K.ov=E.ov||null;const ED=E.dur||K.dur;
