@@ -29,10 +29,6 @@
   {
    "id": "anime",
    "name": "Неожиданное аниме"
-  },
-  {
-   "id": "tech",
-   "name": "Разобрать на запчасти"
   }
  ],
  "items": [
@@ -417,7 +413,7 @@
    "id": "playboy-jester",
    "title": "Jester",
    "provider": "Playboy",
-   "style": "tech",
+   "style": "3d",
    "site": "Stake",
    "url": "https://stake.com/ru/casino/games/playboy-jester",
    "img": "https://mediumrare.imgix.net/d7f72b557746e3f8e4b31295adfba7d011225287e86f3e3cb72694cc322bb5bc?q=85&auto=compress,format&w=408&fit=max",

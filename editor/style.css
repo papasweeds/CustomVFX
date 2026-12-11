@@ -536,3 +536,9 @@ svg.fill{fill:currentColor;stroke:none}
 .padpair::before{content:"";position:absolute;left:26px;top:25%;bottom:25%;width:8px;border:1.5px solid var(--b2);border-right:0;border-radius:5px 0 0 5px;pointer-events:none}
 .padpair:has(.padlink[aria-pressed=false])::before{border-style:dashed;opacity:.6}
 @media(max-width:860px){.padpair .row{padding-left:48px}.padlink{left:10px;width:30px;height:30px;margin-top:-15px}.padpair::before{left:32px}}
+
+/* preview backgrounds: a light and a dark checker that read in any theme; solid dark and light pulled towards the middle */
+.view.dark{background:#1e1e23}.view.light{background:#d3d3d9}.view.checker-l{background:conic-gradient(#b6b6bf 25%,#9f9faa 0 50%,#b6b6bf 0 75%,#9f9faa 0) 0 0/22px 22px}.view.checker-d{background:conic-gradient(#2f2f36 25%,#232329 0 50%,#2f2f36 0 75%,#232329 0) 0 0/22px 22px}
+@media(min-width:861px){.app:has(.view.dark){background:#1e1e23}.app:has(.view.light){background:#d3d3d9}.app:has(.view.checker-l){background:conic-gradient(#b6b6bf 25%,#9f9faa 0 50%,#b6b6bf 0 75%,#9f9faa 0) 0 0/22px 22px}.app:has(.view.checker-d){background:conic-gradient(#2f2f36 25%,#232329 0 50%,#2f2f36 0 75%,#232329 0) 0 0/22px 22px}
+  .app .view.dark,.app .view.light,.app .view.checker-l,.app .view.checker-d{background:transparent}}
+.stage:fullscreen .view.dark{background:#1e1e23}.stage:fullscreen .view.light{background:#d3d3d9}.stage:fullscreen .view.checker-l{background:conic-gradient(#b6b6bf 25%,#9f9faa 0 50%,#b6b6bf 0 75%,#9f9faa 0) 0 0/22px 22px}.stage:fullscreen .view.checker-d{background:conic-gradient(#2f2f36 25%,#232329 0 50%,#2f2f36 0 75%,#232329 0) 0 0/22px 22px}

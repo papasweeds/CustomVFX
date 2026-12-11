@@ -616,7 +616,7 @@ $("ex_gif").onclick=()=>run(async()=>{const fps=P.fps,ncol=parseInt(P.gifColors)
 // video: frames are drawn first, then played into the browser's own encoder at the right speed (MP4 where it can, otherwise WebM)
 $("ex_video").onclick=()=>run(async()=>{const types=["video/mp4;codecs=avc1.42E01E","video/mp4","video/webm;codecs=vp9","video/webm"],mime=window.MediaRecorder?types.find(t=>MediaRecorder.isTypeSupported(t)):null;
   if(!mime)throw new Error("Этот браузер не умеет записывать видео");
-  const fps=P.fps,bg=$("bgsel").value==="light"?"#ffffff":"#000000",{L,frames}=await renderFrames("Видео",c=>createImageBitmap(c));
+  const fps=P.fps,bg=/light|checker-l/.test($("bgsel").value)?"#ffffff":"#000000",{L,frames}=await renderFrames("Видео",c=>createImageBitmap(c));
   const c=mk(L.fw+(L.fw&1),L.fh+(L.fh&1)),x=c.getContext("2d"),st=c.captureStream(0),tr=st.getVideoTracks()[0],rec=new MediaRecorder(st,{mimeType:mime,videoBitsPerSecond:Math.min(12e6,Math.max(2e6,c.width*c.height*fps*0.2))}),chunks=[];rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};const done=new Promise(r=>{rec.onstop=r});
   const put=i=>{x.fillStyle=bg;x.fillRect(0,0,c.width,c.height);x.drawImage(frames[i],0,0);if(tr.requestFrame)tr.requestFrame()};put(0);rec.start();const t0=performance.now();
   for(let i=0;i<L.n;i++){put(i);say("Видео: запись "+Math.round((i+1)/L.n*100)+"%");const w=t0+(i+1)*1000/fps-performance.now();if(w>0)await new Promise(r=>setTimeout(r,w))}
