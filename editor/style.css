@@ -508,6 +508,7 @@ svg.fill{fill:currentColor;stroke:none}
 .tlt{position:relative;height:18px;border-radius:9px;background:var(--field)}
 .tlb{position:absolute;top:2px;bottom:2px;min-width:6px;border-radius:7px;background:var(--c,var(--acc));opacity:.9;touch-action:none}
 .tlb.mv{cursor:grab}.tlb.mv:active{cursor:grabbing}.tlb.loop{border-radius:7px 0 0 7px;background:repeating-linear-gradient(90deg,var(--c,var(--acc)) 0 10px,color-mix(in srgb,var(--c,var(--acc)) 62%,transparent) 10px 14px)}
+.tle{position:absolute;top:-1px;bottom:-1px;width:2px;margin-left:-1px;border-radius:1px;background:#fff;box-shadow:0 0 0 1px #0b0b0d66;z-index:1}
 .tlg{position:absolute;right:0;top:0;bottom:0;width:9px;cursor:ew-resize;border-radius:0 7px 7px 0;background:#0000002e;touch-action:none}
 .tltop{position:sticky;top:-6px;background:var(--panel);z-index:2;margin-bottom:2px;padding-top:2px}
 #tladd{height:24px;padding:0 10px 0 6px;gap:4px;border-radius:999px}#tladd svg{width:13px;height:13px;stroke-width:2.2}
