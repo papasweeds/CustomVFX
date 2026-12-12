@@ -61,7 +61,8 @@
   /* ---------- waveforms ---------- */
   function peaksOf(b,n){const out=new Float32Array(n),len=b.length,nc=b.numberOfChannels,ds=[];for(let c=0;c<nc;c++)ds.push(b.getChannelData(c));
     for(let k=0;k<n;k++){const a=Math.floor(k*len/n),z=Math.max(a+1,Math.floor((k+1)*len/n));let m=0;const st=Math.max(1,Math.floor((z-a)/400));for(const d of ds)for(let i=a;i<z;i+=st){const v=d[i]<0?-d[i]:d[i];if(v>m)m=v}out[k]=Math.min(1,m)}return out}
-  function PK(it){if(!it)return null;if(it._pk)return it._pk;if(typeof it.peaks==="string"){try{const s=atob(it.peaks),a=new Float32Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i)/255;return it._pk=a}catch(e){}}if(it.buffer)return it._pk=peaksOf(it.buffer,96);return null}
+  function NRM(a){let m=0;for(const v of a)if(v>m)m=v;if(m>0&&m<.98)for(let i=0;i<a.length;i++)a[i]/=m;return a}
+  function PK(it){if(!it)return null;if(it._pk)return it._pk;if(typeof it.peaks==="string"){try{const s=atob(it.peaks),a=new Float32Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i)/255;return it._pk=NRM(a)}catch(e){}}if(it.buffer)return it._pk=NRM(peaksOf(it.buffer,96));return null}
   const css=n=>getComputedStyle(host).getPropertyValue(n).trim();
   function drawWave(cv,pk,f){if(!cv)return;const w=cv.clientWidth,h=cv.clientHeight,r=Math.min(2,devicePixelRatio||1);if(!w||!h)return;if(cv.width!==Math.round(w*r)){cv.width=Math.round(w*r);cv.height=Math.round(h*r)}
     const g=cv.getContext("2d");g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,w,h);const dim=css("--b2")||"#666",acc=css("--acc")||"#2bb8ff";
@@ -116,7 +117,7 @@
   function paint(id){const r=rowOf(id);if(!r)return;const on=!!playing&&playing.id===id&&!playing.ed;r.classList.toggle("on",on);const b=r.querySelector(".sx-play");b.innerHTML=on?ICO.stop:ICO.play;b.setAttribute("aria-label",t(on?"Стоп":"Слушать"));drawWave(r.querySelector(".sx-wave"),PK(byId(id)),on?frac():-1)}
   function meta(it){const p=[fmtT(it.dur)];if(it.ch)p.push(it.ch>1?t("стерео"):t("моно"));if(it.sr)p.push(+(it.sr/1000).toFixed(1)+" kHz");const x=extOf(it);if(x)p.push(x.toUpperCase());return p.filter(Boolean).join(" · ")}
   function row(it){const r=el("div","sx-row");r.dataset.id=it.id;r.tabIndex=0;r.setAttribute("role","listitem");if(!it.local)r.draggable=true;
-    const ck=el("input","sx-ck");ck.type="checkbox";ck.checked=SEL.has(it.id);ck.title=t("Выбрать");ck.setAttribute("aria-label",t("Выбрать")+": "+it.name);ck.onchange=()=>{if(ck.checked)SEL.add(it.id);else SEL.delete(it.id);selBar()};
+    const ck=el("input","sx-ck");ck.type="checkbox";ck.checked=SEL.has(it.id);ck.title=t("Выбрать");ck.setAttribute("aria-label",t("Выбрать")+": "+it.name);ck.onclick=e=>e.stopPropagation();ck.onchange=()=>{if(ck.checked)SEL.add(it.id);else SEL.delete(it.id);selBar()};
     const pb=el("button","sx-play");pb.type="button";pb.innerHTML=ICO.play;pb.setAttribute("aria-label",t("Слушать"));pb.onclick=e=>{e.stopPropagation();focusRow(r,false);playItem(it)};
     const info=el("div","sx-info"),nm=el("b","sx-n",it.name);nm.title=it.name;const m=el("span","sx-m",meta(it));if(it.local?it.edit:ST.edit[it.id])m.appendChild(el("em","sx-edd",t("изменён")));info.append(nm,m);
     const cv=el("canvas","sx-wave");cv.onclick=e=>{e.stopPropagation();focusRow(r,false);const b=cv.getBoundingClientRect();playItem(it,(e.clientX-b.left)/b.width)};
@@ -214,7 +215,7 @@
     UI.tm.textContent=t("Начало")+" "+fmtT(E.s*d)+" · "+t("Конец")+" "+fmtT(E.e*d)+" · "+t("Длина")+" "+fmtT(len)}
   let chT=0;function changed(){setEdit(ED.it,ED.E);clearTimeout(chT);drawBig();if(playing&&playing.ed)chT=setTimeout(()=>edPlay(true,null,true),180)}
   async function openEd(it){if(!dlg)mkDlg();stop();ED={it,E:editOf(it),b:null,pk:null};edOpen=true;UI.nm.value=it.name;sync();if(!dlg.open)dlg.showModal();drawBig();
-    try{const b=await buf(it);if(!ED||ED.it!==it)return;ED.b=b;ED.pk=peaksOf(b,800);out();drawBig()}catch(e){toast(t("Не удалось открыть звук"))}}
+    try{const b=await buf(it);if(!ED||ED.it!==it)return;ED.b=b;ED.pk=NRM(peaksOf(b,800));out();drawBig()}catch(e){toast(t("Не удалось открыть звук"))}}
   // keep: restart only if it was already playing (after an edit); at: 0..1 of the original to start from
   async function edPlay(keep,at,quiet){if(!ED)return;if(playing&&playing.ed&&!keep&&at==null){stop();return}if(keep&&!(playing&&playing.ed)&&quiet)return;
     try{const it=ED.it,E=Object.assign({},ED.E),b=ED.b||await buf(it),r=await render(b,E);if(!ED||ED.it!==it)return;const span=E.e-E.s;let from=0;
