@@ -151,7 +151,7 @@ let DEF={};
 function addRow(host,it){
   const d=document.createElement("div");
   if(Array.isArray(it)){
-    const [k,label,min,mx,step]=it,max=PXKEYS.includes(k)||k==="pad"||k==="padX"||k==="padY"||k==="soft"?Math.max(mx,Math.ceil(P[k]*2)):mx,short=label.replace(/\s*\(.*\)\s*$/,"");d.className="row";d.title=label;
+    const [k,label,min,mx,step]=it,max=PXKEYS.includes(k)||k==="pad"||k==="padX"||k==="padY"||k==="soft"?Math.max(mx,Math.ceil((+P[k]||0)*2)):mx,short=label.replace(/\s*\(.*\)\s*$/,"");d.className="row";d.title=label;
     d.innerHTML="<label for='r_"+k+"'></label><input type='range' id='r_"+k+"' min='"+min+"' max='"+max+"' step='"+step+"' value='"+P[k]+"' tabindex='-1'><span class='stp'><button type='button' class='dec' aria-label='Меньше' tabindex='-1'>−</button><input type='number' class='num' min='"+min+"' step='"+step+"' value='"+P[k]+"'><button type='button' class='inc' aria-label='Больше' tabindex='-1'>+</button></span><button class='rst' aria-label='Вернуть значение по умолчанию' title='Вернуть значение по умолчанию'>↺</button>";
     const lb=d.children[0],rg=d.children[1],nm=d.querySelector(".num"),rs=d.querySelector(".rst"),bigStep=Math.max(step,Math.round((max-min)/40/step)*step),dv=DEF[k],dec=(String(step).split(".")[1]||"").length;lb.textContent=short;nm.setAttribute("aria-label",label);
     const mark=()=>{d.classList.toggle("mod",typeof dv==="number"&&Math.abs(P[k]-dv)>1e-9);const pn=Math.max(0,Math.min(1,(P[k]-min)/(max-min||1)));rg.style.setProperty("--p",pn*100+"%");rg.style.setProperty("--pn",pn)};
@@ -180,7 +180,7 @@ function addRow(host,it){
 const ACC={};
 function setFilter(){const q=$("sq").value.trim().toLowerCase();document.querySelectorAll("#ctrls .acc").forEach(a=>{let n=0;a.lastChild.childNodes.forEach(r=>{const ok=!q||r.textContent.toLowerCase().includes(q);r.hidden=!ok;if(ok)n++});a.hidden=!n;if(q&&n)a.open=true})}
 function buildPanel(){
-  use(cur);if(edit&&!(FX[edit]&&layParse(P.lay).some(l=>l.fx===edit)))edit=null;if(edit)use(edit);
+  use(cur);if(edit&&!(FX[edit]&&layParse(P.lay).some(l=>l.fx===edit)))edit=null;if(edit){use(edit);padNorm()}
   const host=$("ctrls");host.innerHTML="";DEF=defaultsOf(P.fx);
   if(edit){const b=document.createElement("div");b.className="edbar";b.innerHTML="<span></span><button type='button' class='sec'>К основному</button>";b.firstChild.textContent="Слой: "+FX[edit].name;b.lastChild.onclick=()=>{edit=null;buildPanel()};host.appendChild(b)}
   const gk=FX[P.fx].toon?"toon":FX[P.fx].tf?"tf":FX[P.fx].kit?"kit":FX[P.fx].sp?"sp":P.fx;let gi=0;for(const g of GROUPS){if((g.fx&&!g.fx.includes(gk))||(gk==="sp"&&g.t==="Движение"))continue;const d=document.createElement("details");d.className="acc";d.open=g.t in ACC?ACC[g.t]:(gi<3||!matchMedia("(max-width:860px)").matches);gi++;

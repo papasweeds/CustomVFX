@@ -7,6 +7,8 @@ function addKit(o){
   if(!o||typeof o.id!=="string"||!Array.isArray(o.layers))throw new Error("В файле нет полей id и layers");
   const id=o.id.replace(/[^a-zA-Z0-9_]/g,"_"),skipped=[];
   const L=o.layers.filter(l=>{const ok=l&&(l.y==="sym"||typeof KP[l.y]==="function");if(!ok)skipped.push(l&&l.y);return ok});
+  // an easing name the player does not know falls back to the layer's own default instead of breaking every frame
+  L.forEach(l=>{if(l.e!=null&&!Object.prototype.hasOwnProperty.call(KE,l.e))delete l.e});
   KIT[id]={n:String(o.name||id),d:Math.max(0.05,+o.duration||1),pal:o.palette||"white",L,loop:!!o.loop,only:!!o.only,sym:!!o.sym,grp:o.group||"user"};
   return {id,skipped};
 }

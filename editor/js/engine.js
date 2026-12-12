@@ -214,7 +214,12 @@ function fireField(t){
   return{y0,g};
 }
 const snapPow=(v,lin)=>lin?v:v*v*(3-2*v);
-const rgb=c=>[parseInt(c.substr(1,2),16),parseInt(c.substr(3,2),16),parseInt(c.substr(5,2),16)];
+// any colour a preset may hold (#rgb, #rgba, a name, rgb()) as #rrggbb, so "+aa" / "+00" alpha suffixes and rgb() always work
+const hex6=(()=>{const M=new Map();let x=null;return c=>{c=String(c==null?"#ffffff":c);if(/^#[0-9a-f]{6}$/i.test(c))return c;let v=M.get(c);if(v)return v;
+  const m=/^#([0-9a-f])([0-9a-f])([0-9a-f])([0-9a-f])?$/i.exec(c);if(m)v="#"+m[1]+m[1]+m[2]+m[2]+m[3]+m[3];
+  else{x=x||document.createElement("canvas").getContext("2d");x.fillStyle="#ffffff";x.fillStyle=c;const f=x.fillStyle;if(/^#[0-9a-f]{6}$/i.test(f))v=f;else{const n=(f.match(/[\d.]+/g)||[255,255,255]).slice(0,3).map(q=>Math.max(0,Math.min(255,Math.round(+q))));v="#"+n.map(q=>q.toString(16).padStart(2,"0")).join("")}}
+  if(M.size>200)M.clear();M.set(c,v);return v}})();
+const rgb=c=>{c=hex6(c);return[parseInt(c.substr(1,2),16),parseInt(c.substr(3,2),16),parseInt(c.substr(5,2),16)]};
 function shardOf(poly){
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9,cx=0,cy=0;
   for(const q of poly){x0=Math.min(x0,q[0]);y0=Math.min(y0,q[1]);x1=Math.max(x1,q[0]);y1=Math.max(y1,q[1]);cx+=q[0];cy+=q[1]}
@@ -280,7 +285,7 @@ let LAY={};
 function layer(n,w,h){const key=n+"_"+w+"x"+h;let c=LAY[key];if(!c)c=LAY[key]=mk(w,h);
   const x=c.getContext("2d");x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;x.globalCompositeOperation="source-over";x.clearRect(0,0,w,h);return x}
 let SPRITES={};const SPR={};
-function sprite(col){let c=SPR[col];if(c)return c;c=SPR[col]=mk(64,64);const x=c.getContext("2d"),g=x.createRadialGradient(32,32,0,32,32,32);
+function sprite(col){col=hex6(col);let c=SPR[col];if(c)return c;c=SPR[col]=mk(64,64);const x=c.getContext("2d"),g=x.createRadialGradient(32,32,0,32,32,32);
   g.addColorStop(0,col);g.addColorStop(0.35,col+"aa");g.addColorStop(1,col+"00");x.fillStyle=g;x.fillRect(0,0,64,64);return c}
 function softMask(L,fw,fh,s){
   const sp=Math.min(P.soft,padX())*s,sy=Math.min(P.soft,padY())*s;if(sp<=0.5&&sy<=0.5)return;L.setTransform(1,0,0,1,0,0);L.globalAlpha=1;L.globalCompositeOperation="destination-out";
@@ -306,7 +311,7 @@ function compose(masks,fw,fh,s,glow,gr){ // flat cartoon layers + outline + opti
 // Layers: other effects (VFX presets and Spine) drawn over this one, each from its own start time. P.lay is JSON [{fx,st,off}].
 const LAYP=new Map(),LAYC=[];let LAYDEPTH=0;
 function layParse(str){if(!str)return LAYP.none||(LAYP.none=[]);let v=LAYP.get(str);if(!v){try{v=JSON.parse(str)}catch(e){v=[]}if(!Array.isArray(v))v=[];v=v.filter(l=>l&&typeof l.fx==="string");if(LAYP.size>200)LAYP.clear();LAYP.set(str,v)}return v}
-function layBuild(k){const C=CTX[k],bP=P,bS=S;if(C.dirty){P=C.P;S=C.S;try{build();C.dirty=false;S.baseDur=S.duration}finally{P=bP;S=bS}}return C.S.baseDur||C.S.duration||0}
+function layBuild(k){const C=CTX[k],bP=P,bS=S;if(C.dirty){P=C.P;S=C.S;try{padNorm();build();C.dirty=false;S.baseDur=S.duration}finally{P=bP;S=bS}}return C.S.baseDur||C.S.duration||0}
 function layDur(){const L=layParse(P.lay);if(!L.length||LAYDEPTH)return;let d=S.baseDur||S.duration;for(const l of L){if(l.off||!CTX[l.fx]||CTX[l.fx].P===P)continue;d=Math.max(d,(l.st||0)+layBuild(l.fx)/(l.sp||1))}S.duration=d}
 function render(ctx,t,s){
   const L=LAYDEPTH?[]:layParse(P.lay);if(!L.length)return renderOne(ctx,t,s);
@@ -466,7 +471,7 @@ function renderGlint(ctx,t,s,fw,fh){
   const pad=P.pad,W=S.W,H=S.H,dx=Math.round(pad*s),dy=Math.round(pad*s),dw=Math.round(W*s),dh=Math.round(H*s);
   if(!P.gOnly)ctx.drawImage(S.src,0,0,W,H,dx,dy,dw,dh);
   if(t>=P.gDur||!(P.gInt>0))return;
-  const f=t/P.gDur,e=ez(f),O=layer("O",fw,fh),T=P.gType,col=P.gCol;
+  const f=t/P.gDur,e=ez(f),O=layer("O",fw,fh),T=P.gType,col=hex6(P.gCol);
   O.setTransform(s,0,0,s,dx,dy);
   const band=(pos,w,al)=>{const a=P.gAngle*Math.PI/180,nx=Math.cos(a),ny=Math.sin(a),g=O.createLinearGradient(nx*(pos-w/2),ny*(pos-w/2),nx*(pos+w/2),ny*(pos+w/2));
     g.addColorStop(0,col+"00");g.addColorStop(0.5,col);g.addColorStop(1,col+"00");O.globalAlpha=al;O.fillStyle=g;O.fillRect(0,0,W,H)};

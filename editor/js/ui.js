@@ -85,11 +85,12 @@ function openPrefs(first,right){
   const [paI,paV]=rng("alpha",60,100,2,v=>100-v+"%");body.appendChild(row("Прозрачность панелей",paI,paV));
   body.appendChild(row("Звуки в туре",seg("snd",[[1,"Вкл"],[0,"Выкл"]])));
   if(!first){const io=document.createElement("div");io.className="seg";const mk=(t,fn)=>{const b=document.createElement("button");b.type="button";b.textContent=tr(t);b.onclick=fn;io.appendChild(b);return b};
-    const KEYS=["cvfx.prefs.v1","cvfx.fav.v1","cvfx.tabs.v1","cvfx.tl.v1","cvfx.view.v1","cvfx.presets.v1","cvfx.layout.v1","cvfx.music.v1"];
-    mk("Скачать файл",()=>{const o={type:"cvfx-settings",version:1,data:{}};KEYS.forEach(k=>{try{const v=localStorage.getItem(k);if(v!=null)o.data[k]=JSON.parse(v)}catch(e){}});
+    const KEYS=["cvfx.prefs.v1","cvfx.fav.v1","cvfx.tabs.v1","cvfx.tl.v1","cvfx.view.v1","cvfx.presets.v1","cvfx.layout.v1","cvfx.music.v1","cvfx.names.v1","cvfx.spout.v1","cvfx.fxlib.v1","cvfx.refs.v1","cvfx.sfx.v1"];
+    // values that are not JSON (the gallery view is a bare word) travel as text in "raw"
+    mk("Скачать файл",()=>{const o={type:"cvfx-settings",version:1,data:{},raw:{}};KEYS.forEach(k=>{let v=null;try{v=localStorage.getItem(k)}catch(e){}if(v==null)return;try{o.data[k]=JSON.parse(v)}catch(e){o.raw[k]=v}});
       const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(o,null,2)],{type:"application/json"}));a.download="customvfx-settings.json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)});
     const fi=document.createElement("input");fi.type="file";fi.accept=".json,application/json";fi.hidden=true;io.appendChild(fi);mk("Загрузить файл",()=>fi.click());
-    fi.onchange=async()=>{const f0=fi.files[0];if(!f0)return;try{const o=JSON.parse(await f0.text());if(!o||o.type!=="cvfx-settings"||!o.data)throw 0;KEYS.forEach(k=>{if(k in o.data)localStorage.setItem(k,JSON.stringify(o.data[k]))});location.reload()}catch(e){if(typeof toast==="function")toast("Это не файл настроек CustomVFX",1)}};
+    fi.onchange=async()=>{const f0=fi.files[0];if(!f0)return;try{const o=JSON.parse(await f0.text());if(!o||o.type!=="cvfx-settings"||!o.data)throw 0;KEYS.forEach(k=>{if(k in o.data)localStorage.setItem(k,JSON.stringify(o.data[k]));else if(o.raw&&typeof o.raw[k]==="string")localStorage.setItem(k,o.raw[k])});location.reload()}catch(e){if(typeof toast==="function")toast("Это не файл настроек CustomVFX",1)}};
     body.appendChild(row("Мои настройки",io))}
   const foot=document.createElement("div");foot.className="pf-foot";const btn=(t,cls,fn)=>{const b=document.createElement("button");b.type="button";b.textContent=tr(t);if(cls)b.className=cls;b.onclick=fn;foot.appendChild(b);return b};
   if(first){btn("Пропустить","grow",()=>{PR.set({setup:1,tour:1});dlg.close()});btn("Начать тур","pri",()=>{PR.set({setup:1});dlg.close();sfx("up");startTour()})}
@@ -114,7 +115,9 @@ const STEPS=[
   {sel:parent!==window?null:"#prefsBtn",t:"Интерфейс под себя",d:parent!==window?"Кнопка «Оформление» вверху, рядом с музыкой: тема, акцент, размер текста, прозрачность. Тур можно запустить заново оттуда.":"Тема, акцент, размер текста, прозрачность и звуки. Тур можно запустить заново отсюда."}];
 let hole=null,card=null,ti=0;
 function endTour(never){if(hole){hole.remove();card.remove();hole=card=null}removeEventListener("resize",place);removeEventListener("keydown",tourKey,true);PR.set({tour:1});if(!never)sfx("ok")}
-function tourKey(e){if(e.key==="Escape"){e.preventDefault();endTour()}else if(e.key==="ArrowRight"||e.key==="Enter"){e.preventDefault();step(1)}else if(e.key==="ArrowLeft"){e.preventDefault();step(-1)}}
+// tour keys stay in the tour (the player does not also step); Enter on a tour button presses that button
+function tourKey(e){const onBtn=e.key==="Enter"&&card&&card.contains(document.activeElement)&&document.activeElement.tagName==="BUTTON";if(onBtn)return;
+  if(e.key==="Escape"){e.preventDefault();e.stopPropagation();endTour()}else if(e.key==="ArrowRight"||e.key==="Enter"){e.preventDefault();e.stopPropagation();step(1)}else if(e.key==="ArrowLeft"){e.preventDefault();e.stopPropagation();step(-1)}}
 // the highlight never touches the screen edge unevenly and never sits under the card
 function place(){if(!hole)return;const s=STEPS[ti],el=s.sel&&document.querySelector(s.sel),W=innerWidth,H=innerHeight,g=16,cw=card.offsetWidth,ch=card.offsetHeight;
   if(!el){hole.style.cssText="left:"+W/2+"px;top:"+H/2+"px;width:0;height:0;box-shadow:0 0 0 9999px #000a";card.style.left=Math.max(8,(W-cw)/2)+"px";card.style.top=Math.max(8,(H-ch)/2)+"px";return}
