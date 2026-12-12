@@ -26,7 +26,7 @@ function devInfo(){const L=sheetLayout(),f=FX[P.fx],s=P.scale,px=padX(),py=padY(
     symbolRect:{x:Math.round(px*s),y:Math.round(py*s),w:Math.round(S.W*s),h:Math.round(S.H*s)},
     symbolSource:{w:S.W,h:S.H},
     scale:s,recommendedScale:R(1/s,4),blend:devBlend(),smoothing:P.smooth!==false,
-    layers:layParse(P.lay).filter(l=>FX[l.fx]).map(l=>({id:l.fx,name:FX[l.fx].name,start:R(l.st||0,3),speed:l.sp||1,opacity:l.op==null?1:l.op,blend:l.bl||"normal"}))}}
+    layers:layParse(P.lay).filter(l=>FX[l.fx]).map(l=>({id:l.fx,name:FX[l.fx].name,start:R(l.st||0,3),speed:l.sp||1,opacity:l.op==null?1:l.op,blend:l.bl||"normal",spineFrameStep:l.ef||1,spineImageScale:l.es||1}))}}
 
 /* ---------- README ---------- */
 function devReadme(I,pk){const b=pk.base,sp=pk.spine,sh=pk.sheet,mb=v=>v<1048576?Math.max(1,Math.round(v/1024))+" KB":(v/1048576).toFixed(2)+" MB",lst=pk.files.map(f=>"- `"+f.name+"` — "+mb(f.data.length)).join("\n"),
