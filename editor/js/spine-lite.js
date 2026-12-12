@@ -4,7 +4,7 @@
 // Constraints: IK (one and two bones, bend direction, softness, compress, stretch, uniform) and transform constraints
 // (world or local, absolute or relative), applied in the order the skeleton gives them, with their mix timelines.
 // Attachments: regions, meshes (weighted too), linked meshes, image sequences, clipping polygons.
-// Slots: attachment, colour (rgba, rgb, alpha; the dark colour of two-colour tint is ignored), deform, draw order, sequence.
+// Slots: attachment, colour (rgba, rgb, alpha) and the dark colour of two-colour tint (rgba2, rgb2), deform, draw order, sequence.
 // Path constraints and physics constraints (Spine 4.2 springs, simulated from the start in steps of 1/60 s, see SPL.pose).
 // Events are read for the timeline.
 const SPL={};
@@ -14,7 +14,7 @@ SPL.parse=function(j){
   const bi={},bones=(j.bones||[]).map((b,i)=>{bi[b.name]=i;return{name:b.name,p:b.parent!=null&&bi[b.parent]!=null?bi[b.parent]:-1,x:b.x||0,y:b.y||0,r:b.rotation||0,sx:b.scaleX??1,sy:b.scaleY??1,
     shx:b.shearX||0,shy:b.shearY||0,inh:SPL.INH[b.inherit||b.transform]||0,len:b.length||0,skin:!!b.skin,kids:[]}});
   bones.forEach((b,i)=>{if(b.p>=0)bones[b.p].kids.push(i)});
-  const si={},slots=(j.slots||[]).map((s,i)=>{si[s.name]=i;return{name:s.name,b:bi[s.bone]||0,att:s.attachment||null,c:SPL.hex(s.color),blend:s.blend||"normal"}});
+  const si={},slots=(j.slots||[]).map((s,i)=>{si[s.name]=i;return{name:s.name,b:bi[s.bone]||0,att:s.attachment||null,c:SPL.hex(s.color),d:s.dark?SPL.hex(s.dark+"ff").slice(0,3):null,blend:s.blend||"normal"}});
   // skins: the default one plus one named skin on top of it; pictures of every skin are listed so that all of them get loaded
   const skl=Array.isArray(j.skins)?j.skins:Object.keys(j.skins||{}).map(n=>({name:n,attachments:j.skins[n]})),rawSkins={},skinMeta={};
   skl.forEach(s=>{rawSkins[s.name]=s.attachments||{};skinMeta[s.name]={bones:s.bones||[],ik:s.ik||[],transform:s.transform||[],path:s.path||[],physics:s.physics||[]}});
@@ -77,7 +77,9 @@ SPL.parse=function(j){
       if(rgba)e.co=rgba.map(k=>key(k,SPL.hex(k.color)));
       else if(rgb)e.c3=rgb.map(k=>key(k,SPL.hex((k.color||"ffffff")+"ff").slice(0,3)));
       if(T.alpha)e.al=T.alpha.map(k=>key(k,[k.value??1]));
-      end(e.at);end(e.co);end(e.c3);end(e.al);o.slots.push(e)}
+      // the dark colour of two-colour tint; its curves follow the light ones (4 channels in rgba2, 3 in rgb2)
+      const dk=T.rgba2?[T.rgba2,16]:T.rgb2?[T.rgb2,12]:null;if(dk&&slots[i].d)e.dk=dk[0].map(k=>({t:k.time||0,c:Array.isArray(k.curve)?k.curve.slice(dk[1]):k.curve,v:SPL.hex((k.dark||"000000")+"ff").slice(0,3)}));
+      end(e.at);end(e.co);end(e.c3);end(e.al);end(e.dk);o.slots.push(e)}
     for(const cn in A.ik||{}){const c=ci["i:"+cn],keys=A.ik[cn];if(c==null||!keys||!keys.length)continue;
       const e={c,keys:keys.map(k=>Object.assign(key(k,[k.mix??1,k.softness||0]),{bend:k.bendPositive===false?-1:1,comp:!!k.compress,str:!!k.stretch}))};end(e.keys);o.ik.push(e)}
     for(const cn in A.transform||{}){const c=ci["t:"+cn],keys=A.transform[cn];if(c==null||!keys||!keys.length)continue;
@@ -99,7 +101,7 @@ SPL.parse=function(j){
     K.dur=Math.max(K.dur,o.dur);K.anims.push(o)}
   const nb=bones.length,F=()=>new Float64Array(nb),ns=slots.length;
   K.st={lx:F(),ly:F(),lr:F(),lsx:F(),lsy:F(),lshx:F(),lshy:F(),inh:new Uint8Array(nb),ax:F(),ay:F(),ar:F(),asx:F(),asy:F(),ashx:F(),ashy:F(),w:new Float64Array(nb*6),act,
-    att:new Array(ns),col:slots.map(()=>[1,1,1,1]),order:slots.map((_,i)=>i),def:new Array(ns),dbuf:new Array(ns),seq:new Int32Array(ns),
+    att:new Array(ns),col:slots.map(()=>[1,1,1,1]),dk:slots.map(s=>s.d?[0,0,0]:null),order:slots.map((_,i)=>i),def:new Array(ns),dbuf:new Array(ns),seq:new Int32Array(ns),
     cm:cons.map(c=>c.kind?c.mix.slice():[c.mix,c.soft]),pw:[],cb:cons.map(c=>c.kind?null:{bend:c.bend,comp:c.comp,str:c.str}),tmp:[0,0,0,0,0,0]};
   return K;
 };
@@ -279,7 +281,7 @@ SPL.pathPos=function(K,c,a,sp,ns,tan,position){
 SPL.pose0=function(K,t){
   const B=K.bones,S=K.slots,st=K.st,nb=B.length,tmp=st.tmp,cons=K.cons;
   for(let i=0;i<nb;i++){const b=B[i];st.lx[i]=b.x;st.ly[i]=b.y;st.lr[i]=b.r;st.lsx[i]=b.sx;st.lsy[i]=b.sy;st.lshx[i]=b.shx;st.lshy[i]=b.shy;st.inh[i]=b.inh}
-  for(let i=0;i<S.length;i++){st.att[i]=S[i].att;const c=S[i].c,d=st.col[i];d[0]=c[0];d[1]=c[1];d[2]=c[2];d[3]=c[3];st.order[i]=i;st.def[i]=null;st.seq[i]=-1}
+  for(let i=0;i<S.length;i++){st.att[i]=S[i].att;const c=S[i].c,d=st.col[i];d[0]=c[0];d[1]=c[1];d[2]=c[2];d[3]=c[3];if(S[i].d){const z=st.dk[i];z[0]=S[i].d[0];z[1]=S[i].d[1];z[2]=S[i].d[2]}st.order[i]=i;st.def[i]=null;st.seq[i]=-1}
   for(let k=0;k<cons.length;k++){const c=cons[k],m=st.cm[k];if(c.kind){for(let q=0;q<m.length;q++)m[q]=c.mix[q]}else{m[0]=c.mix;m[1]=c.soft;const b=st.cb[k];b.bend=c.bend;b.comp=c.comp;b.str=c.str}}
   const solo=K.ov&&K.ov.solo;for(const A of K.anims){const oa=K.ov&&K.ov.an&&K.ov.an[A.name];if(solo?A.name!==solo:(oa&&oa.off))continue;const tt=oa?Math.max(0,t-(oa.sh||0))*(oa.sp||1):t,ta=A.dur<=0?0:(A.loop||solo)?tt%A.dur:Math.min(tt,A.dur);
     for(const e of A.bones){const i=e.i,b=B[i];
@@ -291,7 +293,8 @@ SPL.pose0=function(K,t){
       if(e.at&&ta>=e.at[0].t)st.att[i]=e.at[SPL.find(e.at,ta)].n;
       if(e.co)SPL.samp(e.co,ta,st.col[i]);
       if(e.c3&&SPL.samp(e.c3,ta,tmp)){st.col[i][0]=tmp[0];st.col[i][1]=tmp[1];st.col[i][2]=tmp[2]}
-      if(e.al&&SPL.samp(e.al,ta,tmp))st.col[i][3]=tmp[0]}
+      if(e.al&&SPL.samp(e.al,ta,tmp))st.col[i][3]=tmp[0];
+      if(e.dk)SPL.samp(e.dk,ta,st.dk[i])}
     for(const e of A.ik){if(!SPL.samp(e.keys,ta,tmp))continue;const m=st.cm[e.c],k=e.keys[SPL.find(e.keys,ta)],b=st.cb[e.c];m[0]=tmp[0];m[1]=tmp[1];b.bend=k.bend;b.comp=k.comp;b.str=k.str}
     for(const e of A.tf){if(!SPL.samp(e.keys,ta,tmp))continue;const m=st.cm[e.c];for(let q=0;q<6;q++)m[q]=tmp[q]}
     for(const e of A.ph){if(!SPL.samp(e.keys,ta,tmp))continue;const v=e.q===3?1/tmp[0]:tmp[0];
@@ -387,13 +390,24 @@ SPL.verts=function(K,i,st,shrink){
 // picture of the attachment now: for an image sequence the current frame (falling back to the plain path)
 SPL.pic=function(K,i,a,st){if(!a.seq)return a.path;const n=a.seq.n,s=st.seq[i];let idx=s<0?a.seq.setup:s;idx=Math.max(0,Math.min(n-1,idx));const p=K.seqPath(a,idx);return K.img[p]?p:a.path};
 // tinted copies of images are cached, keyed by a 5-bit-per-channel colour
-SPL.tinted=function(K,path,img,r,g,b){
+SPL.tinted=function(K,path,img,r,g,b,dk){
+  if(dk)return SPL.tinted2(K,path,img,r,g,b,dk);
   const qr=Math.round(r*31),qg=Math.round(g*31),qb=Math.round(b*31);if(qr===31&&qg===31&&qb===31)return img;
   const key=path+"|"+(qr<<10|qg<<5|qb);let c=K.tint.get(key);if(c)return c;
   if(K.tint.size>700||K.tintPx>48e6){K.tint.clear();K.tintPx=0}
   c=document.createElement("canvas");c.width=img.naturalWidth||img.width;c.height=img.naturalHeight||img.height;const x=c.getContext("2d");
   x.drawImage(img,0,0);x.globalCompositeOperation="multiply";x.fillStyle="rgb("+Math.round(qr/31*255)+","+Math.round(qg/31*255)+","+Math.round(qb/31*255)+")";x.fillRect(0,0,c.width,c.height);
   x.globalCompositeOperation="destination-in";x.drawImage(img,0,0);K.tint.set(key,c);K.tintPx+=c.width*c.height;return c;
+};
+// two-colour tint as Spine draws it: colour = picture × light + (1 − picture) × dark, alpha untouched (keyed by 5 bits a channel)
+SPL.tinted2=function(K,path,img,r,g,b,dk){
+  const q=v=>Math.max(0,Math.min(31,Math.round(v*31))),L=[q(r),q(g),q(b)],D=[q(dk[0]),q(dk[1]),q(dk[2])];if(!D[0]&&!D[1]&&!D[2])return SPL.tinted(K,path,img,r,g,b);
+  const key=path+"|2|"+L.join(",")+"|"+D.join(",");let c=K.tint.get(key);if(c)return c;
+  if(K.tint.size>700||K.tintPx>48e6){K.tint.clear();K.tintPx=0}
+  c=document.createElement("canvas");c.width=img.naturalWidth||img.width;c.height=img.naturalHeight||img.height;const x=c.getContext("2d",{willReadFrequently:true});x.drawImage(img,0,0);
+  try{const id=x.getImageData(0,0,c.width,c.height),p=id.data,l=L.map(v=>v/31),d=D.map(v=>v/31*255);
+    for(let i=0;i<p.length;i+=4){if(!p[i+3])continue;for(let k=0;k<3;k++){const t=p[i+k];p[i+k]=t*l[k]+(255-t)/255*d[k]}}x.putImageData(id,0,0)}catch(e){return SPL.tinted(K,path,img,r,g,b)}
+  K.tint.set(key,c);K.tintPx+=c.width*c.height;return c;
 };
 SPL.BLEND={additive:"lighter",screen:"screen",multiply:"multiply",normal:"source-over"};
 // M maps skeleton space (y up) to canvas pixels: [a,b,c,d,e,f] as in setTransform
@@ -405,7 +419,7 @@ SPL.draw=function(ctx,K,t,M,alpha){
         for(let q=0;q<P.length;q+=2)q?ctx.lineTo(P[q],P[q+1]):ctx.moveTo(P[q],P[q+1]);ctx.closePath();ctx.clip();clipEnd=a.end;break draw}
       if(a.type==="path")break draw;
       const path=SPL.pic(K,i,a,st),img=K.img[path];if(!img)break draw;
-      const c=st.col[i],al=c[3]*a.c[3]*ga;if(al<=0.004)break draw;const src=SPL.tinted(K,path,img,c[0]*a.c[0],c[1]*a.c[1],c[2]*a.c[2]),o=S[i].b*6;
+      const c=st.col[i],al=c[3]*a.c[3]*ga;if(al<=0.004)break draw;const src=SPL.tinted(K,path,img,c[0]*a.c[0],c[1]*a.c[1],c[2]*a.c[2],st.dk[i]),o=S[i].b*6;
       ctx.globalAlpha=al>1?1:al;ctx.globalCompositeOperation=SPL.BLEND[S[i].blend]||"source-over";
       if(a.type==="region"){ctx.setTransform(M[0],M[1],M[2],M[3],M[4],M[5]);ctx.transform(w[o],w[o+2],w[o+1],w[o+3],w[o+4],w[o+5]);ctx.translate(a.x,a.y);if(a.r)ctx.rotate(a.r);ctx.scale(a.sx,-a.sy);
         ctx.drawImage(src,-a.w/2,-a.h/2,a.w,a.h);break draw}
