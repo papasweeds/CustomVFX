@@ -26,13 +26,22 @@
   let lib=null,cat="all",q="",cur=null,focusId=null,dragId=null,localN=0;const LOCAL=[],SEL=new Set();
 
   /* ---------- audio ---------- */
-  let ac=null,master=null,src=null,playing=null,raf=0;
+  let ac=null,master=null,src=null,playing=null,raf=0,want=0;// want: bumped by every stop and every new play, so a sound still loading never starts once it is no longer wanted
   function ctx(){if(!ac){const C=window.AudioContext||window.webkitAudioContext;ac=new C();master=ac.createGain();master.gain.value=ST.vol;master.connect(ac.destination)}if(ac.state==="suspended")ac.resume();return ac}
   const BUF=new Map(),RAW=new Map(),REN=new Map();
   const items=()=>(lib?lib.items:[]).concat(LOCAL),byId=id=>items().find(i=>i.id===id);
   function raw(it){if(it.bytes)return Promise.resolve(it.bytes);if(!RAW.has(it.id))RAW.set(it.id,fetch(BASE+it.file.split("/").map(encodeURIComponent).join("/")).then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer()}).then(b=>new Uint8Array(b)).catch(e=>{RAW.delete(it.id);throw e}));return RAW.get(it.id)}
-  function decode(bytes){const c=ctx(),copy=bytes.slice().buffer;return new Promise((ok,no)=>{const p=c.decodeAudioData(copy,ok,no);if(p&&p.then)p.then(ok,no)})}
-  function buf(it){if(it.buffer)return Promise.resolve(it.buffer);if(!BUF.has(it.id))BUF.set(it.id,raw(it).then(decode).catch(e=>{BUF.delete(it.id);throw e}));return BUF.get(it.id)}
+  // the sample rate written in a WAV, FLAC, OGG (Vorbis, Opus) or MP3 file, 0 when it can't be read
+  function srOf(u){const s4=o=>String.fromCharCode(u[o],u[o+1],u[o+2],u[o+3]),le=o=>u[o]|u[o+1]<<8|u[o+2]<<16|u[o+3]<<24>>>0;if(!u||u.length<40)return 0;
+    try{if(s4(0)==="RIFF"&&s4(8)==="WAVE"){let o=12;while(o+8<=u.length){const id=s4(o),n=le(o+4);if(id==="fmt ")return le(o+12);o+=8+n+(n&1)}return 0}
+      if(s4(0)==="fLaC")return u[18]<<12|u[19]<<4|u[20]>>4;
+      if(s4(0)==="OggS"){const o=27+u[26];if(o+16>u.length)return 0;if(u[o]===1&&String.fromCharCode(...u.subarray(o+1,o+7))==="vorbis")return le(o+12);if(s4(o)==="Opus")return 48000;return 0}
+      let o=0;if(u[0]===73&&u[1]===68&&u[2]===51)o=10+((u[6]&127)<<21|(u[7]&127)<<14|(u[8]&127)<<7|(u[9]&127));
+      for(const e=Math.min(u.length-3,o+65536);o<e;o++)if(u[o]===255&&(u[o+1]&224)===224){const v=u[o+1]>>3&3,i=u[o+2]>>2&3;if(v===1||i===3||(u[o+1]>>1&3)===0)continue;return[44100,48000,32000][i]/(v===3?1:v===2?2:4)}}catch(e){}return 0}
+  // decodes at the file's own sample rate when it is known (the page's audio context would turn everything into the device rate)
+  function decode(bytes,sr){if(sr>=3000&&sr<=384000){const O=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(O){try{const off=new O(1,1,sr),copy=bytes.slice().buffer;return new Promise((ok,no)=>{const p=off.decodeAudioData(copy,ok,no);if(p&&p.then)p.then(ok,no)}).catch(()=>decode(bytes,0))}catch(e){}}}
+    const c=ctx(),copy=bytes.slice().buffer;return new Promise((ok,no)=>{const p=c.decodeAudioData(copy,ok,no);if(p&&p.then)p.then(ok,no)})}
+  function buf(it){if(it.buffer)return Promise.resolve(it.buffer);if(!BUF.has(it.id))BUF.set(it.id,raw(it).then(u=>decode(u,it.sr||srOf(u))).catch(e=>{BUF.delete(it.id);throw e}));return BUF.get(it.id)}
   const DEF={s:0,e:1,gain:0,norm:false,fi:0,fo:0,rate:1,sr:0,ch:0,rev:false};
   const editOf=it=>Object.assign({},DEF,it.local?it.edit:ST.edit[it.id]);
   const isDef=E=>Object.keys(DEF).every(k=>E[k]===DEF[k]);
@@ -51,13 +60,13 @@
       if(pk>0){const k=Math.pow(10,-1/20)/pk;for(let c=0;c<r.numberOfChannels;c++){const d=r.getChannelData(c);for(let i=0;i<d.length;i++)d[i]*=k}}}
     return r}
   async function rendered(it){const b=await buf(it),E=editOf(it);if(isDef(E))return b;const k=it.id+JSON.stringify(E);if(!REN.has(k)){if(REN.size>12)REN.clear();REN.set(k,render(b,E))}return REN.get(k)}
-  function stop(){if(src){try{src.onended=null;src.stop()}catch(e){}src=null}const was=playing;playing=null;cancelAnimationFrame(raf);if(was)paint(was.id);if(edOpen&&ED)drawBig()}
+  function stop(){want++;if(src){try{src.onended=null;src.stop()}catch(e){}src=null}const was=playing;playing=null;cancelAnimationFrame(raf);if(was)paint(was.id);if(edOpen&&ED)drawBig()}
   // plays a buffer; map turns 0..1 of what is heard into 0..1 of the original, for the playhead in the editor
   function playBuf(id,b,from,opt){stop();const c=ctx();src=c.createBufferSource();src.buffer=b;src.connect(master);const o=opt||{};if(o.loop){src.loop=true;src.loopStart=0;src.loopEnd=b.duration}
     const off=Math.max(0,Math.min(b.duration-.001,from||0));src.start(0,off);playing={id,t0:c.currentTime-off,dur:b.duration,map:o.map,loop:!!o.loop,ed:!!o.ed};const me=src;src.onended=()=>{if(src===me){src=null;const p=playing;playing=null;if(p)paint(p.id);if(edOpen)drawBig()}};paint(id);tick()}
   function frac(){if(!playing)return-1;let f=(ac.currentTime-playing.t0)/playing.dur;if(playing.loop)f=f%1;return Math.max(0,Math.min(1,f))}
   function tick(){cancelAnimationFrame(raf);if(!playing)return;if(playing.ed)drawBig();else{const r=rowOf(playing.id);if(r)drawWave(r.querySelector(".sx-wave"),PK(byId(playing.id)),frac())}raf=requestAnimationFrame(tick)}
-  async function playItem(it,from){if(!it)return;if(playing&&playing.id===it.id&&!playing.ed&&from==null){stop();return}try{const b=await rendered(it);playBuf(it.id,b,(from||0)*b.duration)}catch(e){toast(t("Не удалось открыть звук"))}}
+  async function playItem(it,from){if(!it)return;if(playing&&playing.id===it.id&&!playing.ed&&from==null){stop();return}const my=++want;try{const b=await rendered(it);if(my!==want)return;playBuf(it.id,b,(from||0)*b.duration)}catch(e){if(my===want)toast(t("Не удалось открыть звук"))}}
   ctx.vol=v=>{ST.vol=v;save();if(master)master.gain.value=v};
 
   /* ---------- waveforms ---------- */
@@ -200,7 +209,7 @@
 
   /* ---------- own files ---------- */
   let fileIn=null;function pick(){if(!fileIn){fileIn=el("input");fileIn.type="file";fileIn.multiple=true;fileIn.accept="audio/*,.wav,.ogg,.mp3,.flac,.m4a,.aif,.aiff";fileIn.hidden=true;fileIn.onchange=()=>{addFiles(fileIn.files);fileIn.value=""};document.body.appendChild(fileIn)}fileIn.click()}
-  async function addFiles(fl){let n=0;for(const f of[...fl]){try{const bytes=new Uint8Array(await f.arrayBuffer()),b=await decode(bytes),dot=f.name.lastIndexOf(".");
+  async function addFiles(fl){let n=0;for(const f of[...fl]){try{const bytes=new Uint8Array(await f.arrayBuffer()),b=await decode(bytes,srOf(bytes)),dot=f.name.lastIndexOf(".");
         LOCAL.push({id:"u"+(++localN),local:true,name:dot>0?f.name.slice(0,dot):f.name,ext:dot>0?f.name.slice(dot+1).toLowerCase():"",bytes,buffer:b,dur:b.duration,ch:b.numberOfChannels,sr:b.sampleRate});n++}catch(e){toast(t("Этот файл не читается как звук")+": "+f.name)}}
     if(n){cat=LOCAL.length&&cat!=="all"?"mine":cat;build()}}
   let dz=0;host.addEventListener("dragenter",e=>{if(dragId||!e.dataTransfer||![...e.dataTransfer.types].includes("Files"))return;dz++;host.classList.add("sx-drop")});
@@ -249,7 +258,7 @@
     try{const b=await buf(it);if(!ED||ED.it!==it)return;ED.b=b;ED.pk=NRM(peaksOf(b,800));out();drawBig()}catch(e){toast(t("Не удалось открыть звук"))}}
   // keep: restart only if it was already playing (after an edit); at: 0..1 of the original to start from
   async function edPlay(keep,at,quiet){if(!ED)return;if(playing&&playing.ed&&!keep&&at==null){stop();return}if(keep&&!(playing&&playing.ed)&&quiet)return;
-    try{const it=ED.it,E=Object.assign({},ED.E),b=ED.b||await buf(it),r=await render(b,E);if(!ED||ED.it!==it)return;const span=E.e-E.s;let from=0;
+    const my=++want;try{const it=ED.it,E=Object.assign({},ED.E),b=ED.b||await buf(it),r=await render(b,E);if(!ED||ED.it!==it||my!==want)return;const span=E.e-E.s;let from=0;
       if(at!=null&&at>E.s&&at<E.e)from=(E.rev?(E.e-at):(at-E.s))/span*r.duration;
       playBuf(it.id,r,from,{ed:true,loop:UI.lc.checked,map:f=>E.rev?E.e-f*span:E.s+f*span});UI.pl.innerHTML=ICO.stop}catch(e){toast(t("Не удалось открыть звук"))}}
   function drawBig(){if(!ED||!big)return;UI.pl.innerHTML=playing&&playing.ed?ICO.stop:ICO.play;const w=big.clientWidth,h=big.clientHeight,r=Math.min(2,devicePixelRatio||1);if(!w||!h)return;if(big.width!==Math.round(w*r)){big.width=Math.round(w*r);big.height=Math.round(h*r)}
@@ -274,5 +283,5 @@
   window.sfxOpen=function(){if(lib){build();return}host.textContent="";host.appendChild(el("p","rf-empty",t("Загрузка…")));
     fetch(BASE+"library.json?v="+Date.now()).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(d=>{lib={version:d.version,note:d.note,cats:Array.isArray(d.cats)?d.cats.filter(c=>c&&c.id&&c.name):[],items:Array.isArray(d.items)?d.items.filter(i=>i&&typeof i.id==="string"&&typeof i.file==="string").map(i=>{const b=String(i.name||i.id);return Object.assign({},i,{name:ST.names[i.id]||b,_base:b})}):[]};build()})
       .catch(()=>{lib={cats:[],items:[]};build();toast(t("Не удалось загрузить список звуков"))})};
-  window.sfxClose=function(){if(playing&&!edOpen)stop()};
+  window.sfxClose=function(){if(!edOpen)stop()};
 })();
