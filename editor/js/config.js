@@ -1,6 +1,6 @@
 "use strict";
 // Defaults, effect table, control groups
-const DEFAULT_IMG="assets/scarab.png?v=12120710";
+const DEFAULT_IMG="assets/scarab.png?v=12121330";
 const BASE={ease:"snap",punch:0.6,reverse:false,
   cell:6,maxParts:500,round:0,shrink:0,life:0,pspin:0,seed:1,dir:"down",delay:0.3,sweep:1.2,jitter:0.18,gravity:1400,gvar:0.35,spread:60,kick:40,
   tintCol:"#ffffff",tintAmt:0,heat:0,glow:0,glowR:12,flicker:0,
