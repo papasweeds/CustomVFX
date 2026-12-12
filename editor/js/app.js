@@ -306,7 +306,7 @@ function spPanel(host){const E=SPFX[FX[P.fx].sp],K=E&&E.K;if(!K||!K.names)return
   const Sx=sec("Слоты файла",K.names.length);Sx.insertAdjacentHTML("beforeend","<div class='edrow edhead sl'><span></span><span>Слот</span><span>Цвет</span><span>Непрозр.</span></div>");
   K.names.forEach(n=>{const o=()=>ed.sl[n]||(ed.sl[n]={}),c=ed.sl[n]||{},r=document.createElement("div");r.className="edrow sl";const nm=document.createElement("span");nm.textContent=n;nm.title=n;const col=document.createElement("input");col.type="color";col.value=c.c||"#ffffff";col.title="Оттенок слота (белый — без изменений)";col.setAttribute("aria-label","Оттенок слота");col.oninput=()=>{o().c=col.value.toLowerCase()==="#ffffff"?null:col.value;commit()};
     r.append(chk(!c.hide,"Показывать слот",v=>{o().hide=!v;commit()}),nm,col,num(c.a==null?1:c.a,0,1,0.05,"Непрозрачность",v=>{o().a=v;commit()}));Sx.appendChild(r)})}
-async function spExport(){const E=SPFX[FX[P.fx].sp],K=E.K;if(!K||!K.raw)throw new Error("Эффект ещё загружается");const j=spBake(E),nm=FX[P.fx].name.replace(/[^\w\-]+/g,"_").replace(/^_+|_+$/g,"")||"effect";
+async function spExport(){const E=SPFX[FX[P.fx].sp],K=E.K;if(!K||!K.raw)throw new Error("Эффект ещё загружается");const j=spBake(E),nm=clean(FX[P.fx].name)||"effect";
   return save(new Blob([JSON.stringify(j)],{type:"application/json"}),nm+".json")}
 // a link that opens this effect with the current settings
 $("plink").onclick=async()=>{const b=btoa(unescape(encodeURIComponent(JSON.stringify(snap())))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""),inShell=parent!==window;
@@ -487,7 +487,8 @@ function buildSheet(){
     const W=Math.min(8192,Math.max(mw,Math.ceil(Math.sqrt(area*1.08))));let x=0,y=0,rh=0,tw=0;
     ord.forEach(f=>{if(x&&x+f.w>W){x=0;y+=rh+G;rh=0}f.x=x;f.y=y;x+=f.w+G;rh=Math.max(rh,f.h);tw=Math.max(tw,f.x+f.w)});const TH=y+rh;
     if(TH>8192){ // too tall for one sheet: several sheets in TexturePacker multipack form (meta.related_multi_packs), the animation list in the first one
-      const pages=packPages(cut.map(f=>Object.assign(f,{name:f.key})),4096,G),base=nm+"_sheet",jn=i=>base+"-"+i+".json",out=[];
+      const big=Math.max(...cut.map(f=>Math.max(f.w,f.h)));if(big>8192)throw new Error("Один кадр больше 8192 px — уменьшите Scale");
+      const pages=packPages(cut.map(f=>Object.assign(f,{name:f.key})),big>4096?8192:4096,G),base=nm+"_sheet",jn=i=>base+"-"+i+".json",out=[];
       pages.forEach((pg,i)=>{const sh=mk(pg.w,pg.h),g=sh.getContext("2d"),fr2={};pg.items.sort((a,b)=>a.key<b.key?-1:1).forEach(f=>{g.drawImage(f.c,f.x,f.y);fr2[f.key]={frame:{x:f.x,y:f.y,w:f.w,h:f.h},rotated:false,trimmed:true,spriteSourceSize:{x:f.x0,y:f.y0,w:f.w,h:f.h},sourceSize:{w:L.fw,h:L.fh},duration:R(1000/P.fps,3)}});
         out.push({sheet:sh,name:base+"-"+i,json:{frames:fr2,animations:i?{}:{[nm]:names},meta:{app:"particle-dissolve",version:"3.0",effect:P.fx,image:base+"-"+i+".png",format:"RGBA8888",size:{w:pg.w,h:pg.h},scale:String(P.scale),fps:P.fps,frameCount:L.n,packed:true,frameSize:{w:L.fw,h:L.fh},padding:P.pad,paddingX:padX(),paddingY:padY(),sourceImage:{w:S.W,h:S.H},loop:!!S.loop,reversed:!!(P.reverse&&!S.loop),blend:P.fx==="glint"&&P.gOnly?"add":"normal",related_multi_packs:pages.map((q,j)=>jn(j)).filter((q,j)=>j!==i)}}})});
       return{sheets:out}}

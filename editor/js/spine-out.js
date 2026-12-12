@@ -11,9 +11,9 @@ function spPadEnd(j,T){if(!T)return j;let mx=0;const walk=v=>{if(Array.isArray(v
 // kind: "seq" (frames + rigid parts on bones), "bones" (built-in effect as bones), "sp" (a loaded Spine file with the panel edits)
 async function spModel(kind){use(cur);const f=FX[P.fx];
   kind=kind||(f.sp?"sp":spSeqOn()?"seq":"bones");
-  if(kind==="sp"){const E=SPFX[f.sp],K=E&&E.K;if(!K||!K.raw)throw new Error("Эффект ещё загружается");const nm=f.name.replace(/[^\w\-]+/g,"_").replace(/^_+|_+$/g,"")||"effect",imgs=[];
+  if(kind==="sp"){const E=SPFX[f.sp],K=E&&E.K;if(!K||!K.raw)throw new Error("Эффект ещё загружается");const nm=clean(f.name)||"effect",imgs=[];
     for(const p in K.img){const im=K.img[p];if(im&&!im._ph)imgs.push({name:p,src:im})}
-    return{kind,name:nm,file:nm+"_spine",json:spBake(E),imgs,T:null,slots:K.names?K.names.length:0,rigid:0}}
+    return{kind,name:nm,file:nm+"_spine",json:(j=>{if(j.skeleton)j.skeleton.images="./images/";return j})(spBake(E)),imgs,T:null,slots:K.names?K.names.length:0,rigid:0}}
   if(kind==="seq"){const q=await buildSpineSeq();return{kind,name:q.name,file:q.name+"_spine",json:spPadEnd(q.json,q.T),imgs:q.imgs.map(i=>({name:i.name,src:i.canvas})),T:q.T,slots:q.slots,rigid:q.rigid}}
   if(!f.spine||P.reverse)throw new Error("У этого эффекта нет выгрузки костями — только покадровая");
   const b=buildSpine(),nm=IMG.name,imgs=[{name:nm,src:scaledImage(S.src)}];if(b.round)imgs.push({name:nm+"_round",src:scaledImage(S.srcR)});for(const e of b.extra||[])imgs.push({name:e.name,src:e.canvas});

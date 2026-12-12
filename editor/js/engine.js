@@ -306,17 +306,18 @@ function compose(masks,fw,fh,s,glow,gr){ // flat cartoon layers + outline + opti
 // Layers: other effects (VFX presets and Spine) drawn over this one, each from its own start time. P.lay is JSON [{fx,st,off}].
 const LAYP=new Map(),LAYC=[];let LAYDEPTH=0;
 function layParse(str){if(!str)return LAYP.none||(LAYP.none=[]);let v=LAYP.get(str);if(!v){try{v=JSON.parse(str)}catch(e){v=[]}if(!Array.isArray(v))v=[];v=v.filter(l=>l&&typeof l.fx==="string");if(LAYP.size>200)LAYP.clear();LAYP.set(str,v)}return v}
-function layBuild(k){const C=CTX[k],bP=P,bS=S;if(C.dirty){P=C.P;S=C.S;build();C.dirty=false;S.baseDur=S.duration;P=bP;S=bS}return C.S.baseDur||C.S.duration||0}
+function layBuild(k){const C=CTX[k],bP=P,bS=S;if(C.dirty){P=C.P;S=C.S;try{build();C.dirty=false;S.baseDur=S.duration}finally{P=bP;S=bS}}return C.S.baseDur||C.S.duration||0}
 function layDur(){const L=layParse(P.lay);if(!L.length||LAYDEPTH)return;let d=S.baseDur||S.duration;for(const l of L){if(l.off||!CTX[l.fx]||CTX[l.fx].P===P)continue;d=Math.max(d,(l.st||0)+layBuild(l.fx)/(l.sp||1))}S.duration=d}
 function render(ctx,t,s){
   const L=LAYDEPTH?[]:layParse(P.lay);if(!L.length)return renderOne(ctx,t,s);
   const bP=P,bS=S,bd=S.baseDur||S.duration,fw=Math.round(FW()*s),fh=Math.round(FH()*s);
   renderOne(ctx,S.loop?t%bd:Math.min(t,bd),s);LAYDEPTH++;let i=0;
-  for(const l of L){const C=CTX[l.fx];i++;if(l.off||!C||C.P===bP||!FX[l.fx])continue;if(FX[l.fx].sp&&typeof SPFX!=="undefined"&&SPFX[FX[l.fx].sp].state===0)loadSp(FX[l.fx].sp);
+  // the effect's own P and S always come back, even when a layer fails to draw
+  try{for(const l of L){const C=CTX[l.fx];i++;if(l.off||!C||C.P===bP||!FX[l.fx])continue;if(FX[l.fx].sp&&typeof SPFX!=="undefined"&&SPFX[FX[l.fx].sp].state===0)loadSp(FX[l.fx].sp);
     const d=layBuild(l.fx);P=C.P;S=C.S;let te=(t-(l.st||0))*(l.sp||1);
     if(te>=0&&(S.loop||te<=d+1e-6)){if(S.loop)te%=d;const w=Math.round(FW()*s),h=Math.round(FH()*s),c=LAYC[i]||(LAYC[i]=document.createElement("canvas"));if(c.width!==w||c.height!==h){c.width=w;c.height=h}
-      const g=c.getContext("2d"),was=P.kOnly;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);P.kOnly=true;renderOne(g,te,s);P.kOnly=was;ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=l.op==null?1:l.op;ctx.globalCompositeOperation=l.bl==="add"?"lighter":l.bl==="screen"?"screen":l.bl==="multiply"?"multiply":"source-over";ctx.drawImage(c,Math.round((fw-w)/2),Math.round((fh-h)/2));ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over"}}
-  P=bP;S=bS;LAYDEPTH--;const od=S.duration;layDur();if(S.duration<(S.baseDur||0))S.duration=od}
+      const g=c.getContext("2d"),was=P.kOnly;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);P.kOnly=true;try{renderOne(g,te,s)}finally{P.kOnly=was}ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=l.op==null?1:l.op;ctx.globalCompositeOperation=l.bl==="add"?"lighter":l.bl==="screen"?"screen":l.bl==="multiply"?"multiply":"source-over";ctx.drawImage(c,Math.round((fw-w)/2),Math.round((fh-h)/2));ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over"}}}
+  finally{P=bP;S=bS;LAYDEPTH--;ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over"}const od=S.duration;layDur();if(S.duration<(S.baseDur||0))S.duration=od}
 let PADC=null;
 function renderOne(out,t,s){
   const fw=Math.round((S.W+2*P.pad)*s),fh=Math.round((S.H+2*P.pad)*s),f=P.fx,px=padX(),py=padY(),cut=px!==P.pad||py!==P.pad;let ctx=out;
