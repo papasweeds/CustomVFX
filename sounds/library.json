@@ -1,6 +1,4088 @@
 {
  "version": 1,
  "note": "Библиотека звуков. cats — разделы и их порядок (group — общий заголовок над несколькими разделами, можно пустым). items — звуки: id, name, cat (id раздела), file (путь внутри sounds/), dur (секунды), ch (каналы), sr (частота), peaks (волна для списка, base64). Звук без раздела попадает в «Прочее». Список собирает tools/build_sounds.py.",
- "cats": [],
- "items": []
+ "cats": [
+  {
+   "id": "win",
+   "name": "Джинглы: победа",
+   "group": "Слоты и игры"
+  },
+  {
+   "id": "lose",
+   "name": "Джинглы: проигрыш",
+   "group": "Слоты и игры"
+  },
+  {
+   "id": "mystery",
+   "name": "Джинглы: загадка",
+   "group": "Слоты и игры"
+  },
+  {
+   "id": "coins",
+   "name": "Монеты и награды",
+   "group": "Слоты и игры"
+  },
+  {
+   "id": "match3",
+   "name": "Три в ряд",
+   "group": "Слоты и игры"
+  },
+  {
+   "id": "arcade",
+   "name": "Аркада",
+   "group": "Слоты и игры"
+  },
+  {
+   "id": "cards",
+   "name": "Карты, фишки, кости",
+   "group": "Слоты и игры"
+  },
+  {
+   "id": "ui",
+   "name": "Кнопки и клики",
+   "group": "Интерфейс"
+  },
+  {
+   "id": "scifi_ui",
+   "name": "Sci-fi интерфейс",
+   "group": "Интерфейс"
+  },
+  {
+   "id": "whoosh",
+   "name": "Свуши и шумы",
+   "group": "Интерфейс"
+  },
+  {
+   "id": "combat",
+   "name": "Удары",
+   "group": "Бой"
+  },
+  {
+   "id": "weapons",
+   "name": "Оружие и взрывы",
+   "group": "Бой"
+  },
+  {
+   "id": "human",
+   "name": "Люди",
+   "group": "Мир"
+  },
+  {
+   "id": "footsteps",
+   "name": "Шаги",
+   "group": "Мир"
+  },
+  {
+   "id": "environment",
+   "name": "Окружение",
+   "group": "Мир"
+  },
+  {
+   "id": "items",
+   "name": "Предметы",
+   "group": "Мир"
+  },
+  {
+   "id": "materials",
+   "name": "Материалы",
+   "group": "Мир"
+  },
+  {
+   "id": "machines",
+   "name": "Механизмы",
+   "group": "Мир"
+  }
+ ],
+ "items": [
+  {
+   "cat": "win",
+   "id": "win_8_bit_chime_positive",
+   "name": "8 bit chime positive",
+   "file": "win/8_bit_chime_positive.wav",
+   "dur": 0.309,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "CQ4UFxobHR4fHyAhISMiIyMjIiIiISEgHyEgICAgIB8hISAhISEgIiMiISIkJCIfHx8hGyMjIiMhJCQjIyMjJCQkJCQkJCIaEQ4KBwUDAwIBAQEAAAAAAAAAAAAAAAAA"
+  },
+  {
+   "cat": "win",
+   "id": "win_8_bit_chime_quick",
+   "name": "8 bit chime quick",
+   "file": "win/8_bit_chime_quick.wav",
+   "dur": 0.377,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "BQkMDg8QERERERISEhISEhISEhQZGx0eHyEhIiIjIyMjIiMjIiIhGxcWFRMTExISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhIOCQYEAwIBAQEAAAAAAAAAAAAA"
+  },
+  {
+   "cat": "win",
+   "id": "win_8_bit_inn",
+   "name": "8 bit inn",
+   "file": "win/8_bit_inn.wav",
+   "dur": 2.954,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "ERISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEh8hIiEhExEREhISEh4hIyEhFBEREQQA"
+  },
+  {
+   "cat": "win",
+   "id": "win_8_bit_level_complete",
+   "name": "8 bit level complete",
+   "file": "win/8_bit_level_complete.wav",
+   "dur": 3.089,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "ERISEhISEhISEhISEhISEhISExISEhISEhISEhISEhISEhISEhMSEhISEhISEhMSEhISEhISEhISEhISEhISEhISAgAAAAAAAAAYISQkIyIjIyMkMjM0MjMyMzMzMgQA"
+  },
+  {
+   "cat": "win",
+   "id": "win_8_bit_level_start",
+   "name": "8 bit level start",
+   "file": "win/8_bit_level_start.wav",
+   "dur": 2.083,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "DxISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISHSIjJCQkIwUBAAAGICEhIiEiISEhISEhISEhISIhBQEA"
+  },
+  {
+   "cat": "win",
+   "id": "win_8_bit_positive_long",
+   "name": "8 bit positive long",
+   "file": "win/8_bit_positive_long.wav",
+   "dur": 1.211,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "DBAREhISEhISEhISEBESEhISEhISEhISEBESEhISEhISEhISHB8iIyMiISIiIiEhISIiISEhFwcCAQAMGx8hISEhEgUBAAANGyEjIyIhIiQjISEiIiIhISEiDwQBAAAA"
+  },
+  {
+   "cat": "win",
+   "id": "win_brass_chime_positive",
+   "name": "brass chime positive",
+   "file": "win/brass_chime_positive.wav",
+   "dur": 0.4,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "Bw0WJDE7QkRIS0xNUVNVVFNRUFJQZFBzWXFYb1Vwd1eCVo5XklCHV2RtZ3JVhVuRVYFUlFObWHpiW05YWE9TT1JTUlBRUk1NSz4uJh4YEg4LCgcGBQQDAgIBAQEBAQAA"
+  },
+  {
+   "cat": "win",
+   "id": "win_brass_chime_quick",
+   "name": "brass chime quick",
+   "file": "win/brass_chime_quick.wav",
+   "dur": 0.399,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "BQ0SGSYwMzk8PkBBQkRGRkZFR0VFRkE3QkVESExJUE5VT1dNVERUR1JPS01LS01NUE5OUE9PTU1OTkpMSkxMTEpKSEhHR0dIQzsrJBwVEw4LCQcFBAMDAgIBAQEBAQAA"
+  },
+  {
+   "cat": "win",
+   "id": "win_brass_inn",
+   "name": "brass inn",
+   "file": "win/brass_inn.wav",
+   "dur": 2.975,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "OUZISElLRkFBPz08O0hRUlRSUExJTVBQUVFNTEpHRERDSFFRUUpJRUJDQj5ASlJSUE9MSEhIRURBQ09RVFJQTElHRURBQEdIR2N2ZndVR0hDQUlRVWCRTkxISUBAKwcB"
+  },
+  {
+   "cat": "win",
+   "id": "win_brass_level_complete",
+   "name": "brass level complete",
+   "file": "win/brass_level_complete.wav",
+   "dur": 3.102,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "OUZIR0tJRkFAP0dSUlRSUExHQ05SUlBPTEhISEhKTlFLRkhDQ0FNUVFRUUxJSkdHUVFRSklFQ0FJVlVUUk1JRkRCDAIAAAAAAAA3ip2VkpGOkJJ/d+bQo9XMhbenYw8C"
+  },
+  {
+   "cat": "win",
+   "id": "win_brass_level_start",
+   "name": "brass level start",
+   "file": "win/brass_level_start.wav",
+   "dur": 2.099,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "KDxDR0VDRURBQD9APTw7OTg3O0RJSEg6NEBEQEFAQDw8Ozo6NjQ1NDE5Q0dFQzA/SElIRzdCR0ZDQzxESUhIOkBJR0pILAwEAQAWPEVJS0pLT0tHREVCQT09PjwaCAIB"
+  },
+  {
+   "cat": "win",
+   "id": "win_brass_positive_long",
+   "name": "brass positive long",
+   "file": "win/brass_positive_long.wav",
+   "dur": 1.227,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "DDA3ODo5Ojw7ODk6KDA2Oj89OzxAQT09KzA8QkZHRURDQ0VDM0RNU1RPVlZUVVJQUE1HSkY8IBEHBAkbTmR4fHlKKRMLBQgiP01TVFBVVlZTVVBQTkpKRkMlEQgEAgEB"
+  },
+  {
+   "cat": "win",
+   "id": "win_grand_piano_chime_positive",
+   "name": "grand piano chime positive",
+   "file": "win/grand_piano_chime_positive.wav",
+   "dur": 0.979,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AA8YJSQjIR4aLDAnKCQkISkwMSspKCgoIR4bFRIQDw0MCwkICAYFBAQDAwMDAgICAgEBAQEBAQEBAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+  },
+  {
+   "cat": "win",
+   "id": "win_grand_piano_chime_quick",
+   "name": "grand piano chime quick",
+   "file": "win/grand_piano_chime_quick.wav",
+   "dur": 1.079,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "ACAxOjxBQ0FTXVtWU0VDPj86MjEtLCUmIiEfHRoXExEQDg0LCgkIBgYFBQQEAwMCAgICAQEBAQEBAQEBAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+  },
+  {
+   "cat": "win",
+   "id": "win_grand_piano_inn",
+   "name": "grand piano inn",
+   "file": "win/grand_piano_inn.wav",
+   "dur": 3.742,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "MDU1MSYhHx0bGTIjGRYRECEmIhYWFBQUDw0rJiIbGBMRDgsoJSIXFRQUEA4MKyEaFxEQDw4NEzQ4NT40MCogGSgqHiEpKB8aFxQSDQkFBAMCAQEBAAAAAAAAAAAAAAAA"
+  },
+  {
+   "cat": "win",
+   "id": "win_grand_piano_level_complete",
+   "name": "grand piano level complete",
+   "file": "win/grand_piano_level_complete.wav",
+   "dur": 3.784,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "MDU1LyUhHx40IxsXEQ8PIyMhFxUUFBArJh8YFhAQGiQiGxYWFBQsLCMeGRYRDy0pGRcXFhENCQcEAwIBATU4MSsiHRguTzcrKiAdGBUOCAYEAwIBAQEAAAAAAAAAAAAA"
+  },
+  {
+   "cat": "win",
+   "id": "win_grand_piano_level_start",
+   "name": "grand piano level start",
+   "file": "win/grand_piano_level_start.wav",
+   "dur": 2.881,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "HiMbHhoVExMUFBISDiQgHBonLR8fHhsTFRQUFBIaKSMgHCYlHBokJh4fKCIhGz1JST0zJBoTNUNHQDYuKCQiIBwbGRURDAoHBQQDAgIBAQEBAAAAAAAAAAAAAAAAAAAA"
+  },
+  {
+   "cat": "win",
+   "id": "win_grand_piano_positive_long",
+   "name": "grand piano positive long",
+   "file": "win/grand_piano_positive_long.wav",
+   "dur": 1.94,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "ER8lJCAgHR0oKiQgHh0ZHyUmISEgGxc1P0lDPz07MzAuKB8cFBsxMC4mIBgUL0FER0A9OTQvLCkiGxUQDQsIBwYEAwMCAgIBAQEBAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+  },
+  {
+   "cat": "win",
+   "id": "win_harpsichord_chime_positive",
+   "name": "harpsichord chime positive",
+   "file": "win/harpsichord_chime_positive.wav",
+   "dur": 1.144,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AQAOICIlJiEgKTwoJi0rLjAtKC8sKzAoLCYjIyIiGxwbGxoXFhISERIODgwNCgkJCAgICAYHBgYFBQQEBAQEBAMCAwMCAgICAQEBAQEBAQEBAQEBAQEBAQEBAAAAAAAA"
+  },
+  {
+   "cat": "win",
+   "id": "win_harpsichord_chime_quick",
+   "name": "harpsichord chime quick",
+   "file": "win/harpsichord_chime_quick.wav",
+   "dur": 1.07,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AQEDJCImLzMqKzMyMy40NjYwMTE0MCszLDArJyYlIyMiHx0bGBgVFRQUEhISEQ4NDAoKCQkICAcHBgYGBgUFBQQFBAQDAwMDAwICAgICAgICAgICAgEBAQEBAQEBAQEB"
+  },
+  {
+   "cat": "win",
+   "id": "win_harpsichord_inn",
+   "name": "harpsichord inn",
+   "file": "win/harpsichord_inn.wav",
+   "dur": 3.621,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "DR4gHRsaGRUQDhQiLiQfIBsvPj04JiMcGRUOFiMrJCEeGhUODRkiIxwbGBYTEA8pKyYiHxwYFw8LHSEdKT00LighKC8zMCktJyIdFhQQEQ0LBwUFBAMDAgICAQEBAAAA"
+  },
+  {
+   "cat": "win",
+   "id": "win_harpsichord_level_complete",
+   "name": "harpsichord level complete",
+   "file": "win/harpsichord_level_complete.wav",
+   "dur": 3.697,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "DR8gHRoaGBUbKCsoHx8ZFh0lJBoeGhcVNTEpJCQgHxg/QjQyIR4YGicsJiMfHxcnLiUZFxUREA4LCggIBQQDMjU0Jx0eGxdYY1c4NSsmHxcQDAsIBwYEAwICAQEBAQEB"
+  },
+  {
+   "cat": "win",
+   "id": "win_harpsichord_level_start",
+   "name": "harpsichord level start",
+   "file": "win/harpsichord_level_start.wav",
+   "dur": 2.62,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "ABIZGhIQEw8QDg4MDAgHGhkbHR4lICYgIBsdGRwYEg8QFhsbFBQbHSAjKCgtIRojJiopLDA8KjEoJiQiHy41OS4uKycmIyIdGxQRDwwLCggIBgYFBAQDAwICAgEBAQEB"
+  },
+  {
+   "cat": "win",
+   "id": "win_harpsichord_positive_long",
+   "name": "harpsichord positive long",
+   "file": "win/harpsichord_positive_long.wav",
+   "dur": 1.898,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "ABERGB0aHRwaICgvKTcqKSorKigjJCQgHzAwNjA3JyomIiMiISIeHyU/OjEvKCM0NTk2NTUoKCklIyMmJCIeHBcTEhMPDQwJCQcIBgYGBQQEAwMDAgICAgIBAQEBAQEB"
+  },
+  {
+   "cat": "win",
+   "id": "win_music_box_chime_positive",
+   "name": "music box chime positive",
+   "file": "win/music_box_chime_positive.wav",
+   "dur": 1.646,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "DyEcGh8mKSckIzEwJiQpKywnGyImJiIZGh8hHBcYGhwdGBQbHh8dExofHxwVFxscGBITFhYUDg4PDw0KCgoKCQgHBwcHBgUFBgYFAwQEBAQDAgMDAgICAgICAQEBAQEB"
+  },
+  {
+   "cat": "win",
+   "id": "win_music_box_chime_quick",
+   "name": "music box chime quick",
+   "file": "win/music_box_chime_quick.wav",
+   "dur": 1.57,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "DyEcGxkpLCkkHhwbGRcWFRcXFhYXFxcYGBkZGRkaGRoZGRkYGBcWFRUUFBMSERAPDg0MDAsMCwsLCgoKCQgICAcHBwYGBgUFBQQEBAMDAwMCAgICAgICAQEBAQEBAQEB"
+  },
+  {
+   "cat": "win",
+   "id": "win_music_box_inn",
+   "name": "music box inn",
+   "file": "win/music_box_inn.wav",
+   "dur": 4.122,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "DiEcGRYSEhEPKiMhHBofKCklJh4gHhkdKSUhJSIeHBskKCMiIBsZGBkuJSIfHhwaFh4qKSU2KykiHyIyLSstKyojIyQcGxcWFhcZExQSEQ8MCwgHBwUFBAMDAgICAQEB"
+  },
+  {
+   "cat": "win",
+   "id": "win_music_box_level_complete",
+   "name": "music box level complete",
+   "file": "win/music_box_level_complete.wav",
+   "dur": 4.197,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "DiEcGBYSEiglHx0aHBksKyIeHhgaLSooISQjHS4nJSQhHiMuJicgIh8sLSQqJCAfGxgZFBQVEjoxLCgjHhxTOzcpKisnLiQqHiEhHCIXHBgRFA4OCQkIBgYFBAMCAgIC"
+  },
+  {
+   "cat": "win",
+   "id": "win_music_box_level_start",
+   "name": "music box level start",
+   "file": "win/music_box_level_start.wav",
+   "dur": 3.12,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "DSIaFhMREBAPDw4TJCIfIiksJygfHSQiJRsZIismJCotLCsrMDY5ODk4OEZEQUE/SEFCPk1ZOj8+SjtCPS06JzcoKyYjGyAaHxYVEBENDQwKCgcIBgYEBAMDAgICAgEB"
+  },
+  {
+   "cat": "win",
+   "id": "win_music_box_positive_long",
+   "name": "music box positive long",
+   "file": "win/music_box_positive_long.wav",
+   "dur": 2.398,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "DQ4MHx8dIyMiLikpJCoxLyorLD00Ozw3My0wLSwvOklUQjA2MDc8P0BCQEE+PDY4NjAvLy0tLCstKyopJyclIyAfHhsYFRQRDw0MCwkJBwYGBQUEBAQDAwMDAgICAQEB"
+  },
+  {
+   "cat": "win",
+   "id": "win_sitar_chime_positive",
+   "name": "sitar chime positive",
+   "file": "win/sitar_chime_positive.wav",
+   "dur": 1.338,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "FRQTExEQHiEbFhkhHhwbGhgZFBMSEQ8LCQkJCQoHCAgGCAYGBQUFBAMDAwMDAwICAgICAgICAQEBAQEBAQEBAQEBAQEBAQEBAQEAAAEAAQAAAAAAAAAAAAAAAAAAAAAA"
+  },
+  {
+   "cat": "win",
+   "id": "win_sitar_chime_quick",
+   "name": "sitar chime quick",
+   "file": "win/sitar_chime_quick.wav",
+   "dur": 1.262,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "FRQSExEQGxoZGRMTEhERExUTDQwJCAgJCQgHBwcHBgUFBQUEBAMDAwMDAwMCAgICAgEBAQEBAQEBAQEBAQEBAQEBAQEBAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+  },
+  {
+   "cat": "win",
+   "id": "win_sitar_inn",
+   "name": "sitar inn",
+   "file": "win/sitar_inn.wav",
+   "dur": 4.12,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "FRMTDw8NDAsKGBYUEg8XGhYSEA8NDQ0WFRMSDw0MCAcVFBIQDw0MCwYXFhIQDQ4MDBkaFhsfHBgVFhwZHB4eGhsVFRAQDwwLCwoLCAYFBQQDAwMCAgIBAQEBAQEAAAAA"
+  },
+  {
+   "cat": "win",
+   "id": "win_sitar_level_complete",
+   "name": "sitar level complete",
+   "file": "win/sitar_level_complete.wav",
+   "dur": 3.895,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "FRMTEA8ODBcYFxUUEA4NGRkREQ8NDRoVFhESDg0UGxoVEhENDR8WExIPDA0VFhMPDg4NCAYGBQQDAwIiHxcUEgsKMikeGhUPCwgIBgUEAwICAgIBAQEBAQEBAQEAAAAA"
+  },
+  {
+   "cat": "win",
+   "id": "win_sitar_level_start",
+   "name": "sitar level start",
+   "file": "win/sitar_level_start.wav",
+   "dur": 3.12,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "FBETExEPDg8NDAsKGBQYFx0fHBwaFxcWERAQIRkcGBwbHRshICUfHx4gICUqKCkkIBojIyYmJSEgHh0dGBMTEhMSDw8MDAwLCAkIBwcFBAMDAwICAgEBAQEBAQEBAAAA"
+  },
+  {
+   "cat": "win",
+   "id": "win_sitar_positive_long",
+   "name": "sitar positive long",
+   "file": "win/sitar_positive_long.wav",
+   "dur": 2.35,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "DxUREBISFiMaGBoaHR0aHx4cIjMpJSgfJR4aHhsYEyQkHiQhHDcvKCMlIhwZGxoUEhIREBIRDwsJCQgHBwcFBgYFBQUEBAQDAwICAgIBAQEBAQEBAQEBAQEBAQAAAAAA"
+  },
+  {
+   "cat": "win",
+   "id": "win_steel_drums_chime_positive",
+   "name": "steel drums chime positive",
+   "file": "win/steel_drums_chime_positive.wav",
+   "dur": 1.146,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "KxsaGxYUMigjIB4gIi0oJB4dGBoTExUSEA4ODgwNDAwNCgsKCw4PDQwMDAsODg0KCQsICQsLCQgHBgYHBwUFBQUFBAUDBAMEBAQDAwMDAwMCAwICAgICAgIBAQEBAQEB"
+  },
+  {
+   "cat": "win",
+   "id": "win_steel_drums_chime_quick",
+   "name": "steel drums chime quick",
+   "file": "win/steel_drums_chime_quick.wav",
+   "dur": 1.07,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "KxsaGxsWGjkhHhccGxoaFxMRDw8PDgwNDAsKCgkJCAkICAgICAgICAgIBwcHBwcHBwYGBgUGBgYGBQYFBQUFBQQFBAQEBAQDAwMDAwMCAgICAgIBAgEBAQEBAQEBAQEB"
+  },
+  {
+   "cat": "win",
+   "id": "win_steel_drums_inn",
+   "name": "steel drums inn",
+   "file": "win/steel_drums_inn.wav",
+   "dur": 3.622,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "KxkaFBANEAsLCS0cGBQPES8iHhcUEg4PCgouHSAWFBALCwkILRwaFBIPDgsKCS4cHhUTEA4NCQkuHRk1MiMeGxgXMiEeNDAmHxkXFhEOEAwLCwoHBgYFBAQDAgIBAQEB"
+  },
+  {
+   "cat": "win",
+   "id": "win_steel_drums_level_complete",
+   "name": "steel drums level complete",
+   "file": "win/steel_drums_level_complete.wav",
+   "dur": 3.697,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "KxkaFBANECcwHRoVERENLx4fFhERDgouHR4cFBERDTAgGxQREA4JLhwXFBAPDCsnHhgTDgsKCggHBwcHBgUyKx8cEg4NDD00KB8aFRESDg8RDQ4MCQoIBgcEAwQCAwIC"
+  },
+  {
+   "cat": "win",
+   "id": "win_steel_drums_level_start",
+   "name": "steel drums level start",
+   "file": "win/steel_drums_level_start.wav",
+   "dur": 2.62,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "LRgXFxcUERARDAoMDCYwHBkfPTUgHBsfHRYVFBQPDg4zJB0bMDEnIyM6JiEhLTsvJi5bTysrKiYmLSBLSR8wJxwoHhgaFxcRFA4OCwsPDwwJCgYHBgUFBAMCAgEBAQEC"
+  },
+  {
+   "cat": "win",
+   "id": "win_steel_drums_positive_long",
+   "name": "steel drums positive long",
+   "file": "win/steel_drums_positive_long.wav",
+   "dur": 1.898,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "LSoWFhURFCk6KSQiGB4iRDotHhwkGRxELSwnJB0cFRsYFhoZFhRPLiYjICYgQ0IqLCgpHR4ZGxcSFRQQERIODQwJCQoKCAkICAcGBQUFBAQEAwMDAwICAwIBAQEBAQEB"
+  },
+  {
+   "cat": "win",
+   "id": "win_synth_bass_chime_positive",
+   "name": "synth bass chime positive",
+   "file": "win/synth_bass_chime_positive.wav",
+   "dur": 0.499,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "FRYWFRUUFBMTFBMUFBQXJhoXHyAmIxUjJiUUHhk3NycmJikpHCkjGScmKykiIh8eHRsbGxkaGRgZGBYTEA4MCgkHBwYFBAQDAwICAgIBAQEBAQEAAAAAAAAAAAAAAAAA"
+  },
+  {
+   "cat": "win",
+   "id": "win_synth_bass_chime_quick",
+   "name": "synth bass chime quick",
+   "file": "win/synth_bass_chime_quick.wav",
+   "dur": 0.498,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "FxgXGRcWFxYWFhUWFRUfKCcoJyYnJSYmJiYjJyYjIyAcHRwVGBUUFBUUExEPCwcHCw8REhQUFBMTExIQDQsJCAcGBQQEAwMCAgICAQEBAQEBAQAAAAAAAAAAAAAAAAAA"
+  },
+  {
+   "cat": "win",
+   "id": "win_synth_bass_inn",
+   "name": "synth bass inn",
+   "file": "win/synth_bass_inn.wav",
+   "dur": 3.074,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "GRcVFBQTExISEhEhIxkVFBMSEiIYGRQTEhINExMSEyQbFxUTFBMTExMTEyYaFxUVEhQTExMTJyAZFhMSEhESExMSIh0ZFiYpKCYlFRISGBsWFCknJSEgGBUUEAYCAQAA"
+  },
+  {
+   "cat": "win",
+   "id": "win_synth_bass_level_complete",
+   "name": "synth bass level complete",
+   "file": "win/synth_bass_level_complete.wav",
+   "dur": 3.201,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "GRcVFBQTExISIxoXFBISEhITJBoWFRUUFBMTJBsXFRMSEhERIxoVFRISERMTJRkWFRQTExMTIxkWFBQTExMTEwcDAQAAAAAJKigpJygoKignWDc+Ozs6PDM4NRIIAgEA"
+  },
+  {
+   "cat": "win",
+   "id": "win_synth_bass_level_start",
+   "name": "synth bass level start",
+   "file": "win/synth_bass_level_start.wav",
+   "dur": 2.199,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "GRcWFhUVFRQUFBMTExMSEiQhGRYWFSQcFxYTExISEhIREREREBAcHhcYFRYhHhgVFiYhGhYWFyEcGBUWMzQrKCgmGw0GAwwsKikoKCYmJiUkIyMjIiEbHxQKBQMBAQAA"
+  },
+  {
+   "cat": "win",
+   "id": "win_synth_bass_positive_long",
+   "name": "synth bass positive long",
+   "file": "win/synth_bass_positive_long.wav",
+   "dur": 1.326,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "FRQUFBQTExQTExMiHRoXFhQUExMSJCccHRYZFRYVFRUeNzItKykjHyUkJCMjJCQkJSEXEAsHLSwrKSkoIhoRCgcrKiooKCgjJCQkIyMkIyQkJR0TDQkGBAMCAQEAAAAA"
+  },
+  {
+   "cat": "win",
+   "id": "win_vibraphone_chime_positive",
+   "name": "vibraphone chime positive",
+   "file": "win/vibraphone_chime_positive.wav",
+   "dur": 1.365,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "Gg0QEREeGh0eIjEpLC8sKC40NjgzLykoLCsoJh8jJCQiIB8cHR4fHRwYGRoaGBYUFBUVFRIQDg4ODQsIBwcHBgQEAwMDAgICAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQAA"
+  },
+  {
+   "cat": "win",
+   "id": "win_vibraphone_chime_quick",
+   "name": "vibraphone chime quick",
+   "file": "win/vibraphone_chime_quick.wav",
+   "dur": 1.29,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "Gg0NEREnGhoeISAfISQmJikqKicnIyIeHBsbGxsaGhsbGhoaGRgWFhUUFBQTEhIRERAPDg4MCwsKCQgICAcGBQQEBAMDAgICAQEBAQEBAQEBAQEBAQEBAQEBAQEBAAAA"
+  },
+  {
+   "cat": "win",
+   "id": "win_vibraphone_inn",
+   "name": "vibraphone inn",
+   "file": "win/vibraphone_inn.wav",
+   "dur": 3.868,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "GhkTDQkNDg0NJiYiGRQaMS4fIB4eIRsZJi0uHhwgIyIbGCwpHxYXHyEdGCksIx4SGx0eGCcpKSQgHx4eGSE3MCotQ0E9MDU7NS0oISEdGBUWFhAMCwkGBAMCAQEAAAAA"
+  },
+  {
+   "cat": "win",
+   "id": "win_vibraphone_level_complete",
+   "name": "vibraphone level complete",
+   "file": "win/vibraphone_level_complete.wav",
+   "dur": 3.96,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "GhkTDAkNDiIkHhgWGh0sLysgHx8eJi4nIhwcHRssLCghICAgLyooHCEkIyMhISgpJSEhHhoaGRURDyEqJigqKyMlKDE3Oj09MS0mIiMYFBMTEA4KCAcEAwICAgEBAQEA"
+  },
+  {
+   "cat": "win",
+   "id": "win_vibraphone_level_start",
+   "name": "vibraphone level start",
+   "file": "win/vibraphone_level_start.wav",
+   "dur": 3.022,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "HRkVDggNEhMTEA4OKCYeFycmJiYkIB0oJycjKC0qJCInHh4zJSYlKyQkJz1LREJKRENCRVFUSkRDRzpGOC8sLzQgLBwiFhwWFxIREA0NCQcEBAMCAgEBAQEBAAAAAAAA"
+  },
+  {
+   "cat": "win",
+   "id": "win_vibraphone_positive_long",
+   "name": "vibraphone positive long",
+   "file": "win/vibraphone_positive_long.wav",
+   "dur": 2.299,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "GxseIiAeLDM+Rj85ODdEQkY5SVFYUU9OS0hEQUA8NjlAPj4yNTYyMTpAQDgyNzY2OTcyLSwsKy8uLSkmIyEjIyEeGhUTEhAOCwoHBQQDAwICAgEBAQEBAQAAAAAAAAAA"
+  },
+  {
+   "cat": "win",
+   "id": "win_xylophone_chime_positive",
+   "name": "xylophone chime positive",
+   "file": "win/xylophone_chime_positive.wav",
+   "dur": 1.042,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "MSYjIjUmHT80LjY6KiUxLi0wNTA2MS4iHBcYFxUVEhMSFRUVExEREA8PDg8NDgsKCQgHBwcHBwYFBAQEBAQDAwMDAgICAgICAgEBAQEBAQEBAQEBAQEBAQEBAAAAAAAA"
+  },
+  {
+   "cat": "win",
+   "id": "win_xylophone_chime_quick",
+   "name": "xylophone chime quick",
+   "file": "win/xylophone_chime_quick.wav",
+   "dur": 1.034,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "MSYjIjUmHUA2MC0zODg0KykhHBgXFRgXFRUVFhIRERIQDw8PDw4NDQwMCwoJCAgHBgYFBQQEBAMDAwMCAgICAgIBAQEBAQEBAQEBAQEBAQEBAQEBAQEAAAEAAAAAAAAA"
+  },
+  {
+   "cat": "win",
+   "id": "win_xylophone_inn",
+   "name": "xylophone inn",
+   "file": "win/xylophone_inn.wav",
+   "dur": 3.677,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "Hh4TDg0KCAcHBx4aDgoNCx4cFAwQCwkHBgUeGhUQBwYIBgQDHRoUDw4NDAwIIhwXDA0NCgcGBSAfFxwiJhMSDgwfHBYfJxwVDwsJDAcFBAQDAwICAQEBAQEAAAAAAAAA"
+  },
+  {
+   "cat": "win",
+   "id": "win_xylophone_level_complete",
+   "name": "xylophone level complete",
+   "file": "win/xylophone_level_complete.wav",
+   "dur": 3.399,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "Hh4TDw4KCAceGxoNDA4MBwYgGhcRDQ4NDSYgFxMQDAkICBwbEAsODAcGHx0ZEwoGCAkGHR4TEg4PDgkHBgUEAwICAQ4zMSoRDwkKCDVAPCEWERANCggGBAMCAQEBAQAA"
+  },
+  {
+   "cat": "win",
+   "id": "win_xylophone_level_start",
+   "name": "xylophone level start",
+   "file": "win/xylophone_level_start.wav",
+   "dur": 2.66,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "HRkWFA8MDgwMDAsJBxwcHBgXIhoYDwwQDQwIBwYGBSAcHBkRHCEiHiAgHxwWICAfHC8tMSIcEQ8PDjUvOB4hGxkYFRIODQsJCQgGBQQDAwICAQEBAQEBAQEAAAAAAAAA"
+  },
+  {
+   "cat": "win",
+   "id": "win_xylophone_positive_long",
+   "name": "xylophone positive long",
+   "file": "win/xylophone_positive_long.wav",
+   "dur": 1.643,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "Hh0eGRMQDw0OKB0fGhIQDQ0NJR0iGxkWEg8pLC4xKCIjHR0XFhgYFhIPDAwpKTUtLSQZFRAuLTYuLiIhIBkXGBgYEw8ODAoJCAgHBgYGBQQDAwICAgEBAQEBAQEBAAAA"
+  },
+  {
+   "cat": "lose",
+   "id": "lose_8_bit_defeated",
+   "name": "8 bit defeated",
+   "file": "lose/8_bit_defeated.wav",
+   "dur": 3.079,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "HyEhISEhISEhIyMjIiIjIyEjIiIiISIiIiIiIiIiIiETEhISEhISICMhJCIjIyIhISEhISEhIiIjIiIhIiMhEhEREREREREREREREREREREREREREREREREREREREQUA"
+  },
+  {
+   "cat": "lose",
+   "id": "lose_8_bit_negative",
+   "name": "8 bit negative",
+   "file": "lose/8_bit_negative.wav",
+   "dur": 0.83,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "Cg4QERISEhISEhISEhISEhISEREREhISEhISEhISEhISEhIRERESEhISEhISEhISEhISEhIQERISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEggDAQEAAAAA"
+  },
+  {
+   "cat": "lose",
+   "id": "lose_8_bit_negative_long",
+   "name": "8 bit negative long",
+   "file": "lose/8_bit_negative_long.wav",
+   "dur": 0.828,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "Cg4QERISDxAREhISEhESEhISERISEhITEhISEhISEBEREhISEhISEhIRERISEhIREhIREhIQERERERIREhISEhIREhISEhISEhISEhISEhISEhISEhISEggDAgEAAAAA"
+  },
+  {
+   "cat": "lose",
+   "id": "lose_8_bit_negative_quick",
+   "name": "8 bit negative quick",
+   "file": "lose/8_bit_negative_quick.wav",
+   "dur": 0.378,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "BQkMDg8QEBERERISEhISEhISEhUaHB4eICEgISMhISEiISIjISEhHiIhHyAhISIhISEiISEhIyEhIR0ZFxUUExMTEhISEhISEhISEhIOCQYEAwIBAQEAAAAAAAAAAAAA"
+  },
+  {
+   "cat": "lose",
+   "id": "lose_brass_defeated",
+   "name": "brass defeated",
+   "file": "lose/brass_defeated.wav",
+   "dur": 3.1,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "PU1SUktKSkJHUm9yUnJLaEpSVVBMSkRDTlRQVlBPTkU6Ojw6ODU1QGJ6bWNVR0NPTExMTUlEREpSWG1VUU0zPz08PDkzMzkzMzEuLC4sLCopKigoJycrJyUkIiUjHQUB"
+  },
+  {
+   "cat": "lose",
+   "id": "lose_brass_negative",
+   "name": "brass negative",
+   "file": "lose/brass_negative.wav",
+   "dur": 0.852,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "CiA5P0NHSlFQUlJQUlJQTUo/KTZFQUVGTVFQUVFNUU9OSkEmPUhMT1JUUlFPTU9QUlBPQzZEQkhMU1JRUVBOTFBPUE9OTkxMTEpHR0hIRkdISEZGQzoiFgwIBAMCAQEA"
+  },
+  {
+   "cat": "lose",
+   "id": "lose_brass_negative_long",
+   "name": "brass negative long",
+   "file": "lose/brass_negative_long.wav",
+   "dur": 0.849,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "DRkwOT9ALSI4PD9ALiE5OUI/Ny03PEAyHy44PjorITE0Nz8eMTA1NzQbNTI6MCIwNTI6KB0kMjg8LiIyMjg7Ix03ODc4Ojk6Ojw7ODc5Ojc3ODgzNDMWDgkGBAMBAQAA"
+  },
+  {
+   "cat": "lose",
+   "id": "lose_brass_negative_quick",
+   "name": "brass negative quick",
+   "file": "lose/brass_negative_quick.wav",
+   "dur": 0.4,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "BAsNHicyOjw/QUJGRkhJR0dOUFdZUGhAR09QU1RPTkJmljxITktPSEdLTU9LUlJLRYaKQkpKSk1MTE5OTkxNV1JISUlLR0dISTwoIRsWDw0KCQcFBAMDAgIBAQEBAAAA"
+  },
+  {
+   "cat": "lose",
+   "id": "lose_grand_piano_defeated",
+   "name": "grand piano defeated",
+   "file": "lose/grand_piano_defeated.wav",
+   "dur": 3.89,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "SVA5OTAtKzs7MiooNTgsKCUlHi8nIiIgHkVEQT8tKjUtMSwpLDhCRDMwKj80KiEbGjc9MTgrMCsnJSIfHx0cGRkYFhUXGBESEhASDAcFAwICAQEBAAAAAAAAAAAAAAAA"
+  },
+  {
+   "cat": "lose",
+   "id": "lose_grand_piano_negative",
+   "name": "grand piano negative",
+   "file": "lose/grand_piano_negative.wav",
+   "dur": 1.519,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "FSUlIiMfHBsZFy02ISskIyEYHBk4KigtHiQeGhwbGy0oHiIXGBkUFRUUExUSEA8ODQoJCAcGBQUEAwICAgICAQEBAQEBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+  },
+  {
+   "cat": "lose",
+   "id": "lose_grand_piano_negative_long",
+   "name": "grand piano negative long",
+   "file": "lose/grand_piano_negative_long.wav",
+   "dur": 1.639,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "EysyMTdJLC4tKCUoIS02LigkJiglKjEiLyshJykqMDczLDwzKCccIiMgGxkcFBENDAkHBwYFBAMDAwICAgIBAQEBAQEBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+  },
+  {
+   "cat": "lose",
+   "id": "lose_grand_piano_negative_quick",
+   "name": "grand piano negative quick",
+   "file": "lose/grand_piano_negative_quick.wav",
+   "dur": 1.11,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "DCIoHxwbGykhJigqKB8kOjceIx0oKxgaFx4bEREMEAsKCQcKBwUFBAUEAwMDAwIBAQICAQEBAQEBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+  },
+  {
+   "cat": "lose",
+   "id": "lose_harpsichord_defeated",
+   "name": "harpsichord defeated",
+   "file": "lose/harpsichord_defeated.wav",
+   "dur": 2.998,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AjNGPkc4NDEsREdAOCskJRslJy8oIx8hGyQtJh8bGBoXNDQ7KiklKiQtNzotKSMjICosJyIiGx4eKSooJyEgHRwqLTAxMyclKCQcGBMSDgsLCggHBQUEBAMDAgICAQEB"
+  },
+  {
+   "cat": "lose",
+   "id": "lose_harpsichord_negative",
+   "name": "harpsichord negative",
+   "file": "lose/harpsichord_negative.wav",
+   "dur": 1.448,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AAAZHR0cGxkYFRQRFyEiJjQxHy8kJygnMy8mKSwfHxoiJyglJSQjHiAdGB0cFRwaFhYVEhEQDg4PDQwJCAgHBwYFBQUFBAQDBAMDAwICAgICAgEBAgEBAQEBAQEBAQEA"
+  },
+  {
+   "cat": "lose",
+   "id": "lose_harpsichord_negative_long",
+   "name": "harpsichord negative long",
+   "file": "lose/harpsichord_negative_long.wav",
+   "dur": 1.546,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AQETHRghJSIoLjczOC01RUU3ODA7Mi9HQDg6OzxINDY1PDc4O0I7PEgvODctLDknICgmIhofHh4UFBIRDg4ODwsKCgkIBgkIBgQGBQQDBAMDAwMCAgICAgIBAQEBAQEB"
+  },
+  {
+   "cat": "lose",
+   "id": "lose_harpsichord_negative_quick",
+   "name": "harpsichord negative quick",
+   "file": "lose/harpsichord_negative_quick.wav",
+   "dur": 1.146,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AAAMICAbISomLCYpKSUsLDhNNjc2Mjs0LC4sMCAmKSkpHysjHR0YHxcXFRASEBEODQwKDAoICAgICAYHBgYEBAQEBAMDAwMDAgICAgICAgICAgEBAQEBAQEBAQEBAQEB"
+  },
+  {
+   "cat": "lose",
+   "id": "lose_music_box_defeated",
+   "name": "music box defeated",
+   "file": "lose/music_box_defeated.wav",
+   "dur": 3.498,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "N0s+PkI/OzhEQDU1LzE7My03NzM1QTsxNCkrL1VIRTYyQy8yLysqJSUzLSctJSonNC8yLyglJjRJPTpAMiwwLiYjJCggHhwcGxocGRYWEhMQDAwKCAYGBQQDAwMCAgIC"
+  },
+  {
+   "cat": "lose",
+   "id": "lose_music_box_negative",
+   "name": "music box negative",
+   "file": "lose/music_box_negative.wav",
+   "dur": 1.948,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "DiEgGxYVExUYKiAkHh8fFzAlKSgoKig5LzApJiAoISccIB4hHyIdHhwdIBsjGCETHhAZDxQOEw0RDg8ODQwKCwgKBgkGBwUHBQYEBQQEAwQEAwMCAgICAQIBAQEBAQEB"
+  },
+  {
+   "cat": "lose",
+   "id": "lose_music_box_negative_long",
+   "name": "music box negative long",
+   "file": "lose/music_box_negative_long.wav",
+   "dur": 2.046,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "Dw0jKSEjNSw7QTs6RDY0Q0dLRzRXL1NZMlI7dEw8OTxpRz47OyRCNDQiOSkyMCM0Jh8vHh8pGhIjJRgUDhMaGQ8OCwoRCgkJBwgKBgYFBQUEBQMCAwICAgIBAQEBAQEB"
+  },
+  {
+   "cat": "lose",
+   "id": "lose_music_box_negative_quick",
+   "name": "music box negative quick",
+   "file": "lose/music_box_negative_quick.wav",
+   "dur": 1.646,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "Dg0hHiAlGSwtKig0JyMxIBQsHhwrIBwpKBgaJRgWIhYWHxYWGxgUFBgTFBMUEg8UEBARDw4PDgsKDAoICgsGBgkFBQgFBQYGBAQFAwMEAwMDAgIDAgICAgEBAQEBAQEB"
+  },
+  {
+   "cat": "lose",
+   "id": "lose_sitar_defeated",
+   "name": "sitar defeated",
+   "file": "lose/sitar_defeated.wav",
+   "dur": 3.498,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "KC8qLiokIjEnHiEZFxgfGRoZExISHhwXEhAOFichJCgjJCEnIh0dGxYeIB0dHRcVHxwaFxcTEicoJCgmIx8hGh4UExYTDg4MDg8LDQkHBgUFBAMDAgICAgEBAQEBAQEA"
+  },
+  {
+   "cat": "lose",
+   "id": "lose_sitar_negative",
+   "name": "sitar negative",
+   "file": "lose/sitar_negative.wav",
+   "dur": 1.662,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "FRITEw8ODg4MHxoYHBgZEhAWHhcbFxUVEg8ZGhoZGhYUFhgPEA4PDw0MDQ0LCAgHBwgFBwUFBQYFBAQEBAMDAwMDAgICAgICAgIBAQEBAQEBAQEBAAAAAAAAAAAAAAAA"
+  },
+  {
+   "cat": "lose",
+   "id": "lose_sitar_negative_long",
+   "name": "sitar negative long",
+   "file": "lose/sitar_negative_long.wav",
+   "dur": 2.046,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "FRURHBchLCUjJCIsMTEwMSUsMywnJjYrMDE2Oi0tKCcpKyEkJSImHxofHCAeGRcWFhUVExAWEA8PDQ0KDQoMCwkHBgUHBQUEBAQEAwICAgICAgECAQEBAQEBAQEBAQAA"
+  },
+  {
+   "cat": "lose",
+   "id": "lose_sitar_negative_quick",
+   "name": "sitar negative quick",
+   "file": "lose/sitar_negative_quick.wav",
+   "dur": 1.475,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "EBQREhMbHBcgHyAoJh0dJhkXGR4VFxoYEBMVEw8PEA8ODQ4NCwoJCgcICAgIBwUFBgYEBQYFBAUEBAMEBAMCAgICAgICAgECAQEBAQEBAQEBAQEBAAEAAAAAAAAAAAAA"
+  },
+  {
+   "cat": "lose",
+   "id": "lose_steel_drums_defeated",
+   "name": "steel drums defeated",
+   "file": "lose/steel_drums_defeated.wav",
+   "dur": 2.998,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "Szo0KzUvIR87LCMlIBscFzohIRoWFRAMKx0bFRUSDw9NOCknJzAhITAnJSAfGxwZMyckHxcWERA5JR8XFxISEEk6MCktJSEcIR0cFxkTExAQDQsKCAYFBAQFAwMCAwID"
+  },
+  {
+   "cat": "lose",
+   "id": "lose_steel_drums_negative",
+   "name": "steel drums negative",
+   "file": "lose/steel_drums_negative.wav",
+   "dur": 1.448,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "KhsZGxcSFA8QECkkJBodFhMTERAuIyQdHBkVFRMQLycgIx4eFhcYERUREhESDwwMDAwLDQsMBwoMCAYKCAYJBwgHBQYFBAUEAwQDAwMDAgMDAgMCAgIBAQEBAQEBAQEB"
+  },
+  {
+   "cat": "lose",
+   "id": "lose_steel_drums_negative_long",
+   "name": "steel drums negative long",
+   "file": "lose/steel_drums_negative_long.wav",
+   "dur": 1.546,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "KyMYMi0dM0AsPz4pR0YzPjRKLUI9M088LzlDLUA3MTszRWVmPj0mJTIsMzsjKyknIiYhIRQdEyEXHhgcDhQOFQoQExINCQwKBQcJBwUFBQUEAwMFAgIDAgIDAgICAQEC"
+  },
+  {
+   "cat": "lose",
+   "id": "lose_steel_drums_negative_quick",
+   "name": "steel drums negative quick",
+   "file": "lose/steel_drums_negative_quick.wav",
+   "dur": 1.146,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "LCgaGBYbOjAiKBscID4kJCkXJCYgHxoaHRsSFRUYEhIREhILDg4SDgsKCgwLBgkHCQgGBwcICAYHBgcFBQYFBgQFBAQFBAMDBAMDAwIDAwICAgICAQEBAgEBAQEBAQEB"
+  },
+  {
+   "cat": "lose",
+   "id": "lose_synth_bass_defeated",
+   "name": "synth bass defeated",
+   "file": "lose/synth_bass_defeated.wav",
+   "dur": 3.2,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "KyooJyUkIykrJiMhIh4bKyUeFxYWFiYfISAjGSIhIhoUExMTEignJSQkIiEgKSUiISAfFSckIB4fFB8RIBsVFBMSEhISEREREA8QDw4ODQ0MDAwODg4ODw8PDwYCAQAA"
+  },
+  {
+   "cat": "lose",
+   "id": "lose_synth_bass_negative",
+   "name": "synth bass negative",
+   "file": "lose/synth_bass_negative.wav",
+   "dur": 0.951,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "FhUVFBQUFBQUFBEKEBMTIhcVGxgTExUWFBQQCxESIRYWHBkUExUWFBMUFBQSFhgcGxkVFBUVFBQUFRQVEw8HDBIUFBQTExMTExMSExIOCggGBAMCAgEBAQEAAAAAAAAA"
+  },
+  {
+   "cat": "lose",
+   "id": "lose_synth_bass_negative_long",
+   "name": "synth bass negative long",
+   "file": "lose/synth_bass_negative_long.wav",
+   "dur": 0.948,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "GBgZFxYoJh0VFiIjJCMbKyYeGxYiIRYeHiYjGB0dJyMcExQjISEgGyEhFxETGCMfGBMdIRwRExcnJSEcFhQREhMUExMTExMSExITExIOCgcGBAMCAgEBAQEAAAAAAAAA"
+  },
+  {
+   "cat": "lose",
+   "id": "lose_synth_bass_negative_quick",
+   "name": "synth bass negative quick",
+   "file": "lose/synth_bass_negative_quick.wav",
+   "dur": 0.498,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "FxcXFxcXFhYWFhUVFRUnKiYjFxQVFhYnKCYlHRcmKSoqKSgrIxYVFhYUFiUkIR0VFRQTExMTExUUEhIPDQsJCAcGBQQEAwMCAgICAQEBAAAAAAAAAAAAAAAAAAAAAAAA"
+  },
+  {
+   "cat": "lose",
+   "id": "lose_vibraphone_defeated",
+   "name": "vibraphone defeated",
+   "file": "lose/vibraphone_defeated.wav",
+   "dur": 3.273,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "R2ZpZE1bYl5kQkRFRUNIPzc2ODM1NUQvLCcgJCwzTWZyZV9dYVVMQk9ESzo0QTwvMzIpQDotJScnIi9FYFxdaEljRVM8QEU9OjMnLSooHxkdGRYQCwgFBgQDAgEBAQEA"
+  },
+  {
+   "cat": "lose",
+   "id": "lose_vibraphone_negative",
+   "name": "vibraphone negative",
+   "file": "lose/vibraphone_negative.wav",
+   "dur": 1.673,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "GA8QEBAQDw4ZFyUkIiMWGRInHi0sHSgVIiEeLx8tKCIkISUeKB8pIicnFyQhHCIVIxMmJBgiDBsWFBcOFxITEw0ODQwMCgoKCAgFBQQDAwICAgICAQEBAQEBAQEBAQEB"
+  },
+  {
+   "cat": "lose",
+   "id": "lose_vibraphone_negative_long",
+   "name": "vibraphone negative long",
+   "file": "lose/vibraphone_negative_long.wav",
+   "dur": 1.862,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "HBgtKSYtQ0UxNUFPUllWYVN1RoJZXENGe6BJU2Sxp2g+TkefYmM8TFBuU1hUNEU6RlsvNTYlLkErKy0WGyUmIhMTDRQZFg0MBQQICQQFAwIDBAICAQEBAQEBAQEAAAAA"
+  },
+  {
+   "cat": "lose",
+   "id": "lose_vibraphone_negative_quick",
+   "name": "vibraphone negative quick",
+   "file": "lose/vibraphone_negative_quick.wav",
+   "dur": 1.498,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "HBcZFhsbFB8eKScqHh0qIRocIxcOJiQRFiskFCApGw4kJRIXJR0XHyEWFBwZFhgbFxcYFRYOEBESDA0OCQkKCgUFBgUDBAUDAgMDAgICAgEBAQEBAQEBAAAAAAAAAAAA"
+  },
+  {
+   "cat": "lose",
+   "id": "lose_xylophone_defeated",
+   "name": "xylophone defeated",
+   "file": "lose/xylophone_defeated.wav",
+   "dur": 2.938,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "P0YzLSQfGRQrHxgSDQ4KBxceHBsQDQsKGh0fGw4JCAgpNzwqHxgYFxMiJRsbFxcVDiEiHRcVDxAOKB0XEQoLBgY0PjEjGRsUDw8ODAoJCAYGBQQDAwMCAgIBAQEBAAAA"
+  },
+  {
+   "cat": "lose",
+   "id": "lose_xylophone_negative",
+   "name": "xylophone negative",
+   "file": "lose/xylophone_negative.wav",
+   "dur": 1.344,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "IhobGhgVFRAKCAYcHhcZGhYYEw4KCCIVGRsYFRISDgwgIRcgHhgdGxcXEw8PERAQDg4ODg4NCwoJBwcHBgUFBQUEAwMDAgMCAgICAgIBAQEBAQEBAQEBAQAAAAAAAAAA"
+  },
+  {
+   "cat": "lose",
+   "id": "lose_xylophone_negative_long",
+   "name": "xylophone negative long",
+   "file": "lose/xylophone_negative_long.wav",
+   "dur": 1.25,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "HBIRHCMbFiEmIhcfKywlJTEsLykaGR0ZFRESERAQCw0KDQoHCAoGBggEBgUDBQQEBAMDAwMDAwIDAgEDAgECAgECAQEBAQEBAQEBAQEBAQEAAQEBAAEAAAAAAAAAAAAA"
+  },
+  {
+   "cat": "lose",
+   "id": "lose_xylophone_negative_quick",
+   "name": "xylophone negative quick",
+   "file": "lose/xylophone_negative_quick.wav",
+   "dur": 1.087,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "HxYWGRoUESIdGh4cGikrGyIeGxsTFRMUFxESDg4ODQsMCwsKCgoJCgcKCgYIBQcGBQcDBgUEBQIEAwMEAQMCAgMBAgECAgECAQEBAQEBAQEBAQEBAQABAQAAAAAAAAAA"
+  },
+  {
+   "cat": "mystery",
+   "id": "mystery_8_bit_mystery",
+   "name": "8 bit mystery",
+   "file": "mystery/8_bit_mystery.wav",
+   "dur": 1.211,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "FyAgISEhIiEiIiEhISEhISEhISEdIiEhISEhISEhISEhISEhISEhISIjIyQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkDwQBAAAA"
+  },
+  {
+   "cat": "mystery",
+   "id": "mystery_brass_mystery",
+   "name": "brass mystery",
+   "file": "mystery/brass_mystery.wav",
+   "dur": 1.226,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "ETA9P0lHSktKSEpLT0tJR0RCQUU1PERPS1FQTlJLSUtKRkZKQ0hBQDRESk9UVFJSTk5MUU9NTUlIRkxIRkRCQkA/QD0/Pjs6PTs4ODk6NDY4ODU0NTQzNDAeDgYDAgEA"
+  },
+  {
+   "cat": "mystery",
+   "id": "mystery_grand_piano_mystery",
+   "name": "grand piano mystery",
+   "file": "mystery/grand_piano_mystery.wav",
+   "dur": 1.998,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "Hj9FRj87Ni0qJyQjMEk6OTwxKCYoJB4cJzU2MiclJCMiICIhIiAgHRsaGRgYGBUTEA4NDA0NDAoIBgUEBAMDAgICAQEBAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+  },
+  {
+   "cat": "mystery",
+   "id": "mystery_harpsichord_mystery",
+   "name": "harpsichord mystery",
+   "file": "mystery/harpsichord_mystery.wav",
+   "dur": 1.497,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AQEfJSosMzAoMiUmKScmIyIgKTM5MDYuLzUqLigwJSQlKSssQD0uMzIuKCYnHyEkIx0aFhYSEQ8RERANCwoLCQgHCAcHBQUFBQQEAwMDAgICAgICAQEBAQEBAQEBAQEA"
+  },
+  {
+   "cat": "mystery",
+   "id": "mystery_horror_sting",
+   "name": "horror sting",
+   "file": "mystery/horror_sting.wav",
+   "dur": 0.88,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AgUFCAgODw0RDhIWEA8OEA8PDQwTFhMaHhwiHRskHyMYHRMUFQ0SExANEAsNDQoLCwoHBwkGBgUGBQYEBAMDAwIDAwMDAgICAgICAQIBAQEBAQEBAQEBAAAAAAAAAAAA"
+  },
+  {
+   "cat": "mystery",
+   "id": "mystery_music_box_mystery",
+   "name": "music box mystery",
+   "file": "mystery/music_box_mystery.wav",
+   "dur": 1.997,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "DxkpHzIrJB8cGRkVHx4xMTAwJR8fHBseKCc7PS0yLSYmLiIqMCQkKR8jIx8hJB0aHxwZGhgSGhcVFRQTExEOEBANCwoKCgkIBwcGBQUEBQQEBAMDAgICAgIBAQEBAQEB"
+  },
+  {
+   "cat": "mystery",
+   "id": "mystery_sitar_mystery",
+   "name": "sitar mystery",
+   "file": "mystery/sitar_mystery.wav",
+   "dur": 1.997,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "DxYYGhobGhcWFhcWGSElIycmIB4cGxkbIycmICAgIyMaFxkaFxgbFxIRERISEA4QDQ8PDAoKCQkIBgcFBQUFBAQDBAICAgICAgICAQIBAQEBAQEBAQEBAQAAAAAAAAAA"
+  },
+  {
+   "cat": "mystery",
+   "id": "mystery_steel_drums_mystery",
+   "name": "steel drums mystery",
+   "file": "mystery/steel_drums_mystery.wav",
+   "dur": 1.497,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "TDcoHCMfGhMYHSEgHhcQD0s0KSgsIRoeIyshGhoXFRhRPi0nKRoiKSYbGB4bFhkUFxUSEQ4TDhMODgwNDA0MDAoKCAcGBgUEBAMEAwMDAwMCAgICAgICAQEBAQEBAQEB"
+  },
+  {
+   "cat": "mystery",
+   "id": "mystery_synth_bass_mystery",
+   "name": "synth bass mystery",
+   "file": "mystery/synth_bass_mystery.wav",
+   "dur": 1.325,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "KyoqKSkoJygmJiYlJiUkJCMjQkEpKykqKSYmJSYkIyQkIyIiKTQrKykrKSkoJyQiHhkhJCUkIyMjIyMjIyQjIyQjJCMjJCMjIyMjIh0YHiEhIRoTDAcFAwICAQEAAAAA"
+  },
+  {
+   "cat": "mystery",
+   "id": "mystery_vibraphone_mystery",
+   "name": "vibraphone mystery",
+   "file": "mystery/vibraphone_mystery.wav",
+   "dur": 1.723,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "ICszLCwrJSEiJicpLC49SDE/SDw1Rz4qSUojO0RRRUhdSEFZOz0/Sjk0STwnNjolNjwwNDQvISklGyAgHB0eHBgYFhQUFBMSEQ8NCggHBQUFBAQEAwMCAgEBAQEBAQEA"
+  },
+  {
+   "cat": "mystery",
+   "id": "mystery_xylophone_mystery",
+   "name": "xylophone mystery",
+   "file": "mystery/xylophone_mystery.wav",
+   "dur": 1.445,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "MSYqNSAgIB8aGBcWFhQUEQ0+JzMpJyglHRwcGhgWEhAPJSYnNDMyJiQZFxIOEBEQExEPDQ0MCwoKCQgHBwYFBQQEBAQDAwMDAgICAQEBAQEBAQEBAQEBAQAAAAAAAAAA"
+  },
+  {
+   "cat": "coins",
+   "id": "coins_coin",
+   "name": "coin",
+   "file": "coins/coin.wav",
+   "dur": 0.331,
+   "ch": 1,
+   "sr": 44100,
+   "peaks": "0qyGa2tra2tra2tra2tra2tra2tra2tra2tramhmZWNiYF9dXFpZV1ZUU1FQTkxLSkhHRUNCQD89PDo5NzY0MjEvLiwrKSgmJSMiIB8dHBoYFxUUEhEPDgwLCQgGBQMC"
+  },
+  {
+   "cat": "coins",
+   "id": "coins_coin_2",
+   "name": "coin 2",
+   "file": "coins/coin_2.wav",
+   "dur": 0.331,
+   "ch": 1,
+   "sr": 44100,
+   "peaks": "a1dENTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTQzMzIxMDAvLi0sLCsqKSkoJyYmJSQjIyIhIB8fHh0cHBsaGRkYFxYVFRQTEhIREA8PDg0MDAsKCQgIBwYFBQQDAgIB"
+  },
+  {
+   "cat": "coins",
+   "id": "coins_coin_3",
+   "name": "coin 3",
+   "file": "coins/coin_3.wav",
+   "dur": 0.507,
+   "ch": 1,
+   "sr": 44100,
+   "peaks": "0Zlra2tra2tra2tra2tramhnZmRjYmFfXl1bWllXVlVTUlFQTk1MSklIRkVEQkFAPz08Ozk4NzU0MzEwLy4sKyooJyYlIyIhHx4dGxoZFxYVFBIREA4NDAoJCAYFBAMB"
+  },
+  {
+   "cat": "coins",
+   "id": "coins_coin_4",
+   "name": "coin 4",
+   "file": "coins/coin_4.wav",
+   "dur": 0.477,
+   "ch": 1,
+   "sr": 44100,
+   "peaks": "0pRra2tra2tra2tra2traWhnZWRjYmBfXlxbWlhXVlRTUlFPTk1LSklHRkVDQkFAPj08Ozk4NzU0MzEwLy0sKyooJyYkIyIgHx4dGxoZFxYVFBIREA4NDAoJCAYFBAMB"
+  },
+  {
+   "cat": "coins",
+   "id": "coins_coin_collect",
+   "name": "coin collect",
+   "file": "coins/coin_collect.wav",
+   "dur": 1.403,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "Gg4PERwbHBorGCshLSovNDI+KUE6QD8sQDs9NTY0LDMnMSAsKCgsHCspJyYeIxgiGB8XGxwUGBITEg4QDA0JCwgIBwUFBAMDAgICAgICAgEBAQEBAQEBAQEBAQEBAAAA"
+  },
+  {
+   "cat": "coins",
+   "id": "coins_coin_jingle_small",
+   "name": "coin jingle small",
+   "file": "coins/coin_jingle_small.wav",
+   "dur": 0.58,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AAAAAAAAAAAAAAEBAwM5IBIGAwMDAgMCAwQLOiQKCgwaISweIRYWEA1FX0EoGB0QFBoVEBAPDxISFBdIUEIuKSMpLR0bHO7/aEQoPjkVDwsKFygfEwkIBQQEBQQDAwIC"
+  },
+  {
+   "cat": "coins",
+   "id": "coins_coins_gather_medium",
+   "name": "coins gather medium",
+   "file": "coins/coins_gather_medium.wav",
+   "dur": 0.882,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AgICAgICEAwaDRURBgoKEwgXDwUI1EVnP3EbDgkLDwoYP2s8b1pHWLDay5T32nVSRICodpiv/////73//8j//6+EXP/asnCmuIT///Gc/4pZ/24vGhEMCQYEAwIDAgIC"
+  },
+  {
+   "cat": "coins",
+   "id": "coins_coins_gather_quick",
+   "name": "coins gather quick",
+   "file": "coins/coins_gather_quick.wav",
+   "dur": 0.476,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "BggEBAMKNj0mGxgQICmbdTePYm6LgZTdWoSWw+Xn///O0+bd//jYy8XI28edY8GgT27Kf1AsLx4TEQ4NDA0NCwkNCQ1YPR8SWBwhHA8LCwcFCgYFBAQEAwICAgECAQEB"
+  },
+  {
+   "cat": "coins",
+   "id": "coins_coins_gather_small",
+   "name": "coins gather small",
+   "file": "coins/coins_gather_small.wav",
+   "dur": 0.395,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AwQCAgNaRQgHBA8FGSQSLRtOT45udSgiIkIz48P4//+fMTRuHjcUHRohWHVZRFAuX7F4/9Hd//////eQfmH/fzsq/zn/bjwcJiQUEg0VDQwIzusXCwkKCgcHBAUGBQQE"
+  },
+  {
+   "cat": "coins",
+   "id": "coins_gem_collect",
+   "name": "gem collect",
+   "file": "coins/gem_collect.wav",
+   "dur": 1.684,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "Dh8cGyE2JSk2Oi4oNC8wNTssNSIuICkpKiMtJSwfIhwjICcjIBwdHicoGyEaHhseGh8aHxcaFBQVFRARDQwKCwkLCAkHCAYHBgYHBQYEBAQFBAQDAwMCAgIBAQEBAQEB"
+  },
+  {
+   "cat": "coins",
+   "id": "coins_heart_collect",
+   "name": "heart collect",
+   "file": "coins/heart_collect.wav",
+   "dur": 0.79,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "HRoaGRcaGRYqJSIgHCUbHCseHScpJyUmIisjJS0sKykoLyQiHx0cGBQTFBQUExAODw4QDg0NDgwPDQ0LCgoKCAgGBgUFBQUEBAMDAwICAgEBAQEBAQEBAQEBAQAAAAAA"
+  },
+  {
+   "cat": "match3",
+   "id": "match3_match_synth_1",
+   "name": "match synth 1",
+   "file": "match3/match_synth_1.wav",
+   "dur": 2.395,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "CRYeMkZKRj8/RT8yOjw0LionKikhGhYTEQ8MDAsIBwcGBQQDAwMDAgICAgICAQEBAQEBAQEBAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+  },
+  {
+   "cat": "match3",
+   "id": "match3_match_synth_10_max",
+   "name": "match synth 10 MAX",
+   "file": "match3/match_synth_10_MAX.wav",
+   "dur": 2.337,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "Bg8VHyozPD81LTdAPDItLCohIRsVEBMSCwwKBwcHBwYGBQUFBAQDAwMDAwICAgEBAQEBAQEBAQEBAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+  },
+  {
+   "cat": "match3",
+   "id": "match3_match_synth_2",
+   "name": "match synth 2",
+   "file": "match3/match_synth_2.wav",
+   "dur": 2.385,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "CBIcLTVHSEY0QEM7NzQ4LicsLSsgFRAQDgsJCQcGBQUFBAQDAwMDAwICAgICAgICAQEBAQEBAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+  },
+  {
+   "cat": "match3",
+   "id": "match3_match_synth_3",
+   "name": "match synth 3",
+   "file": "match3/match_synth_3.wav",
+   "dur": 2.353,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "BhAWJS8zNzgwJzM8PTAsKSUiHRkSDhERCwkIBwcFBQUFBAQEAwMCAwICAgICAQEBAQEBAQEBAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+  },
+  {
+   "cat": "match3",
+   "id": "match3_match_synth_4",
+   "name": "match synth 4",
+   "file": "match3/match_synth_4.wav",
+   "dur": 2.35,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "BxAYJzY2OzkuKj9GNjUnJiAgHRQRERALCggICAUGBgYEBAQDAwMDAwICAgICAQEBAQEBAQEBAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+  },
+  {
+   "cat": "match3",
+   "id": "match3_match_synth_5",
+   "name": "match synth 5",
+   "file": "match3/match_synth_5.wav",
+   "dur": 2.266,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "BQkQHSEoKywmLy4tKy8uKSgnGRMSEQsKCQgIBwcGBgYGBAMEBAQEAwMCAgICAQIBAQEBAQEBAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+  },
+  {
+   "cat": "match3",
+   "id": "match3_match_synth_6",
+   "name": "match synth 6",
+   "file": "match3/match_synth_6.wav",
+   "dur": 2.291,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "Bg0SHyYqJygxMzM0LiwuJxwXEhMMCwsLCggJCAcHBQUFBQUFBAMCAgMDAgICAgIBAQEBAQEBAQEBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+  },
+  {
+   "cat": "match3",
+   "id": "match3_match_synth_7",
+   "name": "match synth 7",
+   "file": "match3/match_synth_7.wav",
+   "dur": 2.274,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "Bg0SHCQjISkoKTUkKCkiIhoVExILDAoHBwgIBwYGBgUGBQUEAwMDAwMDAgICAQEBAQEBAQEBAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+  },
+  {
+   "cat": "match3",
+   "id": "match3_match_synth_8",
+   "name": "match synth 8",
+   "file": "match3/match_synth_8.wav",
+   "dur": 2.262,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "BAsOFhwdHCUmJCUjMS8kGhkVEQsLCwoJCAkJBwcHBwYFBAMDAwMDAgMCAgICAgIBAQEBAQEBAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+  },
+  {
+   "cat": "match3",
+   "id": "match3_match_synth_9",
+   "name": "match synth 9",
+   "file": "match3/match_synth_9.wav",
+   "dur": 2.24,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AwgLEhYYHyUkIyAnHx8dHx8OEA8MDAoKCQcICQkIBwYGBgUEBAMCAgICAgICAQEBAQEBAQABAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+  },
+  {
+   "cat": "match3",
+   "id": "match3_match_xylophone_1",
+   "name": "match xylophone 1",
+   "file": "match3/match_xylophone_1.wav",
+   "dur": 1.077,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "GxcWHB0WIR0fHRwsJh8jHxcyJhskJSQlGRoYFRIREg8UEhESDhAPEBANDgwKCgkIBwcHBwYGBgUFBQQEBAQDAwMDAwMCAgICAgICAgIBAQEBAQEBAQEBAQEBAQAAAAAA"
+  },
+  {
+   "cat": "match3",
+   "id": "match3_match_xylophone_10_max",
+   "name": "match xylophone 10 MAX",
+   "file": "match3/match_xylophone_10_MAX.wav",
+   "dur": 1.071,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "MB4kJSMkRS8yNDgpKjkzLjVJSjs2Ny46LiUkIB4hHh8cGBcWFBYTERAPEAwLCwoJCQgJCAgGBgYFBAQEBAQEAwMCAgICAgICAgIBAQEBAQEBAQEBAQEBAAAAAAAAAAAA"
+  },
+  {
+   "cat": "match3",
+   "id": "match3_match_xylophone_2",
+   "name": "match xylophone 2",
+   "file": "match3/match_xylophone_2.wav",
+   "dur": 1.061,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "GRgTEhsWKx8hIR8XKx8gJSMtIykiIR0hHh8eGhUSERENDA0PDhAPDAwLDAoKCAgHBgYGBgUFBQUFBQQEBAQDBAMDAwICAgICAgIBAQEBAQEBAQEBAQEBAAAAAAAAAAAA"
+  },
+  {
+   "cat": "match3",
+   "id": "match3_match_xylophone_3",
+   "name": "match xylophone 3",
+   "file": "match3/match_xylophone_3.wav",
+   "dur": 1.071,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "HBUSHBkVJCAbHR0bLiEaJyApJighICIhHhkXERUUERMRERQUEhMRDQwMCwsKCQkJBwcHBwYGBgUFBAQEBAMDAwICAgICAgICAgIBAQEBAQEBAQEBAQEBAAAAAAAAAAAA"
+  },
+  {
+   "cat": "match3",
+   "id": "match3_match_xylophone_4",
+   "name": "match xylophone 4",
+   "file": "match3/match_xylophone_4.wav",
+   "dur": 1.034,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "HhsdGB4ZJh8hICYcKSkgHiMfLCEqIywlHBsbGxoXGBYWFhcYFxYUEg8PDw8ODAsLCgkICQkJCAgHBgUFBQUFBAQDAwMDAgICAgIBAQEBAQEBAQEBAQEBAQABAAAAAAAA"
+  },
+  {
+   "cat": "match3",
+   "id": "match3_match_xylophone_5",
+   "name": "match xylophone 5",
+   "file": "match3/match_xylophone_5.wav",
+   "dur": 1.007,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "HxoZGhwUICgeHR8fJikoKiIoMiYrKSoiGBcbGBkTFRgYGBcYFxUUExEODQwLDAwKCwgJCAcHBgcGBQUEBAQEBAMDAgICAgICAgEBAQEBAQEBAQEBAAEBAAAAAAAAAAAA"
+  },
+  {
+   "cat": "match3",
+   "id": "match3_match_xylophone_6",
+   "name": "match xylophone 6",
+   "file": "match3/match_xylophone_6.wav",
+   "dur": 0.922,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "HxgWFhoYFCEkGhohFxsrIx0jJSI2Jy4oMCMfIB8XFhcZFhIUEREODAwMDAsLCAgJCQgHBwgGBQUEBAUEBAMDAwMCAgICAgICAgICAQEBAQEBAQEBAQABAAAAAAAAAAAA"
+  },
+  {
+   "cat": "match3",
+   "id": "match3_match_xylophone_7",
+   "name": "match xylophone 7",
+   "file": "match3/match_xylophone_7.wav",
+   "dur": 0.836,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "Gh4XFhkaFhMiGiAZGhscLh8hJCcqIy0mHyMeHSAaGRYXFxUTFxUSEhIRDw4QDgsKCgoKCgkICAgIBwgHBgYGBgUFBQQEAwMDAwMCAgICAgEBAQEBAQEBAQEBAAAAAAAA"
+  },
+  {
+   "cat": "match3",
+   "id": "match3_match_xylophone_8",
+   "name": "match xylophone 8",
+   "file": "match3/match_xylophone_8.wav",
+   "dur": 0.891,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "HRsZFRkZFi0gIx4jIyIoICUpIR8aJCAkISgqKiorJBwcHBwZEhIQEBEPDQ4ODgwNDQwODQwKCgkIBwcGBQQEBAMDAgICAgICAgIBAQEBAQEBAQEBAQAAAAAAAAAAAAAA"
+  },
+  {
+   "cat": "match3",
+   "id": "match3_match_xylophone_9",
+   "name": "match xylophone 9",
+   "file": "match3/match_xylophone_9.wav",
+   "dur": 0.839,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "HBkaGhYaGBgvISYpKCEcLiIfKCEgHyAlIyAtKiQlKCMgGRYVEhEREhEQDg0ODw8LCwkJCAkIBgYGBQUEBAUFBAMDAgIDAwMDAwICAQEBAQEBAQEBAQEBAQEAAAAAAAAA"
+  },
+  {
+   "cat": "arcade",
+   "id": "arcade_elastic_twang",
+   "name": "elastic twang",
+   "file": "arcade/elastic_twang.wav",
+   "dur": 0.267,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AQEBAQEBBQgGPrP/Xv9Nb8VbhHA1YR43OSElExcjER8PEBoPFxANEwsQDAoMCAoJCAcHBgYEBgMEBQIDAgICAQMDAgMDAgICAQICAQICAQECAQECAQICAQIBAQEBAQIB"
+  },
+  {
+   "cat": "arcade",
+   "id": "arcade_fall_quick",
+   "name": "fall quick",
+   "file": "arcade/fall_quick.wav",
+   "dur": 0.43,
+   "ch": 1,
+   "sr": 44100,
+   "peaks": "ycC2sKablIp+d29nZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVkYmBfXVtZWFVUUVBNSy5JR0RCPz89JTo3JjQwMScuKxonISQVHx0cERAXDhQLCg4ECgUEBAQA"
+  },
+  {
+   "cat": "arcade",
+   "id": "arcade_ghost",
+   "name": "ghost",
+   "file": "arcade/ghost.wav",
+   "dur": 0.657,
+   "ch": 1,
+   "sr": 44100,
+   "peaks": "ioeFg4B9eqOjo6Ojo6OjjY1gXlxbW1uioqKgoqCioqGeVFNRT05MjIuIhoSCf3x5eDw6OTc3NTRkYV9bWldVU1AmJSQiISAfOzo3NTIwLispJhEQDw4MCxMSEA0LCQYD"
+  },
+  {
+   "cat": "arcade",
+   "id": "arcade_ghost_long",
+   "name": "ghost long",
+   "file": "arcade/ghost_long.wav",
+   "dur": 4.163,
+   "ch": 1,
+   "sr": 44100,
+   "peaks": "N0B7f6ain7iwvLy5tL+NaIVpdoZcVlVpbk1BRT4zP1FVYGpqY1QrKR8rRFZYOUJcVVhYbENPVVtaaWRvVG1yeG5qel1mV2ZWZ2dXYFJTR0JCNy0jFRoUDwsJCAYFBAMD"
+  },
+  {
+   "cat": "arcade",
+   "id": "arcade_grow_big",
+   "name": "grow big",
+   "file": "arcade/grow_big.wav",
+   "dur": 1.071,
+   "ch": 1,
+   "sr": 44100,
+   "peaks": "zqB7a2tra2ppaGdmZGNiYWBfXVxbWllXVlVUU1FQT05MS0pJSEdFRENCQD8+PTw7OTg3NjUzMjEwLy0sKyopJyYlJCMhIB8eHRwaGRgXFRQTEhEQDg0MCwoIBwYFBAIB"
+  },
+  {
+   "cat": "arcade",
+   "id": "arcade_hurt",
+   "name": "hurt",
+   "file": "arcade/hurt.wav",
+   "dur": 0.215,
+   "ch": 1,
+   "sr": 44100,
+   "peaks": "wpN8lY2cn6FpYHCCZlJ3dlhrPFBMYmJJZ0ZcMWpqY05lSWRqak1PT1xJR1JBXDxKTiMjUUg9SkokPz4nMS8vEh4IDiQkHCwgCR8fIyIcExwcGxAQEAwODgkDCAYGBAMC"
+  },
+  {
+   "cat": "arcade",
+   "id": "arcade_jump",
+   "name": "jump",
+   "file": "arcade/jump.wav",
+   "dur": 0.557,
+   "ch": 1,
+   "sr": 44100,
+   "peaks": "zZpra2tra2tra2tra2tra2tramhnZmRjYWBfXVxbWVhXVVRSUVBOTUxLSUhGRURCQUA+PTw6OTc2NTMyMS8uLSsqKScmJCMiIB8eHBsaGBcWFBMSEA8ODAsJCAcFBAMB"
+  },
+  {
+   "cat": "arcade",
+   "id": "arcade_jump_short",
+   "name": "jump short",
+   "file": "arcade/jump_short.wav",
+   "dur": 0.331,
+   "ch": 1,
+   "sr": 44100,
+   "peaks": "0Mi/sKefl4eAeGpqampqamtqampra2tqampqamprampramlnZWRiYF9dW1pYVlRTUU9NTEtJR0VEQUA+PTs5NzY0MjEvLiwqKCclJCEgHh0bGRcVFBMRDw0MCggHBQMC"
+  },
+  {
+   "cat": "arcade",
+   "id": "arcade_jump_square",
+   "name": "jump square",
+   "file": "arcade/jump_square.wav",
+   "dur": 0.617,
+   "ch": 1,
+   "sr": 44100,
+   "peaks": "a2NaUkpCOTU1NTU1NTU1NTU1NTU1NTU1NDMyMjEwMC8uLS0sKysqKSgoJyYlJSQjIyIhICAfHh4dHBsbGhkZGBcWFhUUExMSEREQDw4ODQwMCwoJCQgHBgYFBAQDAgEB"
+  },
+  {
+   "cat": "arcade",
+   "id": "arcade_lose",
+   "name": "lose",
+   "file": "arcade/lose.wav",
+   "dur": 1.062,
+   "ch": 1,
+   "sr": 44100,
+   "peaks": "a11PQTU1NTU1NTU1NTU0NDMyMjExMC8vLi0tLCsrKikpKCgnJiYlJCQjIiIhISAfHx4dHRwbGxoaGRgYFxYWFRQUExMSEREQDw8ODQ0MCwsKCgkICAcGBgUEBAMDAgEB"
+  },
+  {
+   "cat": "arcade",
+   "id": "arcade_pop_1",
+   "name": "pop 1",
+   "file": "arcade/pop_1.wav",
+   "dur": 0.221,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AQEBAQEBAAIDAwIDBQMDBOj/+tC7wayab1RLLjQsJg4NEhQKBQcFAwQDBwYGBgcHCAcDAwQEAwMCAgICAgECAgIBAQEBAQEBAQIBAQEBAQEBAAEBAQEBAQEBAAEBAQEB"
+  },
+  {
+   "cat": "arcade",
+   "id": "arcade_pop_2",
+   "name": "pop 2",
+   "file": "arcade/pop_2.wav",
+   "dur": 0.186,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AgICAQEBAQICAwMDAwMDAwMCAQECAgMDBAQGyf/i68iZhl5VYl5HRjEsIyggIR4cEwkNCgUFBAMFCgkKCAgIBQIFBgkICAYHBgYFBgQDAQIEBAMDAwICAgICAQECAgID"
+  },
+  {
+   "cat": "arcade",
+   "id": "arcade_pop_3",
+   "name": "pop 3",
+   "file": "arcade/pop_3.wav",
+   "dur": 0.232,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AgMEBQMD1OH/9a+liFdJQTYtNS4lIhkMDQUFCAYECgsKBQQGAwQGAwMEBQYEAgMCBAQEAwMDAgICAQECAgIBAgMEAwIDAgMDAwECAQECAgMDAgEBAQECAgMCAwIDAwMB"
+  },
+  {
+   "cat": "arcade",
+   "id": "arcade_pop_4",
+   "name": "pop 4",
+   "file": "arcade/pop_4.wav",
+   "dur": 0.29,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AQEBAQEBAQIDBQMDAv///8rU1cRlYkFAHhsbIRkNDgkICwkKCAgGBgYFBQIEBQMCAwIBAgMDAwMCAgICAgICAgECAAEBAgEBAQEAAQEBAQECAgEBAQEBAQEBAQEBAAEB"
+  },
+  {
+   "cat": "arcade",
+   "id": "arcade_power_down",
+   "name": "power down",
+   "file": "arcade/power_down.wav",
+   "dur": 0.518,
+   "ch": 1,
+   "sr": 44100,
+   "peaks": "ycC1qp+Uh31zaGVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVjYF5bWVZUUU9MSkdFQkA9Ojk2MzIuLCooJCIfHhsWFRIQDQsIBwMC"
+  },
+  {
+   "cat": "arcade",
+   "id": "arcade_power_down_2",
+   "name": "power down 2",
+   "file": "arcade/power_down_2.wav",
+   "dur": 0.337,
+   "ch": 1,
+   "sr": 44100,
+   "peaks": "1M7Evretp6CZkoeAeXFra2tra2tra2tra2tra2tra2tra2tra2tra2tramhmZWNgXlxaWFdVU1FPTUtJRkRCQD49Ozk2NDAxLywpKSckIyEeHBsYGBUQEQ4OCwgHBAQB"
+  },
+  {
+   "cat": "arcade",
+   "id": "arcade_power_up",
+   "name": "power up",
+   "file": "arcade/power_up.wav",
+   "dur": 0.638,
+   "ch": 1,
+   "sr": 44100,
+   "peaks": "1cCtmYVwa2tra2tra2tra2tramlnZmVjYmFfXlxbWVhXVlRTUlBPTUxLSUhGRURDQUA/PTw6OTg2NTQyMS8uLSwqKScmJSMiIR8eHRsaGBcWFBMSEA8ODAsJCAcFBAMB"
+  },
+  {
+   "cat": "arcade",
+   "id": "arcade_power_up_2",
+   "name": "power up 2",
+   "file": "arcade/power_up_2.wav",
+   "dur": 0.733,
+   "ch": 1,
+   "sr": 44100,
+   "peaks": "07meg2tra2tra2tra2loZ2ZkY2JgX15dW1pZWFZVVFJRUE9NTEtKSEdGRUNCQT8+PTw6OTg2NTQzMTAvLiwrKiknJiUjIiEgHh0cGxkYFxYUExIQDw4NCwoJCAYFBAIB"
+  },
+  {
+   "cat": "arcade",
+   "id": "arcade_record_scratch",
+   "name": "record scratch",
+   "file": "arcade/record_scratch.wav",
+   "dur": 0.308,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "HFhCPUZFSUxJTElFNUM9LikdGCIQCwoJBgMCAQEBAQEBAQAAAAAAAAQISFJGWVdPTE5LXk1FOCcRDQoHCQ0XHB4jLjcxNzxOUkBDNzhHSDEdFgMCAQAAAAAAAAAAAAAA"
+  },
+  {
+   "cat": "arcade",
+   "id": "arcade_throw",
+   "name": "throw",
+   "file": "arcade/throw.wav",
+   "dur": 0.352,
+   "ch": 1,
+   "sr": 44100,
+   "peaks": "1M3GvbWupp2VjoZ/d29ra2tra2tra2tra2tra2tra2tramhnZWNiYF5cW1lXVlRSUU9NTEpIR0VDQUA+PTs5NzU0MjEvLSsqKCclIyIgHh0bGRgWFBMRDw0MCggGBQMC"
+  },
+  {
+   "cat": "arcade",
+   "id": "arcade_undesired_effect",
+   "name": "undesired effect",
+   "file": "arcade/undesired_effect.wav",
+   "dur": 0.481,
+   "ch": 1,
+   "sr": 44100,
+   "peaks": "ycC3q6GWjIJ4bmVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVjYF9cWlhXVFJPTURKR0VDQD48OTY1MzIvLSooGCQhGB4bGRcWEREOCgsHBQMB"
+  },
+  {
+   "cat": "arcade",
+   "id": "arcade_wobble",
+   "name": "wobble",
+   "file": "arcade/wobble.wav",
+   "dur": 0.28,
+   "ch": 1,
+   "sr": 44100,
+   "peaks": "1c/Jwry2r6iinJaRioR9eHBra2tra2tra2tra2tra2tra2tra2tra2lramdmZGJgXlxaWFVTUlBOTEpIRkRBQT48Ozg3NTMxLicqKCclIyEfHRsZFRUTEhAOCwoHBQMB"
+  },
+  {
+   "cat": "cards",
+   "id": "cards_card_draw_1",
+   "name": "card draw 1",
+   "file": "cards/card_draw_1.wav",
+   "dur": 0.348,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AwQDBAICAgICAwIDBAMEBAUEBgUGBQUFBgcFBQQGBgUHCAcKCAkLEQ0QEhAUDQ8SWXhwKx4QDx4wYNC26P/NSiU/QD40MSEQEhIOBwwODw4LCQgHBwcFBQIBAQIBAQEB"
+  },
+  {
+   "cat": "cards",
+   "id": "cards_card_draw_2",
+   "name": "card draw 2",
+   "file": "cards/card_draw_2.wav",
+   "dur": 0.232,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AwICAwMCAwIDAwMDBAMEBQQEBAQDBAQFBQQFBwUGBgYGBQUGBQUGCAkQDwwMCwsNCw8OEQwOEA0NGSkjEg8xLNH/f4hmXGE+Ii4qFRccHh0YCw4PCwkHBAUFAwQEAwMC"
+  },
+  {
+   "cat": "cards",
+   "id": "cards_card_draw_3",
+   "name": "card draw 3",
+   "file": "cards/card_draw_3.wav",
+   "dur": 0.337,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "BAQFBAUGBwkPDg4PFBEUGB8iLSQwKzA3NzhDREVCWn5cr//LcV47WIN9US0TEhUeIx8MBwYFBgQMEhQUEQwIBwUEAwICAgEAAgQEAwIBAAEBAQEBAQEBAQEBAAAAAAAA"
+  },
+  {
+   "cat": "cards",
+   "id": "cards_card_fan",
+   "name": "card fan",
+   "file": "cards/card_fan.wav",
+   "dur": 0.395,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AgMVESoePx9hEQwaLyw8L+0gFBEJCCkeIyZBGTwLCgoMTBs4FDwOIh5CGzELDE0gLRpDKjJJFDsjEg4FAz8UOlM0XzMcKDY4T1IrbWtC/7ZrGSYiGxQKBwQIBgMFBgMC"
+  },
+  {
+   "cat": "cards",
+   "id": "cards_card_fan_2",
+   "name": "card fan 2",
+   "file": "cards/card_fan_2.wav",
+   "dur": 0.662,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "BgUFBRETW2AqHiATVTINCw0GBAMDAwIBAgICBB4gLkH/UdlrGSwPCwUFBgUOBgYVFgwNNTnO9kMeFzkPHwc5BiEUBgUEBwcEAwQ4Mc1MDBMiCwUCAgMCAQICAgECAQEC"
+  },
+  {
+   "cat": "cards",
+   "id": "cards_chips_drop",
+   "name": "chips drop",
+   "file": "cards/chips_drop.wav",
+   "dur": 1.184,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "BQUcJAMDeYL//406mYP///+4blrIQz8lJx4ODQ4GBQUCBB4HDxALBBYHBhIHBwgEAwICAgH//T4YOSEVBwQCDwYtC587Ig0QPA4HBQMEAwQCAgUEAxUTBwQCAQECAQEB"
+  },
+  {
+   "cat": "cards",
+   "id": "cards_chips_gather",
+   "name": "chips gather",
+   "file": "cards/chips_gather.wav",
+   "dur": 0.36,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AQEBAQIDAwUCAwQFGQ4TMEEqPygLGyMhHiAaCBAMCgkHBjR/gHVJPoVC/+FaSzQoFgsVGg86MkCAJwsKBwYfBQkGBApUQYFcGA8KCggHBwYFBQMDAwICAgsLAgIBAQEB"
+  },
+  {
+   "cat": "cards",
+   "id": "cards_chips_gather_2",
+   "name": "chips gather 2",
+   "file": "cards/chips_gather_2.wav",
+   "dur": 0.673,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AQECAgUHBREXJmpbm2lDLwkGBQoKCAp/R0aO5sCPKodYj0lLOzQzQCETFxwFBBAIBwoNJy8k7yX/o4cgP0MmGjI0YFn/kP9oPSxTEggHCQdFGwUdBAMCDAMCAgECAgEB"
+  },
+  {
+   "cat": "cards",
+   "id": "cards_chips_gather_3",
+   "name": "chips gather 3",
+   "file": "cards/chips_gather_3.wav",
+   "dur": 0.511,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AgEBAQEBAgMFBQgJBAQ3DAgFFiIcBw9oNhsYDAyO/3OKcEJaTUJ7W24kHCA9Nho2b1YlHUUdG2MhDAoHEQcKBQYFAwMDAwICIx4JDQUFBgYDAwwLBAICOhAGBQMCAgEC"
+  },
+  {
+   "cat": "cards",
+   "id": "cards_chips_in_sack_shake",
+   "name": "chips in sack shake",
+   "file": "cards/chips_in_sack_shake.wav",
+   "dur": 2.392,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AgcdCAcJeRcrICEPOntq//huQiwfGRormf//njQgFiVrlv/2jC4XFC82ooMfFiAbGQwPSV44JIgVDQ8iXIXHRRgRCR4SHzlnFRAXMQcUC1VWSU5IKxgaNT5MSjIHHwcB"
+  },
+  {
+   "cat": "cards",
+   "id": "cards_chips_in_sack_short",
+   "name": "chips in sack short",
+   "file": "cards/chips_in_sack_short.wav",
+   "dur": 0.604,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AQICAgUTHw0LBwlHFQwLCQQJEhcREBYdDQgWCx4KGhMtGCYs/9Jvb047ISNWMSkvR1VOTsdsVG9Yjph9SSEvHhAOCREjDxsaDw4JAwUHCggLAgUEAgICAgICAQEBAQAA"
+  },
+  {
+   "cat": "cards",
+   "id": "cards_chips_place_1",
+   "name": "chips place 1",
+   "file": "cards/chips_place_1.wav",
+   "dur": 0.337,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AQECAQEBAQEBAgICAgEBAQAABP/DnJotHBRel1WSEQ8KBQYGBgYHBgcEAwQEAwQEAwIWLRkJAwQGFQcDAQ4JGi4WBAUGAwICAgICAQEBAQEBAQEBAQICAQEBAgEBAQEB"
+  },
+  {
+   "cat": "cards",
+   "id": "cards_chips_place_2",
+   "name": "chips place 2",
+   "file": "cards/chips_place_2.wav",
+   "dur": 0.325,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AAAAAQECAAABAgIBAgIBCxkKBDwVeyQWDggGBQQDAwIDAgUfCQoGBv//6Vf/8l5EIRYQDQwNDG4jijseBwYEBAQFAwMDAwMCAgICAQEBAQICAgIBAgICAQEBAQEBAQAB"
+  },
+  {
+   "cat": "cards",
+   "id": "cards_chips_place_3",
+   "name": "chips place 3",
+   "file": "cards/chips_place_3.wav",
+   "dur": 0.151,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AQEBAQEBAQEBAQEBe00lMxMZDQYDAgIBAQICAwICAgMDAgICAwMCAwICAgEBAQEBBiVCFhMLBQUFBV8//+JDIRMRCwgGBQcFBQUGBQUEAwQDAgMDAwMDBAQEAwICAgIC"
+  },
+  {
+   "cat": "cards",
+   "id": "cards_chips_stack",
+   "name": "chips stack",
+   "file": "cards/chips_stack.wav",
+   "dur": 0.279,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AAEBAQEBAAEBAAAAAQEBAQEAABQVBwITCgMCDQcDAQEBAQEHBAL/a9BQEwv//////////////83s/+xbc41JKyc3JTsrGQw7HBYLCAcHBgUEBQQEBAIDBAIDAwICAgIC"
+  },
+  {
+   "cat": "cards",
+   "id": "cards_chips_stack_2",
+   "name": "chips stack 2",
+   "file": "cards/chips_stack_2.wav",
+   "dur": 0.847,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AgEBFyI7BgQDAgECAQEUJAkNPgYSBQICBAMlBwYDAgICAgQEGh1K/3dNJTY4Gk0lF0UNERUOAwQCAgICAQEBAgICAwsDAQFAIwt0FgsNCAMECAIqBgMCAgIBAQICAgEB"
+  },
+  {
+   "cat": "cards",
+   "id": "cards_dice_grab",
+   "name": "dice grab",
+   "file": "cards/dice_grab.wav",
+   "dur": 0.337,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AQEBAQECAQEBAgIDWC4VYx0j/zw+EhINLzoPDAkGBgcGBQQEBAMEAgICAgIPBwQCAjESUg8QCwUEBAMEAgICCAMDBAQHCAMCAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB"
+  },
+  {
+   "cat": "cards",
+   "id": "cards_dice_roll_1",
+   "name": "dice roll 1",
+   "file": "cards/dice_roll_1.wav",
+   "dur": 0.43,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AP/GiVpiLzUjNzQhHCQpGQ8VGRMP2/9tTDUpKiUbKyAZIB8dkv9dRzMhHxYYHBP5ql6GNy4jJhVKLh4PFm8hHp1YUTAmGRIhJBQVHxQVFg4MDQgECAYEBgUFAwIDAgEC"
+  },
+  {
+   "cat": "cards",
+   "id": "cards_dice_roll_2",
+   "name": "dice roll 2",
+   "file": "cards/dice_roll_2.wav",
+   "dur": 0.545,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "/7tDRf//fj4nLB4SHxuLSxrUd/ZuOSYnKh4gFBYVpVAoGBcWDF9RLCB9YS8oUCEkHUYXGDxPPTsjFRYhDQ8SHSMbDAsSHRAPIzgcPScfLB8WEiMSCxAWDQkHBAUDAwMC"
+  },
+  {
+   "cat": "cards",
+   "id": "cards_dice_roll_3",
+   "name": "dice roll 3",
+   "file": "cards/dice_roll_3.wav",
+   "dur": 0.768,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "/3dLtU1EI/+LWDwyQhsvMRf/w0YyJC0lHHLly3FFKqp1RVRbXZRCM32sQyErHChLLySFNyAUUiofWCEUDw4PFQkUCw4QEwsQSR0QCAorJhAMHA4JBgYEAwMCAgICAQEB"
+  },
+  {
+   "cat": "cards",
+   "id": "cards_dice_roll_4",
+   "name": "dice roll 4",
+   "file": "cards/dice_roll_4.wav",
+   "dur": 0.628,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "DJP//6FVKi4wLh/TgzEv7z7//7LwUf9+hsr/R+qlRUBV8NmHW7Z/x7D/S/9vqZEvZlFXWTphpmdC43tO/7h0KkwvsWo/x20wZ3FLIDwoPDUlNRwXERIPCAoJBgYGBAID"
+  },
+  {
+   "cat": "cards",
+   "id": "cards_dice_shake_2",
+   "name": "dice shake 2",
+   "file": "cards/dice_shake_2.wav",
+   "dur": 1.393,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AQGGFgsFBAN6TgsEAwL/dxlBBwOx5AUGBAMBAn1TDAQDAgICghIGjECWRwYDAwJ8Ukco2YgHBQPG1hEGBbMQBAMDAgJLEAcDKwQeHBMDAgKjBwMCAlYI/wyxBxYDAwMC"
+  },
+  {
+   "cat": "cards",
+   "id": "cards_dice_shake_3",
+   "name": "dice shake 3",
+   "file": "cards/dice_shake_3.wav",
+   "dur": 0.945,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AyZjD+k3JSuoORf/XygRDgs0F1csFV8yKCehQBQQCQkHBNFTzUAjGgsLzicPOCt2XTxADAoSFRAZGAgFgSFBUj0QDwpXISEJGwkEBQR8PRcSCRQeCAQDUSETDRwSBwQD"
+  },
+  {
+   "cat": "cards",
+   "id": "cards_dice_shake_4",
+   "name": "dice shake 4",
+   "file": "cards/dice_shake_4.wav",
+   "dur": 1.138,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "IRQSNB0WBYEY//5xLBAJJkTeqlgfJ0N9MQYGBAQndCkPJA8gQxMIAx8l9ywYFwkGEAQDAQsUSLpKPgqjXxEKDCQjeU8SCwUKBgwJBDIlGBIkDzIUCAMFAQkJDAEBAQEB"
+  },
+  {
+   "cat": "ui",
+   "id": "ui_cancel",
+   "name": "cancel",
+   "file": "ui/cancel.wav",
+   "dur": 0.152,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "BAQNNDU6Mjo7OCtDTk9UV11OXmdpaGViYGBbZ2dnY1xjV2ZfZWRkZT5DQDcqKh8dGBUREA0KCgcGBQUEAwMCAgECAQEBAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+  },
+  {
+   "cat": "ui",
+   "id": "ui_click_double_off",
+   "name": "click double off",
+   "file": "ui/click_double_off.wav",
+   "dur": 0.372,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AgICAgEBAQEHAgECAgYRBhcRBwb/kyMTFgsKCgcFBAQEAwMCAgIBAQEBAQECAgICAgICAgIBAwECAQEDEQwYCQoOCAUGBQXhHgkHDQYFBQIDCxBDBQYHBAMCAgICAQIB"
+  },
+  {
+   "cat": "ui",
+   "id": "ui_click_double_off_2",
+   "name": "click double off 2",
+   "file": "ui/click_double_off_2.wav",
+   "dur": 0.624,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AQEBAQEBAQEBAQEBAQEBAgH/mSkaEg0JCAYGBgQEBAICAwMD////3JN4TUk+LicbGA4PCwsHBgUEAwMCAgIBAgEBAQEBAQEBAQEBAQEAAQEBAQEBAQEBAQEBAQEBAQEB"
+  },
+  {
+   "cat": "ui",
+   "id": "ui_click_double_on",
+   "name": "click double on",
+   "file": "ui/click_double_on.wav",
+   "dur": 0.302,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AgQDCQUIBgQFBAQFBQQHBQUECP9mOCMZEhMOFRIMCQkJCQcLCAYEBQQEAwMDAwMDAgECAgICAQEBCAIBAQIDAwMEBAr/Ph4PDwwICgoLCAcEAwkIBAQDAwMEAgICAgIC"
+  },
+  {
+   "cat": "ui",
+   "id": "ui_click_double_on_2",
+   "name": "click double on 2",
+   "file": "ui/click_double_on_2.wav",
+   "dur": 0.534,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AgEBAgICAgL/o0Y0IxoYEg0NDQsHBgYFBQQEBf///6xaZzU8Ki0lHRgSEhISCgoIBQcFAwMDAgMCAgECAQEBAQEBAQEBAAEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB"
+  },
+  {
+   "cat": "ui",
+   "id": "ui_controller_button_press",
+   "name": "controller button press",
+   "file": "ui/controller_button_press.wav",
+   "dur": 1.115,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AAIEaVsrDws1MS8eFAgKFBAVDgoJDXXMDgYHAwMCAgICAQEAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+  },
+  {
+   "cat": "ui",
+   "id": "ui_controller_button_press_2",
+   "name": "controller button press 2",
+   "file": "ui/controller_button_press_2.wav",
+   "dur": 1.382,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AAABB+hHFAYEAgIBAAAAAAIVZxAGAgEBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+  },
+  {
+   "cat": "ui",
+   "id": "ui_finger_click",
+   "name": "finger click",
+   "file": "ui/finger_click.wav",
+   "dur": 0.534,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AQEBAQABAQEBAQABAAABAQEBAgMRGf//eEcxOCc3IxATEw8LCQcGBwMFAwMDAgIBAQEBAQEBAQEBAQEBAQEBAQEBAQABAQAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+  },
+  {
+   "cat": "ui",
+   "id": "ui_menu_blip",
+   "name": "menu blip",
+   "file": "ui/menu_blip.wav",
+   "dur": 0.096,
+   "ch": 1,
+   "sr": 44100,
+   "peaks": "amFXTUM5NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NDMyMTAvLi0sKysqKSgnJiUkIyIhIB8eHRwbGhkYFxYVFBMSERAQDw4NDAsKCQgHBgUEAwIB"
+  },
+  {
+   "cat": "ui",
+   "id": "ui_paste",
+   "name": "paste",
+   "file": "ui/paste.wav",
+   "dur": 0.824,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AgEFAggIaw0SExkICRwtIjEJBh8dBAYFElkfSXEICwsDIjpggrU+IgorCxcdI48YBgUEAgQNHxEPCwMGAgEBAAAAAAAAAQ0ETgkBAQEBAAAAAAAAAAAAAAAAAAAAAAAB"
+  },
+  {
+   "cat": "ui",
+   "id": "ui_select_1",
+   "name": "select 1",
+   "file": "ui/select_1.wav",
+   "dur": 0.127,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AgQFBwgJCgsMDQ4ODg8PEBAQEBAQEREREREREREREhISEhEREhIRDgwLCQgHBwYFBAQDAwICAgIBAQEBAQEBAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+  },
+  {
+   "cat": "ui",
+   "id": "ui_select_2",
+   "name": "select 2",
+   "file": "ui/select_2.wav",
+   "dur": 0.177,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AgUHCQsMDQ0ODw8QEBARERERERERERISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEQ4MCgkHBgUEAwMCAgIBAQEBAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+  },
+  {
+   "cat": "ui",
+   "id": "ui_select_3",
+   "name": "select 3",
+   "file": "ui/select_3.wav",
+   "dur": 0.177,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AgUHCAoLDA0ODg8PEBAQEBAREBEREREREREREREREREREREREREREREREREREREREREREREREQ0MCggGBgUEAwMCAgIBAQEBAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+  },
+  {
+   "cat": "ui",
+   "id": "ui_select_4",
+   "name": "select 4",
+   "file": "ui/select_4.wav",
+   "dur": 0.176,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AwUHCQsMDQ0ODw8QEBAREREREREREhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEg8MCgkHBgUEBAMCAgIBAQEBAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+  },
+  {
+   "cat": "ui",
+   "id": "ui_slide_and_click",
+   "name": "slide and click",
+   "file": "ui/slide_and_click.wav",
+   "dur": 0.813,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AAABAQQJCwUEBQYHBQcGBgcLDRIWGBMUHRwXFhcUGBkXFxsfICcsJicoLkJISEVLO0U/MjhBPT41JyUhGCEmHzklGxwbFh0VE8X/gB4ZExQMCSYQChIIBAQDAQEBAQEA"
+  },
+  {
+   "cat": "ui",
+   "id": "ui_snap",
+   "name": "snap",
+   "file": "ui/snap.wav",
+   "dur": 0.255,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AQEBAQEBAQEDEA4HCwYo///////////F////2r+gjJqVjGuDWFJbP0QvRDoyMyciISsfHhkaFBIUDw8PDg0MDAkMCQkIBgYKBQYGBQUGAwQEAwMDAgMDAgMCAwMCAgIB"
+  },
+  {
+   "cat": "ui",
+   "id": "ui_toggle_off",
+   "name": "toggle off",
+   "file": "ui/toggle_off.wav",
+   "dur": 0.43,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AQEBAQMHOEk7YjwFDRIPCxERDQUKCgcEAgEBAQICAwMDAQEBAgEBAQECAgICAgMDAwIDUP///3hKPS4pOhcYEREUEQoHBgcFBQQEBQUFBAICAgIBAQEBAQEBAQEBAQEB"
+  },
+  {
+   "cat": "ui",
+   "id": "ui_toggle_on",
+   "name": "toggle on",
+   "file": "ui/toggle_on.wav",
+   "dur": 0.476,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AQEBAAECAQEBAQEBAgodZoBGFx0XCwwNCwYICQoKCAUDBAYHBwYEAgECAgMCAQMJWf+Xj0A2ExEcHBIUFhMPCwgGCAcHBQIDAwMDAgEBAgIBAQECAgEBAQECAQEBAQEB"
+  },
+  {
+   "cat": "scifi_ui",
+   "id": "scifi_ui_sci_fi_cancel",
+   "name": "sci fi cancel",
+   "file": "scifi_ui/sci_fi_cancel.wav",
+   "dur": 1.559,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AyYrKzE5Oy1AOyoxKC8oKSUlJCQgHx4bFRoWFhUUExISEg8ODgwNCwsJCQgICAgGBgYGBgYFBgUFBQUFBQUFBQQEAwMDAwMDAwMDAgMCAwICAgICAgICAgICAQIBAQEB"
+  },
+  {
+   "cat": "scifi_ui",
+   "id": "scifi_ui_sci_fi_confirm",
+   "name": "sci fi confirm",
+   "file": "scifi_ui/sci_fi_confirm.wav",
+   "dur": 1.495,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "D1lUVE1EOjk1WFtNRz45NzY2MjIyMTIzMjIvLCklIBsXFRMTEhIREBAQDw8PDw4ODQ0NDAsLCgoKCQgIBwcGBgYFBQUFBAQEBAQDAwMDAwICAgICAgIBAQEBAQEBAQEB"
+  },
+  {
+   "cat": "scifi_ui",
+   "id": "scifi_ui_sci_fi_deselect",
+   "name": "sci fi deselect",
+   "file": "scifi_ui/sci_fi_deselect.wav",
+   "dur": 1.623,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "Fi47PDs3LygzPTk3NDU4OTw5NzQwLy4sKScmJiUjIiAfHh0cGhkYFxcWFRUTEhEQEA8ODg4NDQ0MCwsKCQkICAcHBgYFBQUFBAQDAwMDAwMCAgICAgICAgIBAQEBAQEB"
+  },
+  {
+   "cat": "scifi_ui",
+   "id": "scifi_ui_sci_fi_disallow",
+   "name": "sci fi disallow",
+   "file": "scifi_ui/sci_fi_disallow.wav",
+   "dur": 1.495,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "BC4wLy0oJSMjHx4dGxsaGRcWFhQSEREQDw4ODg0NDAsLCgsKCgkJCQgICAcHBgYGBQUEBAQEAwMDAwMDAwMDAwMCAgICAgICAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB"
+  },
+  {
+   "cat": "scifi_ui",
+   "id": "scifi_ui_sci_fi_error",
+   "name": "sci fi error",
+   "file": "scifi_ui/sci_fi_error.wav",
+   "dur": 1.622,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "DiwqKigkISAvNC4wLionJR8gJiciHhkZGRsaGRgYGBUUExMTExEREA8QEBAQDw4ODQ0NDAsLCwoKCgkICAgIBwcHBgYGBgYFBQUFBAQEBAQEAwMDAwICAgIBAQEBAQEB"
+  },
+  {
+   "cat": "scifi_ui",
+   "id": "scifi_ui_sci_fi_hover",
+   "name": "sci fi hover",
+   "file": "scifi_ui/sci_fi_hover.wav",
+   "dur": 0.756,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "ABFBMzw1MjIsKCQhHBoZFxYTEhIQDw4ODQ0LCQkHBwYGBQUFBAQEBAQEBAQEBAMDAwMCAgICAgICAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQAAAAAAAAAAAAAA"
+  },
+  {
+   "cat": "scifi_ui",
+   "id": "scifi_ui_sci_fi_hover_high",
+   "name": "sci fi hover high",
+   "file": "scifi_ui/sci_fi_hover_high.wav",
+   "dur": 0.575,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AAEOfX5qbVtXSkA0LiklHhoZFhUTEA8NDAwMCwoJCQgHBwcGBgYFBQUFBAQEBAMDAwMDAwMDAgICAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEAAAAAAAAAAAAAAAAAAAAA"
+  },
+  {
+   "cat": "scifi_ui",
+   "id": "scifi_ui_sci_fi_select",
+   "name": "sci fi select",
+   "file": "scifi_ui/sci_fi_select.wav",
+   "dur": 1.559,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "BDA1OjZER0I9PDIvLTEyLScmIiAcGxoYFhUUFRIQDg0NDAsLCQkKCgsKCQgICAcHBwcIBgYGBgYGBQUFBQUFBQUFBQUFBAQEBAQDAwMDAwMDAwICAgICAgICAgIBAQEB"
+  },
+  {
+   "cat": "scifi_ui",
+   "id": "scifi_ui_sci_fi_select_big",
+   "name": "sci fi select big",
+   "file": "scifi_ui/sci_fi_select_big.wav",
+   "dur": 1.684,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "EkE/QEt2cG17al5icoF4bmpUW1FIVzhRQElINzk5LzEuLikrKCMlKB8pHCcdJiAZGRQXGRUYEhUSEBMOFBQNEgsQCw0LCAkICAgIBwcGBgUGBwUGBQQEBAMBAQEBAQEB"
+  },
+  {
+   "cat": "scifi_ui",
+   "id": "scifi_ui_synth_cancel",
+   "name": "synth cancel",
+   "file": "scifi_ui/synth_cancel.wav",
+   "dur": 2.42,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "Bg0SGx0eIiYyODs9Pj03LiUmJiQfFRMUFBEOCgkJCAgHBgUEAwICAgICAgICAgEBAQEBAQEBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+  },
+  {
+   "cat": "scifi_ui",
+   "id": "scifi_ui_synth_confirmation",
+   "name": "synth confirmation",
+   "file": "scifi_ui/synth_confirmation.wav",
+   "dur": 2.527,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "CBIYJCgqLDA0NTs3NDo/OjU8PTcsJxsaGRgUEAsMCwoJCwsIBgQFBQUFBAMCAgICAgICAQEBAQEBAQEBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+  },
+  {
+   "cat": "scifi_ui",
+   "id": "scifi_ui_synth_error",
+   "name": "synth error",
+   "file": "scifi_ui/synth_error.wav",
+   "dur": 2.136,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AwcJDA8VFxofIyMgGh8fGRITExENCQoKCQgFBAUFBQQEAwMDAwICAgICAgICAQEBAQEBAQEBAQEBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+  },
+  {
+   "cat": "scifi_ui",
+   "id": "scifi_ui_synth_process_complete",
+   "name": "synth process complete",
+   "file": "scifi_ui/synth_process_complete.wav",
+   "dur": 2.264,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AwcJDBEWFhQXGBYWFhATFhMPDBAODQ4MCwoKCQoJBwgICwkGBQUEBAMDAwMDAQICAQEBAQEBAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+  },
+  {
+   "cat": "scifi_ui",
+   "id": "scifi_ui_synth_shut_down",
+   "name": "synth shut down",
+   "file": "scifi_ui/synth_shut_down.wav",
+   "dur": 2.585,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AwgJDhYXHCMjIBwgJyouKiY0NTQtJCAdHhkTEQ4ODAsJCAcHBwYGAwMCAgICAgICAgIBAQEBAQEBAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+  },
+  {
+   "cat": "scifi_ui",
+   "id": "scifi_ui_synth_warning",
+   "name": "synth warning",
+   "file": "scifi_ui/synth_warning.wav",
+   "dur": 2.112,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AwYJDA4VFhMVFhUWFQ4PDwgICQkKCAUGBgYFBAQEBQUEAwMDAwMCAgIBAQEBAQEBAQEBAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+  },
+  {
+   "cat": "whoosh",
+   "id": "whoosh_white_noise_long",
+   "name": "white noise long",
+   "file": "whoosh/white_noise_long.wav",
+   "dur": 6.027,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "OjgzMjU7Njo3NDYzOkI1NzY3Ozs1Qjo7OTc4NDo2N0E8OTM8OD02ODQ9NDU0NzQ1PTU8OkE2PTU5ODo4Ozc7Mzk2OTo0NDU2NzU4OzU3NTw1MjQ8ODA8OzQ4Nzo2Nj04"
+  },
+  {
+   "cat": "whoosh",
+   "id": "whoosh_white_noise_short",
+   "name": "white noise short",
+   "file": "whoosh/white_noise_short.wav",
+   "dur": 1.087,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "OjI5MjYzODIvLjQuLi8yMy4xLDEwLjUsMjMyNjc0Mzs5OTI2MDIwMzI6LS4yMzA1NywwMzQuNC82NS4wLTIuMjIzKysyMDovMjUzQi4zMjIxNTIsMiwvLzcSBgIBAAAA"
+  },
+  {
+   "cat": "whoosh",
+   "id": "whoosh_whoosh_1",
+   "name": "whoosh 1",
+   "file": "whoosh/whoosh_1.wav",
+   "dur": 0.325,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AQMCAwMDBgQIBwkNEBMWISAuM0dQTRlYyPf/5VGn4+zmwH9ZKh4yPUJGRTw3LyMYCgUDBggICAUEBAcLEA8LCQMEBgQEBwgGAwQGBgUCAQIDAgQEBgUCAQIDAwMDAgIB"
+  },
+  {
+   "cat": "whoosh",
+   "id": "whoosh_whoosh_2",
+   "name": "whoosh 2",
+   "file": "whoosh/whoosh_2.wav",
+   "dur": 0.766,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AgMGDBI2LE2NkZaJjHtljDU5JRYOCAYFBgMEAgICAQEBAQICAQEBAQEBAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+  },
+  {
+   "cat": "combat",
+   "id": "combat_bone_snap",
+   "name": "bone snap",
+   "file": "combat/bone_snap.wav",
+   "dur": 0.929,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AwMEBAMDBAUDAw4RHAUqcCwFChEsKhEXFg4kHQUfBw0KPiIpCCUSBQIVDxj//0klHRQNCQgFAw+7uP9AHAkFBQUJBAYOBzz/10lCJjcPDP///3r/X48sFw0OFAkLBQgH"
+  },
+  {
+   "cat": "combat",
+   "id": "combat_crunch",
+   "name": "crunch",
+   "file": "combat/crunch.wav",
+   "dur": 1.08,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AQQE7wMDBQIDAwMCAgO4c2r/6Lcv/7d9DwoICAkEBActUDod/0UlJhATDhoECQc3bDAKCQi712QjUctMDQYXBxRpBTrMHTwOFgwYDhENBf////9moEsrOg8IBQMECAUD"
+  },
+  {
+   "cat": "combat",
+   "id": "combat_crunch_quick",
+   "name": "crunch quick",
+   "file": "combat/crunch_quick.wav",
+   "dur": 0.348,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AQEBAQICAgIBj4AXBwMDAwMEAwIuIgQCBAUHAgECfw8HBwcV//+K//////+DgkiT/50sIxwiFxUZERYQDw4JCAkIBQYGBQQDBAQFBAQCAgICAgICAwEBCwICAwMDAgED"
+  },
+  {
+   "cat": "combat",
+   "id": "combat_crunch_splat",
+   "name": "crunch splat",
+   "file": "combat/crunch_splat.wav",
+   "dur": 0.755,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AQEBAwUICxg7RXNnUJRVQ0fDjDpAsnB3SFmGTz+cXXOzY5yE67WohFhlXFzJcf9WbIL/Zoh0fVBbYk1wb0pNLkFZGaCMHV6pEjpvPBgYJwppBxIJBAQEAgIOAgECAgEB"
+  },
+  {
+   "cat": "combat",
+   "id": "combat_crunch_splat_2",
+   "name": "crunch splat 2",
+   "file": "combat/crunch_splat_2.wav",
+   "dur": 0.604,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AwUFBgUEBAQEBAQKDhUhFSYcGBcwHk44NDk5RU5HaUdrx9z44ladZ/vH68JkmmW/vpdMbcZie1dIITJFeYlaGhFlIYsbRhoPHR0QCw0KBgwKBQoHHBQMAwUCAQEBAQIC"
+  },
+  {
+   "cat": "combat",
+   "id": "combat_kick",
+   "name": "kick",
+   "file": "combat/kick.wav",
+   "dur": 0.294,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "L9DJX77iWqzZpXvF/9+Seb6CUaGJh28cLBUeFxQbFRQWEBMPEw8OFRMQFBQUERAVExIVFBMVFhEREBIQEhMSFBMREQ8REhAQEREPDxEQDw8ODg8PDw8PDg8NDw8PDgsE"
+  },
+  {
+   "cat": "combat",
+   "id": "combat_punch",
+   "name": "punch",
+   "file": "combat/punch.wav",
+   "dur": 0.557,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AQEBAgICAwQCAwIBAwYICg6Fiv//////+f/////yomuDoJBhXzszLhMXGCALEA0QCxEWDAsGCg0JCQkHBwgKBwkECgYFBQMDBAYLDAgEBAMDAwICBQUFBQQFBAQEAwQD"
+  },
+  {
+   "cat": "combat",
+   "id": "combat_punch_2",
+   "name": "punch 2",
+   "file": "combat/punch_2.wav",
+   "dur": 0.18,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AAAAAAAAAAAAAAAAAAENu6njlt7uldn3sleX3uX/jnHMxr2fjmOHZVp8PVNHRmRES0E3PTo0M0ElIjgqNDQ2KjAnFhgYIxUTHBEOEg8VHRASEw4OCwcIBgUGBQYFBAIC"
+  },
+  {
+   "cat": "combat",
+   "id": "combat_punch_3",
+   "name": "punch 3",
+   "file": "combat/punch_3.wav",
+   "dur": 0.397,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "///r/+T/////8f///72arcOuwMKPjZl2mIVw//+Q1sFvlKmMUYGKcW6TfEJkX0YnP1BHL0VDJS80KhQcGhcSGxIJDw4KBgcICQUFAwQCAgMCAQIBAQEBAQEBAQEBAAAA"
+  },
+  {
+   "cat": "combat",
+   "id": "combat_punch_4",
+   "name": "punch 4",
+   "file": "combat/punch_4.wav",
+   "dur": 0.16,
+   "ch": 1,
+   "sr": 44100,
+   "peaks": "wpKSkpiDmppkWXpfS2tQZENQTGJJZ0ZcMWpoTmVJZGpMTltaSVNdWVFRJVZNUVJIRzo5OCUPMDA+LS8vOC81NSIlKSgiIiIjHxwgExMUCA8PEA8PEREODQsKCQgFBAIC"
+  },
+  {
+   "cat": "combat",
+   "id": "combat_slap",
+   "name": "slap",
+   "file": "combat/slap.wav",
+   "dur": 0.685,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AAAAAAEAAAAAAAEBAgQGEf//89XSzdSAlWsqExEPDQQFBQUFBAIBAQEBAgICAgIBAQIBAQEBAAEBAQEAAAAAAQEBAQEAAAEBAQABAQAAAQEBAAAAAAAAAQEAAAAAAAAA"
+  },
+  {
+   "cat": "combat",
+   "id": "combat_splat_double_quick",
+   "name": "splat double quick",
+   "file": "combat/splat_double_quick.wav",
+   "dur": 0.476,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "BAYJBwkJBgTMHkwPjeqI/96hXUFnwb5WWG5GMDhdPA0ZChAZGAsaMxoHDw0HBAQDOiAPF0okNiIlbzcYHDBnER0LOwsPCxwrFAgJBQgJEgUGBgQEBAMDAgEDBQgIBgQC"
+  },
+  {
+   "cat": "combat",
+   "id": "combat_splat_quick",
+   "name": "splat quick",
+   "file": "combat/splat_quick.wav",
+   "dur": 0.325,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "CQoLDAsKUWY9jf81KzAtSClYWVA6IB8xJUs+MCIfGy06FB0sKBMVHR0bKh4ZEA4XChEaHg8JZ1RJKTIMKw0wEwgFAwMRFhUHBQICAwYFBQUFAwIEBwQEBAQDAgQFBAMC"
+  },
+  {
+   "cat": "combat",
+   "id": "combat_squelching_1",
+   "name": "squelching 1",
+   "file": "combat/squelching_1.wav",
+   "dur": 0.871,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AgIEBgQDAREqQ0D/+uZaIRI3KFo7Gj9gFgwhDAYeEhEMDg8RBwkOECQlIg8NEhMKAwMKDAkFBgkTIWDvNBQRCwgHDg4MNRkRDAoFAwQEBAcEAgEEAQIBAQIBAQECAQQG"
+  },
+  {
+   "cat": "combat",
+   "id": "combat_squelching_2",
+   "name": "squelching 2",
+   "file": "combat/squelching_2.wav",
+   "dur": 0.848,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AQICAwUGFjAcGDS2//+RUWZ5foJpZVKasm1GMkZEU0lkUFlUTkpvSUA3Kl0tLSI1CyAiKyMhHkIXCxYJCwYECQwIBBENK3QREA0JChEzKT4VCQgJBAICGQQFAwQEAgIC"
+  },
+  {
+   "cat": "combat",
+   "id": "combat_squelching_3",
+   "name": "squelching 3",
+   "file": "combat/squelching_3.wav",
+   "dur": 0.464,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "EQgJFgYEBQoPKOb/sJvFYXVcNmO0vJNOKhoVFSwiIjMRMhoiJy9AZ0x5bpJoNy5MNCklDw0IBAUKBAsVDQMCAQEDBAYHCAoHAwIfDAoFBQUEAwUFBAECAwIBAgICAgIC"
+  },
+  {
+   "cat": "combat",
+   "id": "combat_squelching_4",
+   "name": "squelching 4",
+   "file": "combat/squelching_4.wav",
+   "dur": 0.789,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AgIBAQIFBQICAgIGEQ0KCgcKCgYKCgcHCQMEBgsKAyQFDAkGDjQPBQgKCSQ6JDdZWiocDhs7QT5Mnl4jIBcRFA4TCgwRDA4QOToaFip//9r671ExNSETCwYJBQgCAQMD"
+  },
+  {
+   "cat": "combat",
+   "id": "combat_swipe",
+   "name": "swipe",
+   "file": "combat/swipe.wav",
+   "dur": 0.389,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AgICAwMCAQICAwICAwcMCxMNFyJWbIOkm6X9/+VrstOwiU0fO0BCOS4fDwoPCwsGDAkGDgwKCw0OCAQHBwMGBgQEBAUEBAMEAwMBAQIBAQEBAAABAgMDAQICAgIBAgME"
+  },
+  {
+   "cat": "weapons",
+   "id": "weapons_explosion_large",
+   "name": "explosion large",
+   "file": "weapons/explosion_large.wav",
+   "dur": 1.331,
+   "ch": 1,
+   "sr": 44100,
+   "peaks": "uWRqamplZ2JoZ2ZlYGNiW1ZaVltYWlhVVFBTU05NTk1KS0pIQ0VEOz47Pz83Ozw6OjU0MDMxLjEqJSwrKCQkJiMhIiAeGRwdGhkaFhYUFBQSERAPCgwKCggIBgYEAwIB"
+  },
+  {
+   "cat": "weapons",
+   "id": "weapons_explosion_medium",
+   "name": "explosion medium",
+   "file": "weapons/explosion_medium.wav",
+   "dur": 1.213,
+   "ch": 1,
+   "sr": 44100,
+   "peaks": "xKCOamdeaWloZ2NmW15dWl5YXVxZV1NWVlBRSFBOTExMSktIPUI/RD85OzQ0Nzo3OTQwLyMvMTEsLCwsJykpHyQkHBwgGhkbExkaDRYWEhESDQ0NDQgLCgoFBQMEAwIB"
+  },
+  {
+   "cat": "weapons",
+   "id": "weapons_explosion_quick",
+   "name": "explosion quick",
+   "file": "weapons/explosion_quick.wav",
+   "dur": 0.652,
+   "ch": 1,
+   "sr": 44100,
+   "peaks": "vG5eZGRnampaaWhoSGJiV2BVXl1ZW1VSV1ZRUFBRT0RGQ0g9QjpDQD86JkAzOjs7MDIrNzQlKDAtKysoLCklKCQkHiEgIBobHBwZGRcWFRASEQ8PDwwMCgcHBgUEAwIB"
+  },
+  {
+   "cat": "weapons",
+   "id": "weapons_explosion_small",
+   "name": "explosion small",
+   "file": "weapons/explosion_small.wav",
+   "dur": 0.702,
+   "ch": 1,
+   "sr": 44100,
+   "peaks": "wp2ihXt6U2dqampfaWlpal9RSmNhY1RUVj0+QVVZTk1UUkdSSE1NTUhCREc6JUMyPT07OSo4KCA2GyEyJCYnJiYmIyMjIRsbDBgWFRgVEwkRDw8RDAkLCQcIAwUEAQIA"
+  },
+  {
+   "cat": "weapons",
+   "id": "weapons_harsh_thud",
+   "name": "harsh thud",
+   "file": "weapons/harsh_thud.wav",
+   "dur": 0.508,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "BAS3Xv+DnH1+b69fXDNBPT+IdW6sYFtQPj0uR0kgVD5AJj8+Fx4dHxkWHiAYDhcREgwSDQ8ICgsWDhcRFBcTGAoTCQ4OCw0JCQQHBgQCBAMEBgUEAgMDBAMCAgEBAQAB"
+  },
+  {
+   "cat": "weapons",
+   "id": "weapons_shot_muffled",
+   "name": "shot muffled",
+   "file": "weapons/shot_muffled.wav",
+   "dur": 0.56,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "BjyR/v9ad2LQz9JYztCkt5y8hl9CTThbTXBgjH45LWdjQkNDLy4vMkMxOTE/KxAvMyVCQUNCQVAwTz47Mi4XJxkfDBkPCg8PCA4QBQQEBwkJBwYEBAIBBAIAAAAAAAAA"
+  },
+  {
+   "cat": "weapons",
+   "id": "weapons_sword_clash",
+   "name": "sword clash",
+   "file": "weapons/sword_clash.wav",
+   "dur": 0.348,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AQEBAQEBAQAAAQEBCAcEBAUDA////////+zZwKWWcV1USkQyLyckMiQcHBgcHRoQEA4OExIREA8NDAkJCQkICAgICAcFBQUEBAQDAwIDAgICAgICAgICAgICAgECAQEB"
+  },
+  {
+   "cat": "weapons",
+   "id": "weapons_sword_clash_2",
+   "name": "sword clash 2",
+   "file": "weapons/sword_clash_2.wav",
+   "dur": 0.267,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AQEBAQEBAAEBAAEBAQH/////////////////////////8P+i3alynXx6dF5lXk1KRkM6SDM7MSgrJiUkIh8gFhwaGRQbFxgaGhscFxgVFBMNDAwKAQEBAQEBAQEAAQEB"
+  },
+  {
+   "cat": "weapons",
+   "id": "weapons_sword_drop",
+   "name": "sword drop",
+   "file": "weapons/sword_drop.wav",
+   "dur": 0.964,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "oVdvrKNY///////x/558N1A5TFwanKZAPDQ9KDw6DiwaMTEhMQwpGhwdTUMhKiZ5/7+zr4NNdXpecqaTXWlsUl43OTAfJCcrHiQdEAwODgsMDAsKCQgHBgMEAgIBAQEA"
+  },
+  {
+   "cat": "weapons",
+   "id": "weapons_sword_light",
+   "name": "sword light",
+   "file": "weapons/sword_light.wav",
+   "dur": 0.36,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "eGpwoaiJTllVOz0sL////+n///yaSzE7LCUiISNbg5al/////4hmSUQ+PC8vLCsrJyQbGBodGhEQEBANCQkJCAkICAcGBQQFBAQEBAQEBAQEBAQEBAQEAwMDAwICAgIC"
+  },
+  {
+   "cat": "weapons",
+   "id": "weapons_sword_sharpen",
+   "name": "sword sharpen",
+   "file": "weapons/sword_sharpen.wav",
+   "dur": 0.557,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AAAAAQAAAAEBAQEBERYRDAgJCA0iNz0zr4C/i3FjVFldV3hjh5G90v//////r5JBPS8rGRYSEw0LIytAOVVR///sqZdya2ZCJyQsGwwICAUGBQQEBAMHAwMEAwMCAgIC"
+  },
+  {
+   "cat": "weapons",
+   "id": "weapons_sword_slice",
+   "name": "sword slice",
+   "file": "weapons/sword_slice.wav",
+   "dur": 0.766,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AgIDBAUFBAQIEQ8SHSgnLDhoZZhid///////////dDoqHxkRERMTFBoUEA4PDgoJBwkIBwcGBgYFBQUFBQQEBAUEBAQEBAMDAwICAgICAQEBAQEBAQEBAQAAAAAAAAAA"
+  },
+  {
+   "cat": "weapons",
+   "id": "weapons_sword_unsheath",
+   "name": "sword unsheath",
+   "file": "weapons/sword_unsheath.wav",
+   "dur": 0.708,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AgIDAgJUPxkIBAMHCDVPKBkR///Cunj///Z/PBqhxHUwOU88M1qNb2ppof+FSl83IxMYGRcSDgwJCgoJCQkJCQkJCQcJCQcICAcIBxoREQkGBQUEBAQDAwMDAwMDAgMC"
+  },
+  {
+   "cat": "weapons",
+   "id": "weapons_weapon_drop",
+   "name": "weapon drop",
+   "file": "weapons/weapon_drop.wav",
+   "dur": 0.778,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AgMCAgIDpmVBhX6AZHo9aF1Y4VZGx///ocn//8jQel9OVEohFhwcHCUZECQpGA8OEhAQDwQIDggFCAgHDAoEBQUHBAQEBAMEBAIDAwIFBAICAwICAgIBAgICAgIBAgIC"
+  },
+  {
+   "cat": "weapons",
+   "id": "weapons_weapon_equip",
+   "name": "weapon equip",
+   "file": "weapons/weapon_equip.wav",
+   "dur": 0.801,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AQEBAQEBAggJBwkMEQsOFA3/pmlFQzkmKDFf00lCRzsXChwrT0dMaZizUERdkW+rxnN+fv/K8KX//////4BJSjrYVtVyOSGDLQwLGzL7IAcIBgMEBAMDBQICAgICAQEC"
+  },
+  {
+   "cat": "weapons",
+   "id": "weapons_weapon_equip_short",
+   "name": "weapon equip short",
+   "file": "weapons/weapon_equip_short.wav",
+   "dur": 0.29,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AwMDBAcICQhJRXH/h9imNrs0///e///////////////5WF42TVFFNSMhGiAnIR4SEBAUDwwLCgcJBwcFBgYFBQQEAwQDAwICAgECAQICAQEBAQEBAQAAAAAAAAAAAAAA"
+  },
+  {
+   "cat": "weapons",
+   "id": "weapons_weapon_pick_up",
+   "name": "weapon pick up",
+   "file": "weapons/weapon_pick_up.wav",
+   "dur": 0.906,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AwMDBgUEIBEeFhAeGRssFxsqGg5VKzIfHyUuIjBFKDwnOBoVT1tEe0Z0fixILjdaPf9EOCUmJR0jIgkZGRwTEgsSBQ4MDgoHAwQCCQkHBwQDAwIDAgICAgECAQEBAQEA"
+  },
+  {
+   "cat": "weapons",
+   "id": "weapons_weapon_unequip",
+   "name": "weapon unequip",
+   "file": "weapons/weapon_unequip.wav",
+   "dur": 0.662,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AgICAgICAwYkCAQDAw4GBQYEBAUJEWRqeIJxVEJJRjw+LywkHh8bHBg7Kkv//f////+AQjAiFxMN8///5D4yHxwaExIQCwkKBgcGBwYFBQQEBAMDAgICAQEBAQEAAAAA"
+  },
+  {
+   "cat": "weapons",
+   "id": "weapons_weapon_upgrade",
+   "name": "weapon upgrade",
+   "file": "weapons/weapon_upgrade.wav",
+   "dur": 0.789,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AQEBAQcFBB8WDQxI/9ymPJrRzls1HjTPpHA5HA4fJyNdbGSFfTosYl5TUkA8O0Y9MSw1Nig7NiD//9////////////////9vgEIgIB0SDwwKCQkGBgUFBQUEBAQEAwQD"
+  },
+  {
+   "cat": "human",
+   "id": "human_applause",
+   "name": "applause",
+   "file": "human/applause.wav",
+   "dur": 11.784,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "CR9qsob/3Yv////G3fr//5H///yde///////pOr/v///vtX//3////nr0sWC///J/6r///3Icf+KesD//4XT//zP//+e//+r/7//ff+67MiO////z2H////JPK0uVjIE"
+  },
+  {
+   "cat": "human",
+   "id": "human_belch_1",
+   "name": "belch 1",
+   "file": "human/belch_1.wav",
+   "dur": 0.424,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "Az2ljH10e2ONgoZqi53LwnHHc8PKaOuJsdxay5FkyGN7TISGfGtXwJVmYLKja3m6iGByioOemKDBj3Gvn616m4LWyMbu89XOpYczLhUOGBgNDgwKCAcHAwQDBAIDAgMC"
+  },
+  {
+   "cat": "human",
+   "id": "human_belch_2",
+   "name": "belch 2",
+   "file": "human/belch_2.wav",
+   "dur": 0.929,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AgICAQIDBF9XhXpcP2I28YvnXv9Y/0r3rEZX7ENLSOJTJkUeDAgcrCEMCgcGBQQXE8GKJA0JBwT/XiATDQsJBQMDAQIBAQEBAQEBAQQZBQIBEwsCAQEBAQEBAQEBAQEB"
+  },
+  {
+   "cat": "human",
+   "id": "human_belch_3",
+   "name": "belch 3",
+   "file": "human/belch_3.wav",
+   "dur": 0.325,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AQIBAQIBAgICAgIDAgQHW0Q3RV1leIucjntiRi0dHxiFY0cqYjHpiUsoZNbQRz8WFg4RCgsIBwwJBwcGBQUEAwQDBAMDAgY3GxkKCAYGAwIDAwICAgEBAgEBAQEBAQAB"
+  },
+  {
+   "cat": "human",
+   "id": "human_cough_double",
+   "name": "cough double",
+   "file": "human/cough_double.wav",
+   "dur": 1.207,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AAAAAAABAQU8aXessT9MdHFcWE07LBcKBgQCAQEBAQAAAAAAAAAAAQABAQAAAAABAQEBA0aBnnorIisuMykoHx4OCgYDAgIBAQAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA"
+  },
+  {
+   "cat": "human",
+   "id": "human_cough_short",
+   "name": "cough short",
+   "file": "human/cough_short.wav",
+   "dur": 0.906,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AwINnabIeW5mZ31qflheXVhOQycbDw0HBgUDAgEBAQEBAAAAAAAAAQEAAAABAAAAAQAAAAEAAAAAAQAAAAEAAAABAAAAAAEAAAAAAAAAAAADAAEAAAAAAAAAAAAAAAEA"
+  },
+  {
+   "cat": "human",
+   "id": "human_drink_slurp",
+   "name": "drink slurp",
+   "file": "human/drink_slurp.wav",
+   "dur": 1.022,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AAAAAAEBAQEBAgICAgMEBQMDBAYLBQUGCQcPDCMYDxUWWWZDMzMzNt9fXCUYMQsRBwsTIhUKBAQCAwkKBAQDAgEBAgIBAQEBAgEBAQEBAAAAAQEBAQEBAQABAQEAAAAA"
+  },
+  {
+   "cat": "human",
+   "id": "human_itching",
+   "name": "itching",
+   "file": "human/itching.wav",
+   "dur": 1.312,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "DgkTDhIcQoBagnaNbCUZCBIMFS1CWSZOESMaDR1Tcsyor7//u8oqEg0UX4wzbXdqORYRY5CQd579lERzVD0qEjFEQTk2RToqIig5SExuZ6pETkxaIw0ICBEREwYEBAEB"
+  },
+  {
+   "cat": "human",
+   "id": "human_man_0",
+   "name": "man 0",
+   "file": "human/man_0.wav",
+   "dur": 0.546,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AgICAgMCAgQGCQ4gJjIvLi0qLjUyOEc7Q1ZGUk5Zi7Gov86n4/Oy//Cp38V9trF3uaqqoIyJiFx7c3NoRG1uRn6Bh5JmmVKTfFFbQFElOicrGBMSDQkHBQUCAwICAQIC"
+  },
+  {
+   "cat": "human",
+   "id": "human_man_1",
+   "name": "man 1",
+   "file": "human/man_1.wav",
+   "dur": 0.406,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AQEBAQIBAQEBAQEBAQECAwQKFxwdFS4XNjxPaneerMmA9J3Pf+e7//f+6+f6p/yV3XHYZdityuurvWLBWac8gUNGMiYzHSIeJiYWGwsaGA8RCgkKAwICAgIBAQEBAQEB"
+  },
+  {
+   "cat": "human",
+   "id": "human_man_10",
+   "name": "man 10",
+   "file": "human/man_10.wav",
+   "dur": 0.406,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AQIBAQEBAQEgJSAXGhgOCw0NDRspfHCOmJuNVaE8q0+kb6SFoqrVnrVpvy3GQq5Eqm2fhSR8SGBQGUAbIRwTHA4YFgwUBw8SBxEMEwsKDQcIBQMBAgIBAQEBAgEBAQEB"
+  },
+  {
+   "cat": "human",
+   "id": "human_man_2",
+   "name": "man 2",
+   "file": "human/man_2.wav",
+   "dur": 0.372,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AQABAQEBAQEBLiAmRCYpIh8fEyIeEw8VHINVtNPj//L/+/////jx6//m9eXy9abtjNqGzoLDsLCkcZ1nk5WCgVl3Tl1ePk1KJjgjGiwQGRkJEQcGCgMFBgICAgIDAwMD"
+  },
+  {
+   "cat": "human",
+   "id": "human_man_3",
+   "name": "man 3",
+   "file": "human/man_3.wav",
+   "dur": 0.476,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AQEBAQICAgMDBAQEBQcIBgkMDA8QDhUYJBcQCwouj2LFx3q+x6nX3u/qpPe+//6I78359oT9uvrOc9OxvqWFrnuakZuBdW9qV0o/NysyFBMJBwQEAgIDAQIBAQECAQEB"
+  },
+  {
+   "cat": "human",
+   "id": "human_man_4",
+   "name": "man 4",
+   "file": "human/man_4.wav",
+   "dur": 0.58,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AQECAwQFCAUFBQgGBAQEAwMGBAUFBAQFBgYWDWWure/////0mOLMyobGv7SrycvGV7rPbsu7X6x1ppZLgHJFbjpmWDxHLkYlNxYlHRcPBwUEAgUCAgIBAQECAQEBAQIC"
+  },
+  {
+   "cat": "human",
+   "id": "human_man_5",
+   "name": "man 5",
+   "file": "human/man_5.wav",
+   "dur": 0.511,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AQICAgECAgICAwQEBAUGBgcFGgohXLt42NJezblKyo7J1mTx53/dT93UY9OKwchSvdGYxJ/HsFuylWuMeF57WG5rUWdZRlhbRVVDJyINBwYFBwgEBAUDAwQDAgMCAgIC"
+  },
+  {
+   "cat": "human",
+   "id": "human_man_6",
+   "name": "man 6",
+   "file": "human/man_6.wav",
+   "dur": 0.662,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AQIEBQcGCA0SFxobISIqJjE4NzI/QEAwKycdFoH1///////P3N/q6dH//v/7z8hyOBsTBQQEBAQDAgICAgIBAQECAQEQBggLDA4OFRAZExERDg0NCggGEAQBAQEBAQAB"
+  },
+  {
+   "cat": "human",
+   "id": "human_man_7",
+   "name": "man 7",
+   "file": "human/man_7.wav",
+   "dur": 0.488,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "BAUFBgoKCxINEBUODxYZExcaGhAXGxEUGhERFw0GEVtumtLKt6CZ8/+u35uldlRXL1o5MCUcFxMXERkSXikvGE4qMydIMzguNxoWJyUlFxkZFA8HBgMCAgEBAgEBAQEB"
+  },
+  {
+   "cat": "human",
+   "id": "human_man_8",
+   "name": "man 8",
+   "file": "human/man_8.wav",
+   "dur": 0.372,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AgICASURGHdT/77/q/+B/1j/hJb/WfdP4kGrSZhqN38zNR4bIxcVFhscDxYRIBQGAwIEBQMBAQECAgECAQEBAQEBAQEBAQEAAAAAAQEBAQEBARUKEBEOCgoGBAICAgIB"
+  },
+  {
+   "cat": "human",
+   "id": "human_man_9",
+   "name": "man 9",
+   "file": "human/man_9.wav",
+   "dur": 0.511,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AQEDAgIEBRgrN0QtPUYpPkszh51kprdgwrRsztJxztDD00bJyHe+dKiiZK5kmoGHj0aWMX4tdVdcWi9pMmEgWB5AHTkmJyUhIx8fHRkbDxYKCgUFAwIBAQICAQEBAQEB"
+  },
+  {
+   "cat": "human",
+   "id": "human_munching_food",
+   "name": "munching food",
+   "file": "human/munching_food.wav",
+   "dur": 1.149,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "BAUEBAQEAwQDQFl4OImBSHNiZVJOYSElKEEXEgYICAMHBgYGCgQFBAQEBA4SE1BPM6ByPUlYEwkGBQYEBQMCCS0LCwUEAggKD0gsKzcvHAoGBgcFBAIBAQEBAQEAAAAA"
+  },
+  {
+   "cat": "human",
+   "id": "human_whistle",
+   "name": "whistle",
+   "file": "human/whistle.wav",
+   "dur": 1.811,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AAAAAAAAAAAAAQUaOlVBhEQZEyVqpsmIbmhlUCwnJBMcERAgGQYCAQEAAAAAAQwlSYaN08escUycxIVqjKzS1MN5P0toYENrXExHQh4aDxEOCgYEAwEAAAAAAAAAAAAA"
+  },
+  {
+   "cat": "footsteps",
+   "id": "footsteps_digital_footstep_grass_1",
+   "name": "digital footstep grass 1",
+   "file": "footsteps/digital_footstep_grass_1.wav",
+   "dur": 0.317,
+   "ch": 1,
+   "sr": 44100,
+   "peaks": "CQIFMRpAOUQ8SARASiUSWVQeDTYOVlU6BQFERkQbQAs4BBoLODoRSgVJNT43Ni9GSUdKPzo0GSo0NSgsKR0FFR8WFiIlDiMiGhYSFhoTAwUTEwACCQkIBgcGAwIAAQAA"
+  },
+  {
+   "cat": "footsteps",
+   "id": "footsteps_digital_footstep_grass_2",
+   "name": "digital footstep grass 2",
+   "file": "footsteps/digital_footstep_grass_2.wav",
+   "dur": 0.297,
+   "ch": 1,
+   "sr": 44100,
+   "peaks": "AwIjMzpAQwFAQQA0AgdWB1RQNlQBCjVDQzkEKD4pOgo1SEtIIEUzBTEFBTUxBkAdPgUCBT4EOy8ANSAvJyUnIRAZFhUAGyIDGhgIABkOEhQJEQoFDQgBAAYEAwABAQAA"
+  },
+  {
+   "cat": "footsteps",
+   "id": "footsteps_digital_footstep_grass_3",
+   "name": "digital footstep grass 3",
+   "file": "footsteps/digital_footstep_grass_3.wav",
+   "dur": 0.309,
+   "ch": 1,
+   "sr": 44100,
+   "peaks": "BgwOAQEeMyc7OS02MwQ2OERPECEMPTgjPzY3QAgjBDs4QClBSQsRIEUDRT85LTNGRQQVEyY5ORM0KC0sKAIDJAgCIBwdGB4gGAAAFh4ABRAUDQELDQwHAQAGAwMCAQAA"
+  },
+  {
+   "cat": "footsteps",
+   "id": "footsteps_digital_footstep_grass_4",
+   "name": "digital footstep grass 4",
+   "file": "footsteps/digital_footstep_grass_4.wav",
+   "dur": 0.352,
+   "ch": 1,
+   "sr": 44100,
+   "peaks": "DRAnNTwBOgdBQDBJUUBPAVpeHx5FGAE9Sy0fAyYxAD4tAlJOUk48SkRGNEseMgFGLS09MUE7ODckJTIBKiAeAQMcAicGBwwaGSIBFhUcFgUWEA4NCwYLCggIBAMCAQAA"
+  },
+  {
+   "cat": "footsteps",
+   "id": "footsteps_digital_footstep_gravel_1",
+   "name": "digital footstep gravel 1",
+   "file": "footsteps/digital_footstep_gravel_1.wav",
+   "dur": 0.317,
+   "ch": 1,
+   "sr": 44100,
+   "peaks": "BQkUDA4aFXlQ/zM/GSMxoMmR/0kja14uLhkiPWxjUReXGBVOTCV6NePlfBYWMZ1DGVg5RykRY3c5M1UYSTuHKB0WMgpQCRMYEAwQEVoHPTMPHiYOCAYEBQkGAwEHAgEA"
+  },
+  {
+   "cat": "footsteps",
+   "id": "footsteps_digital_footstep_gravel_2",
+   "name": "digital footstep gravel 2",
+   "file": "footsteps/digital_footstep_gravel_2.wav",
+   "dur": 0.297,
+   "ch": 1,
+   "sr": 44100,
+   "peaks": "EwsHBgyZE/aiZCI1NB4+RB0lhzSpTCNXRBiNrlkSFXAPk3Ul1Y4jsFQj0xqLGzjajosTaWxQOyk7OjULIxtkFwsphFcsDlEVCREeZzcKMxgQCw8QDgMCBAQDAgEBAQAA"
+  },
+  {
+   "cat": "footsteps",
+   "id": "footsteps_digital_footstep_gravel_3",
+   "name": "digital footstep gravel 3",
+   "file": "footsteps/digital_footstep_gravel_3.wav",
+   "dur": 0.309,
+   "ch": 1,
+   "sr": 44100,
+   "peaks": "GDEQB0FHDCpqs1yDgVWc0VpwXScopSstsbnm/1DNLJN6jTcb6cEkKj62HSUjFAqJ0mRJf8T8LF5bkyAqYw5SNBoQKA0RDRENITkJByQZCQUbJUUqEggEEAYHCgsBAAAA"
+  },
+  {
+   "cat": "footsteps",
+   "id": "footsteps_digital_footstep_gravel_4",
+   "name": "digital footstep gravel 4",
+   "file": "footsteps/digital_footstep_gravel_4.wav",
+   "dur": 0.352,
+   "ch": 1,
+   "sr": 44100,
+   "peaks": "JmFCQmltjYA5XBEh/8T/pNjNJU19xF46MLH/T2scxYUm/0QrSP9F1GXFIFElHV0lcWItFrqDIBwXpBwtExoXJyccFyk5HVVYTVVtCQoaEggMHRIMGRwoHgsHBQIEAwEA"
+  },
+  {
+   "cat": "footsteps",
+   "id": "footsteps_digital_footstep_snow_1",
+   "name": "digital footstep snow 1",
+   "file": "footsteps/digital_footstep_snow_1.wav",
+   "dur": 0.317,
+   "ch": 1,
+   "sr": 44100,
+   "peaks": "CxcnMUBGRWZubGheXmhmXWtreG9iX15oXFNHTTs8Mz09QENKSEpdSk1VWVdWSFJDQUpLN0o4LjM3KDAmJTAjGxsVGxsWGxodExwjFhUVEREMCwoGBgUEBgIDAgIBAAAA"
+  },
+  {
+   "cat": "footsteps",
+   "id": "footsteps_digital_footstep_snow_2",
+   "name": "digital footstep snow 2",
+   "file": "footsteps/digital_footstep_snow_2.wav",
+   "dur": 0.297,
+   "ch": 1,
+   "sr": 44100,
+   "peaks": "CBklL0hJV1Zld2tqbXRpeoSFiG5pa1ppYUpNRkE9SEJHTlZORlRITVBYUkVIR0dIRko5Qks4NDMrMCojJR0aGRQbFxseHyQeHhkVGBIODQsLCAoICAgIBAQFAgEBAQAA"
+  },
+  {
+   "cat": "footsteps",
+   "id": "footsteps_digital_footstep_snow_3",
+   "name": "digital footstep snow 3",
+   "file": "footsteps/digital_footstep_snow_3.wav",
+   "dur": 0.309,
+   "ch": 1,
+   "sr": 44100,
+   "peaks": "CRckMDI8WVdbaExPVFZgVGBgZUpkX2JTVEtJSEU/R0NNQ0hISU5OUlhQTEpLUUlKS0dAOzRHNCwpJSglHx0eHh0eIx4gHBocFxkbERUYCw8OCQkJBgUGBwQEAgEBAAAA"
+  },
+  {
+   "cat": "footsteps",
+   "id": "footsteps_digital_footstep_snow_4",
+   "name": "digital footstep snow 4",
+   "file": "footsteps/digital_footstep_snow_4.wav",
+   "dur": 0.352,
+   "ch": 1,
+   "sr": 44100,
+   "peaks": "DBgkMD5TS15wcV1ebFtlbVxoamFnWlRWXF5PUGFMT0RNUE1NSl5QXVRdYE5NR1pNSE1SSUA6QTMyLDkjJx4mGxkcGRwhHiYgHiEaFhgXFg4TEA0KBwgEBgQDAgIBAQAA"
+  },
+  {
+   "cat": "footsteps",
+   "id": "footsteps_digital_footstep_wood_1",
+   "name": "digital footstep wood 1",
+   "file": "footsteps/digital_footstep_wood_1.wav",
+   "dur": 0.317,
+   "ch": 1,
+   "sr": 44100,
+   "peaks": "CAkGDxoYGBQTVTslKSUzJSU9PT4tFBcaJTtEJCoqIi8wKkFPUU4iHjFTX0cPExIaISYrNz9UNCUODhYbGzQ9MzY3Q0hKNhIOGikvKDAkHh4XCwkJDg4PDxISDgYBAgIB"
+  },
+  {
+   "cat": "footsteps",
+   "id": "footsteps_digital_footstep_wood_2",
+   "name": "digital footstep wood 2",
+   "file": "footsteps/digital_footstep_wood_2.wav",
+   "dur": 0.297,
+   "ch": 1,
+   "sr": 44100,
+   "peaks": "BQsFExoLDxctMyIxSSgiKh8ZKUE7HRojIBcbGh4eIy4uHR8RGiQUDBMTIkpKQCcODhcMHyYGGB0pLUVfOTE2Oy8vIRsbHRsgJSgiGx4oIh0IDQUJDxYdGhcPDgsNCAUB"
+  },
+  {
+   "cat": "footsteps",
+   "id": "footsteps_digital_footstep_wood_3",
+   "name": "digital footstep wood 3",
+   "file": "footsteps/digital_footstep_wood_3.wav",
+   "dur": 0.309,
+   "ch": 1,
+   "sr": 44100,
+   "peaks": "AwgFCQcRDBwXCw8VJ0cgPT8iCw0XDyMZHjovOD9EXlZALywvOT0WFzswIhMcLD8pMDxERT8TChcYDxsbDhIUDAcNFRYNFA0cGwwLDRUhHRMNDQ0PERoeHg0MDw8LAwIB"
+  },
+  {
+   "cat": "footsteps",
+   "id": "footsteps_digital_footstep_wood_4",
+   "name": "digital footstep wood 4",
+   "file": "footsteps/digital_footstep_wood_4.wav",
+   "dur": 0.352,
+   "ch": 1,
+   "sr": 44100,
+   "peaks": "BxQaGCAcGxsfM0QrUyxBdHcjHCU9NC41SDYMJVtcLUIrTmhyWiwiLRcUCSwkN0s4Oi0iKxcVHREcERgdGg0OCREnKR8QBgkOKSUZDwYRGhAVGRkYEgsJDAsFBQUGBgMD"
+  },
+  {
+   "cat": "footsteps",
+   "id": "footsteps_foley_creak_1",
+   "name": "foley creak 1",
+   "file": "footsteps/foley_creak_1.wav",
+   "dur": 0.511,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AQEBAgIDbVY0RkZHSUQ8PjgdIiwcHh8rJBgcFRMLCg0QCgwMEAsNCgsMBAgGBQMsXBoTDw01IB4QBQoOCgUVMRYQCQkOCQYEBQQDIxMPDQcLBwgFBAMCAgIBAgICAQAB"
+  },
+  {
+   "cat": "footsteps",
+   "id": "footsteps_foley_footstep_carpet_1",
+   "name": "foley footstep carpet 1",
+   "file": "footsteps/foley_footstep_carpet_1.wav",
+   "dur": 0.488,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AAEAAQEDDAsHDBcVNXRsNJFdiYV8S0QuPBggFxsJEBQPDgoJCgsKBwYEAgICAQEBAQIBAgIMERMVDQYODgcDBQQEBQUFBwgGBgMEBQQCAQICAQEBAQEBAAEBAAAAAAAB"
+  },
+  {
+   "cat": "footsteps",
+   "id": "footsteps_foley_footstep_carpet_2",
+   "name": "foley footstep carpet 2",
+   "file": "footsteps/foley_footstep_carpet_2.wav",
+   "dur": 0.615,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AAECAwQbXWZdYlmGW4NTU0Y+MyIUERIRExIJCwUFBgMCAgICAQEBAQIBAQABAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAAEBAQABAQAAAQEAAAABAAAAAQABAAEB"
+  },
+  {
+   "cat": "footsteps",
+   "id": "footsteps_foley_footstep_carpet_3",
+   "name": "foley footstep carpet 3",
+   "file": "footsteps/foley_footstep_carpet_3.wav",
+   "dur": 0.546,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AQMZcY2KPkwrTWsvSktHQCUtHRYTCQ4KCwsKCQgHBwQDAgEDAgECAQEDAgEBAgEBAQEBAQEBAQEBAgECAgICAQAAAQECAgIBAQEBAQEBAQEBAQEBAQABAAAAAAAAAAAA"
+  },
+  {
+   "cat": "footsteps",
+   "id": "footsteps_foley_footstep_carpet_4",
+   "name": "foley footstep carpet 4",
+   "file": "footsteps/foley_footstep_carpet_4.wav",
+   "dur": 0.673,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AQEBAQIJKDZBQzEgKFw8fUFUMCgVFBEJDwsKCggJBQQEAgMBAQIBAgICAgECAwICAgMDAgMCAgICAQEBAQEBAAEAAAAAAAABAAEBAQEAAAAAAAAAAQEAAAABAQABAAEB"
+  },
+  {
+   "cat": "footsteps",
+   "id": "footsteps_foley_footstep_concrete_1",
+   "name": "foley footstep concrete 1",
+   "file": "footsteps/foley_footstep_concrete_1.wav",
+   "dur": 0.287,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AgICAwUFBQY0SjM+JhMaNFQlEhQNFBYJDQwFBgkGBgMFCAoGCQoICgUEBAUFBAQGBAQEBAoKBCkVBwgkCAUGBQQDBAMEEAQDBAMEBAICBAMEBAMCAwMDAwMCAQIBAgIB"
+  },
+  {
+   "cat": "footsteps",
+   "id": "footsteps_foley_footstep_concrete_2",
+   "name": "foley footstep concrete 2",
+   "file": "footsteps/foley_footstep_concrete_2.wav",
+   "dur": 0.282,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "BQUFBQYGBwdAIBgODxMLEAwZIQ4KCQwSEBAgHD8yMSUOCwwaEQshGRkdFg0RFBIUEhIMDMguHg4MCwkHBgYGBgUEBAMDAgQDAgICAgIBAQEBAQEBAAEBAQEBAAAAAQEB"
+  },
+  {
+   "cat": "footsteps",
+   "id": "footsteps_foley_footstep_concrete_3",
+   "name": "foley footstep concrete 3",
+   "file": "footsteps/foley_footstep_concrete_3.wav",
+   "dur": 0.244,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AgMZFAsGBgYGBgYHBgYRFhYPCAYIBwYIBAUIBwUFBwgOCxIPCA8PHRcNDRAREzdTVy4gIRtSSlhcMTseKyYvISEmIh4gOhssKBgiEhEPFxIPDwoFBwcEBAMDBAMDAgEB"
+  },
+  {
+   "cat": "footsteps",
+   "id": "footsteps_foley_footstep_concrete_4",
+   "name": "foley footstep concrete 4",
+   "file": "footsteps/foley_footstep_concrete_4.wav",
+   "dur": 0.261,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AwUGCgUGBQhGhFdlSiMhHRweGB0jGxgLImgbIA8RCggNEBISEQ4HBQcPCBYZEQkHBAcIBxBWHxIXDg4LChAODAsRBwcGCAUEBwQEBAMFBAMDAgIBAgIBAQEBAQEBBAIC"
+  },
+  {
+   "cat": "footsteps",
+   "id": "footsteps_foley_footstep_gravel_1",
+   "name": "foley footstep gravel 1",
+   "file": "footsteps/foley_footstep_gravel_1.wav",
+   "dur": 0.479,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "BhYvNy81NjctVDwuKSAgJBUVTyJMGCEdHhMSERYWDhARGBEUDR4MDg0JFDQPEA0KDw0ICg8LCg8KDAwIBwsIBQUEBQQDAwMDBAIDBAIBAgICAQEBAgEBAQEBAQEAAAAA"
+  },
+  {
+   "cat": "footsteps",
+   "id": "footsteps_foley_footstep_gravel_2",
+   "name": "foley footstep gravel 2",
+   "file": "footsteps/foley_footstep_gravel_2.wav",
+   "dur": 0.525,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "BQUEDj1FPCpINzcpLjU3NDk6MC0iLysdIxkjKichGhcQDxgmNEMQEREOEA4bCRMICQwWDBANCAgJBwUPCgYEBAYSLQkVCggHBQMFBxMKCAQOBgYGCwYGBQMFAgIDAgMC"
+  },
+  {
+   "cat": "footsteps",
+   "id": "footsteps_foley_footstep_gravel_3",
+   "name": "foley footstep gravel 3",
+   "file": "footsteps/foley_footstep_gravel_3.wav",
+   "dur": 0.345,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AwUDBAQGBQwHDAcGBwkHEg8ODQ4sGg0NDhEUERweHhQZExARERYWEBYZFxc1MxUYGCESExsdFA0PCwsJCgoJCwoPBggFCgcEBgcEBAQEAgQDAgICAgEBAQEBAQEAAQEA"
+  },
+  {
+   "cat": "footsteps",
+   "id": "footsteps_foley_footstep_gravel_4",
+   "name": "foley footstep gravel 4",
+   "file": "footsteps/foley_footstep_gravel_4.wav",
+   "dur": 0.612,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AwMFBAYGCSQmERoTJSQcNQ8LCA0fLnxgT3upV39esWT5om9VYXBZT0JfOiMvLy5EGRs5Ky0XFxQhCw4LDgkPDAcMCwgJBAMHBwQDAwMEBQYDAwICAgECAgIBAgEBAQEB"
+  },
+  {
+   "cat": "footsteps",
+   "id": "footsteps_foley_footstep_vinyl_1",
+   "name": "foley footstep vinyl 1",
+   "file": "footsteps/foley_footstep_vinyl_1.wav",
+   "dur": 0.464,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AQEBAgMDAwRwRTAdIiJDVCIWGxUQEQwKCwkKBgUGCAYGBQUGBQYGBggFBQQFAwUCAgEEAwMCAgMGBAYJBwgBAwMBAgQEAQMDAQIBAgIBAQEAAQEBAQEBAAEBAAAAAAEB"
+  },
+  {
+   "cat": "footsteps",
+   "id": "footsteps_foley_footstep_vinyl_2",
+   "name": "foley footstep vinyl 2",
+   "file": "footsteps/foley_footstep_vinyl_2.wav",
+   "dur": 0.372,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AAEBAQIDAgQECkwjHyIuNjY5NDguIiEhHBkUEgwJCgsHBQQFBAQEBQICAwIDBQEBAwICAwMBAQABAQEBAQEAAQEBAAEAAQEBAQEBAAEBAAAAAAEBAQAAAAEBAQEAAAAA"
+  },
+  {
+   "cat": "footsteps",
+   "id": "footsteps_foley_footstep_vinyl_3",
+   "name": "foley footstep vinyl 3",
+   "file": "footsteps/foley_footstep_vinyl_3.wav",
+   "dur": 0.383,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AgEBAhQcEQwJCQgIBQgEBAMLCw8IBzpGKBwhEg8MCw8TDwsKCQ8LCAkGCAkEBgYCBgYDAwQBBAQDAwMBAgICAgEBAQEBAQEBAwMEAgEBAgIBAQEBAQEAAAABAQEBAQAA"
+  },
+  {
+   "cat": "footsteps",
+   "id": "footsteps_foley_footstep_vinyl_4",
+   "name": "foley footstep vinyl 4",
+   "file": "footsteps/foley_footstep_vinyl_4.wav",
+   "dur": 0.546,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AAABAAEBAQEBViEcHBEPDwwMCQYIKSYsZ3VIU0s5MkIcLicaDxUREw8KCg0NCAkGCAMJBAICBQUCAgMEAgECAgIBAwMDAgIDAwIDAwQCAQQFAgMDAgIBAQEBAQEBAQEB"
+  },
+  {
+   "cat": "environment",
+   "id": "environment_air_burst",
+   "name": "air burst",
+   "file": "environment/air_burst.wav",
+   "dur": 0.302,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "BQMCAwQHCAk/HBwPGmFIJDQuOCs2Riw1VUhKTE5ZQVFMWFRKYldcVU9rTVVQXYI/WkxAPDA4OyoqIi4sKB0dGBYSEBIODg0MCgkMBwgFBQQEBAMCAwMCAgICAQECAQEB"
+  },
+  {
+   "cat": "environment",
+   "id": "environment_ambient_wind",
+   "name": "ambient wind",
+   "file": "environment/ambient_wind.wav",
+   "dur": 8.607,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "GhsXHBYZJB4ZFxgaFS4dHiUnGxMYGhMSFBMSGhgTERIXFBYUExUTGxYVGxclGCIkKh8tLClBQBQdExgYIxkdHRgYMiQnFxcZIBoZGBsaIB8aGCYoSDkmHhwfJiAhIBwX"
+  },
+  {
+   "cat": "environment",
+   "id": "environment_clock_tick_only",
+   "name": "clock tick only",
+   "file": "environment/clock_tick_only.wav",
+   "dur": 0.94,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "CNBufF2/NCkZCjUjBAMCAgEBAQECAQEBAgICAgEBAgICAQECAgIBAQEBAgIBAgIBAgECAgECAgECAgEBAQICAgEBAgIDAgEBAgIBAQEAAgICAgEBAgEBAgICAQECAQEB"
+  },
+  {
+   "cat": "environment",
+   "id": "environment_clock_ticking",
+   "name": "clock ticking",
+   "file": "environment/clock_ticking.wav",
+   "dur": 4.0,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "A8xkEAYJBAMDAgICAwIDAwMIBQQEAgICA7GACQICAgIBAgEDAgICAQEBAQEBAgICA9C/NQMCAgICAgICAgICAgIDAgICAgIBAsH/DwcGBQQCAgMODg0FBw4OCgcGBwMC"
+  },
+  {
+   "cat": "environment",
+   "id": "environment_clock_tock_only",
+   "name": "clock tock only",
+   "file": "environment/clock_tock_only.wav",
+   "dur": 0.981,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AQIFwaZJbf9BTg4KDwIDBgcFAgQGBgYFBQMEBAMDAgECAQICAQIBAgMCAwMLDgwFBAoODggDAwUFAwQEBAcGCgoHDg4HDg4ICgcJCQQGBAUGBQQEBQcHBAEBAwMCAgEA"
+  },
+  {
+   "cat": "environment",
+   "id": "environment_creaky_door_long",
+   "name": "creaky door long",
+   "file": "environment/creaky_door_long.wav",
+   "dur": 3.971,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "Asv/2bW6oot8fXeVdYZBOjUoIyQgFRQVFRIQDw4RFBQSDxkeHx0WGR4aGh0fHyUlJyQhISMgISEYFxwgICMfGh0bHBwWFhgZGBobGBoRGSIbKSglJBwuJigoJjtEFAYE"
+  },
+  {
+   "cat": "environment",
+   "id": "environment_creaky_door_short",
+   "name": "creaky door short",
+   "file": "environment/creaky_door_short.wav",
+   "dur": 0.845,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AQEBAnFUsWHLX/9vv7KHrYmu2W2dtV6Wp4u6s7Kie4yIf4uBZGNtfG9mdX1dVkpgcGhdeFd9ZFVOWjhIR0BaMyYuJCAeGhgTFRgUEA8RDQsLCAgHBwYFBQQDAwIBAQEB"
+  },
+  {
+   "cat": "environment",
+   "id": "environment_door_close",
+   "name": "door close",
+   "file": "environment/door_close.wav",
+   "dur": 0.836,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "BQsLBwkFBAkJBwYYNyMjFBcWBwwUBgULBAQEBhsYbk1dYS8eJxEQFgUG/4OWdI9WTUpdVzI4RisuHy4sJCUgNCYlJg8QDxYVDxAbFg8UEBAHBgYFBBQKBwcHDAgDCAkH"
+  },
+  {
+   "cat": "environment",
+   "id": "environment_door_knock",
+   "name": "door knock",
+   "file": "environment/door_knock.wav",
+   "dur": 1.045,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AQEBAQEBAQEBAgOu/2swISsZGB4PDwsJBQQDAwIBAQEBAQIDk/9sMiwuHxcZDQsHBQQCAgIBAQEBAQECAwT7/381LDYcIR4VEwwHBQIBAQEBAQEBAQEBAQEBAQEBAQEB"
+  },
+  {
+   "cat": "environment",
+   "id": "environment_door_open",
+   "name": "door open",
+   "file": "environment/door_open.wav",
+   "dur": 1.637,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AAEJBQQMDgwPFlv/YhMPCwQEBAICAQ4GAwMCAhNsHwgEAgoKAwMDAgECBAYFBw4NTnktIQ0OBwoSCxUXCAUDAgEBAgQCAgIDBAQCAwMBAQECAwICAQEBAQICAgICAQEB"
+  },
+  {
+   "cat": "environment",
+   "id": "environment_fire_lighting",
+   "name": "fire lighting",
+   "file": "environment/fire_lighting.wav",
+   "dur": 0.65,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "CAkHCAUJBgwUGhgaHh8wJB8eJjEhLCIjPS0oPC02LExUOT41LEk/OURCSFX/TUVMR3N+wkFJQUlWWGlMZmJdarJxa2dMY3JtfIM+RzBORRIJDhERDRIMCgYGCQcHCAgG"
+  },
+  {
+   "cat": "environment",
+   "id": "environment_gurgling",
+   "name": "gurgling",
+   "file": "environment/gurgling.wav",
+   "dur": 2.159,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "DgwTExglUyUZHf8xTiNMJj4yMxIYJRBiFxcPEQshEg45LQwJHQsPRBkSCxUNDQ8+DQcLBSswDVQNBQUFLTIMDRYIYisKBgMJEQMLJAUDCAcTBQwiEgUDAggIBgIIAgEA"
+  },
+  {
+   "cat": "environment",
+   "id": "environment_ice_in_water",
+   "name": "ice in water",
+   "file": "environment/ice_in_water.wav",
+   "dur": 0.488,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AgIBAQEBAQEBLo08cyEO///4e2BDNisn+/5CJxgU/3tJIQ53SJfaiTshFhEMCFJJKyUgF1BKLh4XGz4vCwsIDRUQERYVDA4NERIJBgcDAwMDAwMDAQIBAgMCAwIBAQYD"
+  },
+  {
+   "cat": "environment",
+   "id": "environment_lock_lock",
+   "name": "lock lock",
+   "file": "environment/lock_lock.wav",
+   "dur": 0.964,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AwUGBQQCAwcHEw4GBAUVFwgFBQQCBAMDDgsNDQ0TFQ4cMRY5Jh8VLy4nG1pRKy85JE48faRkY35x88ZfVDQfIiQeEwgJCA4NDAYKCwQDAwUFCwsIBgUDAgIBAwQFBAQD"
+  },
+  {
+   "cat": "environment",
+   "id": "environment_lock_quick",
+   "name": "lock quick",
+   "file": "environment/lock_quick.wav",
+   "dur": 0.615,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "BQIDAwUEBQUENycbEwsaLVj/4UUvPCgnIh8WEhEKVzEjNBsiHygRGBYVESQVEhtdYltoMEo/mMt4TzY4IrCSSVFNJhsfFA4XEhseDgoICQgKDAcGBAYFBAUFAgICAQAA"
+  },
+  {
+   "cat": "environment",
+   "id": "environment_lock_unlock",
+   "name": "lock unlock",
+   "file": "environment/lock_unlock.wav",
+   "dur": 0.813,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "BAQEAgMaFRARGz1NEw0XDQpvNxYYExIQCgw1GxFfSCAhGkr/YUk/YWY9VykeGRJNMCIZGRMMDxE2SxsYFAloPRwaFBESFAwKCwsGBgY8JBILBwUJCAQEBAUCBQQCAwIB"
+  },
+  {
+   "cat": "environment",
+   "id": "environment_subtle_knock",
+   "name": "subtle knock",
+   "file": "environment/subtle_knock.wav",
+   "dur": 0.372,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AgICAgICAQL//////////6djiDAuK2JEIBExVFNBQ0MnFyEjCxsxMiIOEA4aGxgYEB8hGhIQDQsWGBUNBAYKEBAOBwYICAcGBgQGBwYEBAMBAwQEAwEBAQICAgEAAAAA"
+  },
+  {
+   "cat": "environment",
+   "id": "environment_water_babbling_loop",
+   "name": "water babbling loop",
+   "file": "environment/water_babbling_loop.wav",
+   "dur": 4.017,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "SAhtUgsRGAYywhZCKg1ANwd0Mg5tHQlQWA8QDCkPGghRQg0cDTQ3EBUFCxobLA5XNw4lVAwgCQsUBieJEws8EQoVCAkrFEZbN6ofjBMMLiZgCEBPVx85OhcVbS0nOlkJ"
+  },
+  {
+   "cat": "environment",
+   "id": "environment_water_boiling_loop",
+   "name": "water boiling loop",
+   "file": "environment/water_boiling_loop.wav",
+   "dur": 10.008,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "jlBiQl2ClWpkhnRBPG1aPTxQPE5Dc1hNSGkyMzc3PkNKbIpLlUxMQ0Z8XkyWRz82PjBCSV1MVkFRXjtSTng/XFuXhcZZTENgUmRXZFlFXE1pkkxDTEk6PpNTWv9FSEZE"
+  },
+  {
+   "cat": "environment",
+   "id": "environment_water_dripping",
+   "name": "water dripping",
+   "file": "environment/water_dripping.wav",
+   "dur": 17.136,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "t8JajifwZMJeoy6eMLWBYEhiK5FkyWPj/7o2/85qXJmRu09kfnlCdGRtfIeyQHwjYDJqdIKCcN1GSLa5klm0TlJwIq9zdYN2WL5OhokmqVhynFZhUFWGiiyEaZv/q/9E"
+  },
+  {
+   "cat": "environment",
+   "id": "environment_water_drop_medium",
+   "name": "water drop medium",
+   "file": "environment/water_drop_medium.wav",
+   "dur": 0.685,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AwMDAwMDAw6yRCAcFTMjHhIOCgUHOUH//7NmcHdgUU9NUyQUFRMPDw4IDRUcGg8ICCEVBQQEBAQ5VSkgGRcbGxAKBgMEBQQGBQUGBgQDAwQCAgICBwQDAwMDAwkDAwcH"
+  },
+  {
+   "cat": "environment",
+   "id": "environment_water_drop_synthetic",
+   "name": "water drop synthetic",
+   "file": "environment/water_drop_synthetic.wav",
+   "dur": 0.071,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "a2AeOlhLJSQ4KSghISMcHx8bHBsaGBgYFxcYFxYWFhMUEhYUExQVEhMWEhURExQSEBMUEhMUEhASEhAPEhETExEREBIREAwODg4NCwkNDAwNCAkICAcHBwUDAwICAQIB"
+  },
+  {
+   "cat": "environment",
+   "id": "environment_water_splashing",
+   "name": "water splashing",
+   "file": "environment/water_splashing.wav",
+   "dur": 1.149,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AgYFBwopGyJLPicfHkEpJCYaITUgaEM5HEcJIR0bNIcjKEQeQEA6K+gw/1w7HkAXDQsNFwYJCQgFEwYEBQQFFhUHBxIYCAoFBBMXRx0PAwIMAgIBEgMBAQEBAQEAAAAA"
+  },
+  {
+   "cat": "environment",
+   "id": "environment_zipper_down",
+   "name": "zipper down",
+   "file": "environment/zipper_down.wav",
+   "dur": 0.534,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "BAYCBiMSJVEeR10sRj5YPWZXaFZbX2BqaJSfyGd4sLNbplyiX5Jqp1Smt4Jod4CciriZeomjlv+BdldVPU1JK0wuG1AcJg8jEhUGEwwICQMEAwwRDQgODg0JGw0HCwwF"
+  },
+  {
+   "cat": "environment",
+   "id": "environment_zipper_up",
+   "name": "zipper up",
+   "file": "environment/zipper_up.wav",
+   "dur": 0.348,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "CAIEBwQEHREgH90xJBQXtSYgZUmWQXlFVE18eVRUbJ1vcZ2Alm9lb/fWqJD/usC55umt2pqjrp+1rcGfn+Sh9evDz3nGjnmvcDBTnS4zNx4jHEMWFS0VBQcHBwUGBgQF"
+  },
+  {
+   "cat": "items",
+   "id": "items_air_pump",
+   "name": "air pump",
+   "file": "items/air_pump.wav",
+   "dur": 0.52,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AQEBAgMDAgMOPR0UFBYVHi4iIy0tMUUuLjlCTDpeXmlufHFyhIykjZecmausqKOGmIFnVXlPUmxRb1BMPzs4Ri4sIB8kICElJB0gGxcUDgoGBwcEAwMBAgIBAQEBAQEB"
+  },
+  {
+   "cat": "items",
+   "id": "items_book_close",
+   "name": "book close",
+   "file": "items/book_close.wav",
+   "dur": 0.186,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "CQoGCRAOBQcHCQcEAwMKDQ0HCzM4RCwuQd3Jll1DNDUsECc3KRwiNiyzwP+Ms6d6jW51fC4rIiMXGhUVEwwNDQwNGRYRGBcPDxMNBwYDBQQEBAMDAwQEBgQBAwYICAgK"
+  },
+  {
+   "cat": "items",
+   "id": "items_book_open",
+   "name": "book open",
+   "file": "items/book_open.wav",
+   "dur": 0.72,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AwUEAwUFBQUICgoLDhITEg0RFyUgHiQ7KDswS42hWyErJx0mHCYuJSMmGBwaCxYbEB8cGRQjHBsVGSL/Ii4jIShKOTYyOCUuGhs2blsUEA4NDwoQMRUVCQcLIyQTCgoC"
+  },
+  {
+   "cat": "items",
+   "id": "items_broom_sweep_1",
+   "name": "broom sweep 1",
+   "file": "items/broom_sweep_1.wav",
+   "dur": 0.592,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AwUFCg8OEhMbHB81LS40OC0yKSAsJSAvHSYgIykqKzQ8Njg7OzgzMkZINDhAR0lCSk8/Q0lNU1ZMPExFPUBCOD42P0EqKiojGhALCQoIBgYEBAQEAgICAwIBAQEBAQEB"
+  },
+  {
+   "cat": "items",
+   "id": "items_broom_sweep_2",
+   "name": "broom sweep 2",
+   "file": "items/broom_sweep_2.wav",
+   "dur": 0.737,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AQICCxpxaSwdTEZJKiouQ0ZQb2t0WGlYIykoExcUFxsnICYsLS43M0E7P0ZPT0dLRVFaT0I9QWVITVNTRkA4OUtIQTUyOjI9ODkyPkkySzg7MTYiFg8LCgYIBAMCAgEB"
+  },
+  {
+   "cat": "items",
+   "id": "items_item_equip",
+   "name": "item equip",
+   "file": "items/item_equip.wav",
+   "dur": 0.302,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AAECAgIBAQQEBQICAwIBAQIHCA8OFRkXO///059VKisZGhMWDxEPDgwLDQ0MERYdGS4lIigpMDBA//+wZVgsJSIYGRYPDwwLDwoLCQkIBgUGBAMEAgMDAgICAgIBAgEB"
+  },
+  {
+   "cat": "items",
+   "id": "items_jingle_bells_1",
+   "name": "jingle bells 1",
+   "file": "items/jingle_bells_1.wav",
+   "dur": 1.138,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "FVBgNBYmNTQ/cU9XISkw/+tdJy1YLD0xMS12bnuCfVg4FSNOTz0pXUVoPzYxGyIkKzAuFhjrl2FVUzIrHBx8l3JcOGZVNhkZITUdHBMUChcLGREJAwICDBEHAgYEAwkF"
+  },
+  {
+   "cat": "items",
+   "id": "items_jingle_bells_2",
+   "name": "jingle bells 2",
+   "file": "items/jingle_bells_2.wav",
+   "dur": 0.789,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "BAQFBQQEBwYJCQ0fExMPDQ0OEBUiDQ0WChEREhEhG2M6OTk7Y22E/5lzkTkcGxQODAwXFQ0kJCIfy19GPy4nNCocEQwQDQ0JCAoiEhUNEQkKBxUOCgcMCwgIBwgGBQYD"
+  },
+  {
+   "cat": "items",
+   "id": "items_keys_jingling",
+   "name": "keys jingling",
+   "file": "items/keys_jingling.wav",
+   "dur": 0.511,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "Dg8QCwcDBwgIBgMbCgcGChMSEzM4cHN/OIFg////yWFhWUAzIS8YGReVj0hGU15USkw5Kot3PSwiHxIjLR8VHYNtcFVU3N/df2ygmIh2Xjt2dFZYSk04OCMfHg8REBEO"
+  },
+  {
+   "cat": "items",
+   "id": "items_light_match",
+   "name": "light match",
+   "file": "items/light_match.wav",
+   "dur": 1.277,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AQEBBSYP///3ICYtISAYBwsNBBAPEg0NDRkSDw8aIiIcGg8ZHCMVIh8eISMkJScvNSUsKS0yPTMwKRkfKx0cJzQpMUIiGB4bFRQmHxMOBwUDCAQCAgMDAwIBAQEBAQAA"
+  },
+  {
+   "cat": "items",
+   "id": "items_map_close",
+   "name": "map close",
+   "file": "items/map_close.wav",
+   "dur": 0.604,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AwQDBQYLCwwGCAwPDgYLDB0XFCxOVxUKCQkICwsTEwwMFRhNRxoiMkFHdv8uJTtNbCkgKEE4OSs2STM3UsykWUs8PzMpUSpBMzUrLy+MKU1Ybnedhm51d3BaHw0OIwUT"
+  },
+  {
+   "cat": "items",
+   "id": "items_map_open",
+   "name": "map open",
+   "file": "items/map_open.wav",
+   "dur": 0.604,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "EwUjDg0fWnB3dW6GnXduWE0pjC8vKzUzQSpRKTM/PEtZpMxSNzNJNis5OEEoIClsTTslLv92R0EyIhpHTRgVDAwTEwsLCAkJChVXTiwUFx0MCwYODwwIBgwLCwYFAwQD"
+  },
+  {
+   "cat": "items",
+   "id": "items_page_turn",
+   "name": "page turn",
+   "file": "items/page_turn.wav",
+   "dur": 0.906,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "BgcEChMNFBISIB0NDAcJDwwPEBcUEwYFDQoGCxUXKScuHCwbEiJlIKYk2ScWFRIX/79sQB4l/Vw4Mzo/QDRcNyknLSEUGBkUBzMbGhQJCQsIDUgaDyE2GQwLBwUCBAQF"
+  },
+  {
+   "cat": "items",
+   "id": "items_pencil_eraser",
+   "name": "pencil eraser",
+   "file": "items/pencil_eraser.wav",
+   "dur": 0.836,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "GB0XIBkaJyIvM0pILT1UVURlXlppODkWLzUqQlaaMB+SehciHQxEGTo0KSwmJxInHBApSzIidW1dRWBLTzxDQyUifTQZYqB+eoSSJxcfHCIeKhogKCocIxIoHxMKAAAA"
+  },
+  {
+   "cat": "items",
+   "id": "items_pencil_scribble",
+   "name": "pencil scribble",
+   "file": "items/pencil_scribble.wav",
+   "dur": 2.357,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AgcKCAwVHlY6ISNPP0drc21IfGxhaHGAWHIyaGxRU0VuakRjsnape1kuT2pmdGulmGA8M11JYq/LlXtiP3Sav66FXI97Uf/ygzXklHNHbVFfWsG9Lx4WDBwXFwwICAMD"
+  },
+  {
+   "cat": "items",
+   "id": "items_shovel_dig",
+   "name": "shovel dig",
+   "file": "items/shovel_dig.wav",
+   "dur": 0.604,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AAEBAQECAgMEBwUHCQsSFxcVFRoZHxwhHRohHyIqHhQUERYXDw0ODQwJCgttRyd2oVVKXpV3XFVaUGFUbJdyd2J3hVapVSoSEBobHhkSFxUUDA0NCQcJBgUEBAMCAgEC"
+  },
+  {
+   "cat": "items",
+   "id": "items_tennis_ball_bounce_1",
+   "name": "tennis ball bounce 1",
+   "file": "items/tennis_ball_bounce_1.wav",
+   "dur": 0.311,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AQEBAQECAgECAQED//+jZ253ZV9INTQVHyclFRUYChAREhAKBgYFCAgHBwUEBgQDAgQEAwMDAwICAgIBAQEAAQICAQEBAQECAQEAAQABAAEAAQEAAQAAAAAAAAAAAAAA"
+  },
+  {
+   "cat": "items",
+   "id": "items_tennis_ball_bounce_2",
+   "name": "tennis ball bounce 2",
+   "file": "items/tennis_ball_bounce_2.wav",
+   "dur": 0.244,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "BQME///m0ExNYjZEOCo1Ky4uHBghGQ8RDw8MDAsLCwkGBgUEBQUEBQQGAgYFBAIDAwIFBAQDAwIBAQACAgECAQIBAAEBAQEBAQEBAQICAgEBAQABAQEBAQAAAAABAQEB"
+  },
+  {
+   "cat": "materials",
+   "id": "materials_aluminium_can_pick_up",
+   "name": "aluminium can pick up",
+   "file": "materials/aluminium_can_pick_up.wav",
+   "dur": 0.441,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AQEBAQEBAQICAwMGCwsUNDxsfWVZrUJWQjg4KjtcVm2rjkxIPSwnIx0UGRMRDg8PDAsMDgoJBwYHBgUGBgQEBAMDAwICAgICAgICDQgDDAUDAgICAgICAgEBAQEBAQEB"
+  },
+  {
+   "cat": "materials",
+   "id": "materials_aluminium_can_place",
+   "name": "aluminium can place",
+   "file": "materials/aluminium_can_place.wav",
+   "dur": 0.511,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AQEBAQEBAwMDAwT/1VxDNCohGiAgDQ0NDwgLCwcGBwQEBQQGBQUEBQRWnFEiGhwjGB0iHB8oMBwNEg0SDwkIBQgHBgcJBwcHBgYGBgUEBAQDAwMCAgIDAgICAQEBAQEB"
+  },
+  {
+   "cat": "materials",
+   "id": "materials_bamboo_drop",
+   "name": "bamboo drop",
+   "file": "materials/bamboo_drop.wav",
+   "dur": 0.308,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AgT9gXxFPy4iFoB6X0Q2//+LnFdLMWM/JSEaFRcNDAwLCQgGDAgHCAw+NEQuHRcNBwgJBgX/6vmCZEEsKy6Ikow/MzkhGx0VFiElHRYsJRwSFRAQDQ0HBAkLBgUDAgIC"
+  },
+  {
+   "cat": "materials",
+   "id": "materials_cardboard_box_close",
+   "name": "cardboard box close",
+   "file": "materials/cardboard_box_close.wav",
+   "dur": 1.173,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AQEBAQECAwQLCQUECQgKCgYICgYJBQQCAgMLEA8SFhFBNRUSExIaHCElJhkMExYhFBwgGRISuj8y1lc6KDI2QUGrSCEZQh43JBYSDhIKUbsqGRYZbCsWCgcJFxoMBAIB"
+  },
+  {
+   "cat": "materials",
+   "id": "materials_cardboard_drop",
+   "name": "cardboard drop",
+   "file": "materials/cardboard_drop.wav",
+   "dur": 0.952,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AQEBAQEBAQEECxISCxAIBQMDAgMDBgUGBgUHEhwdFsfi+FE7JSs6P05wOCMfGhAbGREMDAoMDT0oGm8sJR4jGg0JCAUGBAQMCAQEAwICAgEBAQEBAQEBAQEBAQEBAQEB"
+  },
+  {
+   "cat": "materials",
+   "id": "materials_cardboard_hit",
+   "name": "cardboard hit",
+   "file": "materials/cardboard_hit.wav",
+   "dur": 0.685,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AQEBAQEBAQIFBQdwboLO7Hg5RSYYHSIREAwLCQoKCQgHCAsIBwUHBwkKDAsLDAwKCQkGCgYEAwUEBQMDAwMCAgMDAgQDAwMCAgIBAQEBAQEBAQEBAQEBAQEBAQEBAQEB"
+  },
+  {
+   "cat": "materials",
+   "id": "materials_cardboard_pick_up",
+   "name": "cardboard pick up",
+   "file": "materials/cardboard_pick_up.wav",
+   "dur": 1.033,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AQEBAQEBAQECDQYNBxVaMUJIW04wIBYNDw0KExpAvJwuGVX/3ygpJCUrJGt4KSQTCQcFBgYEBwsHDj02QhcJCQkQEA8PDhEQGBILCAgGBQMCAQEBAQEBAQEBAQEBAQEB"
+  },
+  {
+   "cat": "materials",
+   "id": "materials_cardboard_push",
+   "name": "cardboard push",
+   "file": "materials/cardboard_push.wav",
+   "dur": 1.324,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AwICAgICBAZbNiEVFhIJCAoXGh4pLDAwN0I7OjM1OEI5MC8tMD9CPDpITklHQTs/PjItJiorNi4xPTMmGQ8PCwkJCAgJDAoQDA8MDQsKBwcEAgEBAQAAAAAAAAICAgID"
+  },
+  {
+   "cat": "materials",
+   "id": "materials_cardboard_tear",
+   "name": "cardboard tear",
+   "file": "materials/cardboard_tear.wav",
+   "dur": 1.138,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AQEBAQEBAg0PDgoGCgxCSDJIIi07LzYfaXN8irHKe2AwFR4cHzs2KEorKBYjMiYjLkUXFBIgGBsOBwQlJ1M3MhUcCQkrEQwVDwICAgEBAQEBAgMGBAEBAQEBAQEBAQEB"
+  },
+  {
+   "cat": "materials",
+   "id": "materials_ceramic_jar_close",
+   "name": "ceramic jar close",
+   "file": "materials/ceramic_jar_close.wav",
+   "dur": 0.557,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AQICAgINDwwKDA0NBAgJz/+82fPBjWtbRTgwJRsUDw0LCQcHBQQDAwICAgECAQICAgIBCAUHCwgMQl4mHxIMDwkFBAMEFCoJMsKYWjgeGhQODAgFBQMEAwMDAgICAgIB"
+  },
+  {
+   "cat": "materials",
+   "id": "materials_clothing_1",
+   "name": "clothing 1",
+   "file": "materials/clothing_1.wav",
+   "dur": 1.219,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "BwgMHhskFyodVEguISMeXixQTC9NjI/GkmVucZT/sbWsu367w7b1qI6513irut+1qqBXeJZ8fElx8pWQVX9QPE82SIE0O2BusriTm6tiLEc0FywpFRgTFREWEQwTDhAO"
+  },
+  {
+   "cat": "materials",
+   "id": "materials_clothing_2",
+   "name": "clothing 2",
+   "file": "materials/clothing_2.wav",
+   "dur": 1.498,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "CAgJHhoECwgQERcfISsSBxALBwgJChYnIC45JygyU1kdP0gpESYsMiw5ODkyJDRKHhcoQf/a4aVcLzgwMztJIUAsGBgdHQgMDhQfEAwPDBwdEhENEhUfFBgUEw8HBwgI"
+  },
+  {
+   "cat": "materials",
+   "id": "materials_clothing_thud",
+   "name": "clothing thud",
+   "file": "materials/clothing_thud.wav",
+   "dur": 0.662,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AAAAAAAAAAAAAQEBAgMECg8QCQgMLExHO//////+tIbF1sOOQxMZKS40MCcUBBpBlZORvrZucFQNCQ8SEAkEAQABAgMDAgIAAAABAQEAAAAAAAAAAAAAAAAAAAAAAAAA"
+  },
+  {
+   "cat": "materials",
+   "id": "materials_concrete_scrape",
+   "name": "concrete scrape",
+   "file": "materials/concrete_scrape.wav",
+   "dur": 0.862,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "CAoNGnViVY+zkGkrXIKHlZ1DaIR0Yi0zMTkyHhUvQk9XKUqgnKeIdJSTTjwTFxUICAUgIx8KCgMGBwQFBAYNDAwUEggIBgkHCgYHBAcFBgUFBQ4OGA8NEQQFAQMBAQEB"
+  },
+  {
+   "cat": "materials",
+   "id": "materials_cork_stabbed",
+   "name": "cork stabbed",
+   "file": "materials/cork_stabbed.wav",
+   "dur": 0.342,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AwICBAcKDEBFKQ8RNSccGh4XDSUlMf/pieJ4fENGUVBiWmJcSU4iKSc0HRIcEg4JEQ4LDgsNExINDgsFBwcICAwYEAsJChAYChELFAwoLW8QEhgKCwUEBgQEAwICAgIC"
+  },
+  {
+   "cat": "materials",
+   "id": "materials_glass_ping_big",
+   "name": "glass ping big",
+   "file": "materials/glass_ping_big.wav",
+   "dur": 1.173,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AQEBAf//vdDMs41+TDA9R0xNRD0xIx4iIyIgHBkUExQWFhYUEw8LCgoKCgkJCQgHBwcGBQUEAwMDAwMDAwMDAwMDAgICAQEBAQEBAQEBAQEBAAAAAAAAAAAAAAAAAAAA"
+  },
+  {
+   "cat": "materials",
+   "id": "materials_glass_ping_small",
+   "name": "glass ping small",
+   "file": "materials/glass_ping_small.wav",
+   "dur": 0.673,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AAAA7ZlyTkE9LCQiHBgVDwwLCAcHBwcICAYHBgUFAwMCAgICAwMDAwMDAgICAgICAQICAgICAgICAgEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQAAAAEBAQEB"
+  },
+  {
+   "cat": "materials",
+   "id": "materials_metal_blunt_tap",
+   "name": "metal blunt tap",
+   "file": "materials/metal_blunt_tap.wav",
+   "dur": 0.418,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AQEBAQEBAgL/d1Q0OzMuMisuIicrJyAgIB8YFxUWDw0NDw0ODAoJCAYFBAQDBAQDAwMDAwQDAwQDAwQEAwMEAwICAgUEAwICAgIBAQIBAQIBAQEBAQEBAAEBAQEBAQAA"
+  },
+  {
+   "cat": "materials",
+   "id": "materials_metal_clang",
+   "name": "metal clang",
+   "file": "materials/metal_clang.wav",
+   "dur": 0.592,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AQECAgL/////////////////4494cm56W0hTWlpDPzwyKzErMDcuKysqJSMaExUTFBAXEhISDxARCwkIBwYGBwYFBQUFBAQEBgUEAwICAgICAgIBAQEBAQEBAAAAAAAA"
+  },
+  {
+   "cat": "materials",
+   "id": "materials_paper_move",
+   "name": "paper move",
+   "file": "materials/paper_move.wav",
+   "dur": 0.65,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "CA0MCRAKCQcLDBIPDAgbGikpGVIoJh0WGzciJywlLS8iNzcxLDwpLSAgJikoKyw7LS2rmy0fIRkZISBCMTkcN/9THBsSDhANBgYJCA8MLAsIChQRCQsLBwgEBgQFBwYF"
+  },
+  {
+   "cat": "materials",
+   "id": "materials_paper_scrunch",
+   "name": "paper scrunch",
+   "file": "materials/paper_scrunch.wav",
+   "dur": 1.01,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AwYFEzAlMy4v2eKQfk1dP2xVLMc8PYp5VT1BJUdYJx41Nl1I/3fcPzo2gnPnQl2NJd5crGxZQ4u+/zpIrHZONhP//xE/HR1cmy5fPjDdL1BIDyk4CQYFBS8XBwgDDAwC"
+  },
+  {
+   "cat": "materials",
+   "id": "materials_paper_sort",
+   "name": "paper sort",
+   "file": "materials/paper_sort.wav",
+   "dur": 1.173,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "BgYKCzc+WmmgrFFRZnL/4XNbWVqDSSsvPygyLTw7RrwzIjUgIx8qRR4dKUMaECsk5DhJcB21Gw4MCw0RDgoNIC0WFhYhHhUOUS4OEg0qIQoMDAsMDQwGBgwREAQCAgUF"
+  },
+  {
+   "cat": "materials",
+   "id": "materials_paper_tear_1",
+   "name": "paper tear 1",
+   "file": "materials/paper_tear_1.wav",
+   "dur": 0.871,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AwMDAwMGRxYEBwMdCAwFCAgqXVSwkdnhg3aXdP///7qk/6Gs6f//WP81P66rISwICgMFGwsqwW9wUmY+LxcDBBRkPlFW9v+0//3r///K//9DORYaDw4NCwoEBQYKBQYF"
+  },
+  {
+   "cat": "materials",
+   "id": "materials_paper_tear_2",
+   "name": "paper tear 2",
+   "file": "materials/paper_tear_2.wav",
+   "dur": 1.231,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AgMBAhMGBgQDBhsfOAcZEygrCzQmRIOh9eHh+v3r//+km9nU7Mj/xv/g///Z////1Mj/yPb//////9z//6bv1P//56qxoUeUlbq1p++XIw4KRxsJERIRBwcJBAMFAwIG"
+  },
+  {
+   "cat": "materials",
+   "id": "materials_pottery_clang",
+   "name": "pottery clang",
+   "file": "materials/pottery_clang.wav",
+   "dur": 0.557,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AQFbndb/l0RQViMnMCsuLSseJSowNxciHRERBhQTEhYTGxQVDQsMDQwIBwYHCAoKCwkJCAcIBgUDAwEEBQYFBgMEBgMEBAIBAwMDAgQDAQQEAQMCAQICAQICAgECAgIB"
+  },
+  {
+   "cat": "materials",
+   "id": "materials_stone_push_long",
+   "name": "stone push long",
+   "file": "materials/stone_push_long.wav",
+   "dur": 2.485,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AgMDBgMDBQcVExgWLysuISEvGTA3K043MC5QUmVZh02VeHM/ODk6XjEuSllIN0lNW3ZNb3FvSlesl4CLWl1TUlBJPDQvRDM1MURCNEg8NTwxIREZEAwMCAMEAgEBAgEA"
+  },
+  {
+   "cat": "materials",
+   "id": "materials_stone_push_medium",
+   "name": "stone push medium",
+   "file": "materials/stone_push_medium.wav",
+   "dur": 1.741,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AwIPCwcEBwkMEBEQEw4XEyIdGiU1JCcjQz9FPkNDMSwrWWExP0VBPlBJPzxRdkM5MDQdNCM7MDMxKiMvJzU3MRwWFRYUDAoNCwcHBAMDDgYEBAQDAwIBAQEBAQAAAAAA"
+  },
+  {
+   "cat": "materials",
+   "id": "materials_stone_push_short",
+   "name": "stone push short",
+   "file": "materials/stone_push_short.wav",
+   "dur": 0.929,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "BAICAQQJCAgFGSciKBMVGx0mHy5FRjZFIjInNz09NDc+O1hkmmiodUlJb09pkVNogYSIgnltT01bdk1vREhKOjdDNTAsFR8UFQgSDBEJBwYKCQQCAgIEAwMBAgICAQEA"
+  },
+  {
+   "cat": "materials",
+   "id": "materials_wood_small_drop",
+   "name": "wood small drop",
+   "file": "materials/wood_small_drop.wav",
+   "dur": 0.534,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AQEBAQHebkP/o1AxKluIQh0REAsLCgcGBwYFBgYFBgYEBAIDFQ8QDAkFBQQDAgMCAgICAgEBAQECBQQCAwUGCAcIBQUHBAMCAwQEBgQFAgIBAgEBAQECAQICAgMCAQEB"
+  },
+  {
+   "cat": "materials",
+   "id": "materials_wood_small_gather",
+   "name": "wood small gather",
+   "file": "materials/wood_small_gather.wav",
+   "dur": 0.836,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AgICAwUEBgYGBAMDCwwEBwIKFwcLDwgLCAQFBAQEBAMmFgwHNx4IDQoHAwMEBAcQEgwcJgl8FxIMVX8VDQ4HBwQKGhIIBwftK///RyQYDgsKCAYHCRYVCQUDAwIDAQEB"
+  },
+  {
+   "cat": "materials",
+   "id": "materials_wood_small_hollow",
+   "name": "wood small hollow",
+   "file": "materials/wood_small_hollow.wav",
+   "dur": 0.453,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AQEBAQEBAQEB//+BQh8mIRMUEhQUDwwICwYFBQQFBAUCAwICAgECAgEBAQEBAQEBAQECAgEBAgEBAQICAQEBAgEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB"
+  },
+  {
+   "cat": "materials",
+   "id": "materials_wood_small_pickup",
+   "name": "wood small pickup",
+   "file": "materials/wood_small_pickup.wav",
+   "dur": 0.557,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AwMCAwgEKRsUEwoYERohEg4HBQoHu50sFA7//zYiHScgGRwcHBMPEQ0LCxYZFAgFBQkIBwYHAwUEAwMDBAUbBQMFeAgEAwMDAgEBAQEBAQIBAQEBAgEBAQECAgEBAgEB"
+  },
+  {
+   "cat": "machines",
+   "id": "machines_drill_whizz",
+   "name": "drill whizz",
+   "file": "machines/drill_whizz.wav",
+   "dur": 1.997,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AQICAgMDAwMCBA8m/7Ble57s7+Kkm+SojomRfJF8i4eNjoRnd2pjPUVPRD08TkIwMC8pLi0yHiAdGxsZHR8eFhQPCwYFAwECAgICAgECAgICAgICAgIBAgIEAQEBAQEB"
+  },
+  {
+   "cat": "machines",
+   "id": "machines_hairdryer",
+   "name": "hairdryer",
+   "file": "machines/hairdryer.wav",
+   "dur": 2.177,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "FhEeHzA8OS5GQlNoaX1vZ7DOwI7EnNm3tKiUqaDp39Gbvday4bKh173Uz8/W1bbVweXev9T/1sDOusCqq7/xrdHCy+q6zba4pq6Yg3NiYD4tJB0aFhEPFBEJBwUEAgIA"
+  },
+  {
+   "cat": "machines",
+   "id": "machines_hydraulic_down",
+   "name": "hydraulic down",
+   "file": "machines/hydraulic_down.wav",
+   "dur": 0.94,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "Dw0MDQcGBgcHCAoHDQgICA4PEhEXHxshHyc/Ly87QzdQQztKT0Q8QTRANTcyPUY1PTs0NS4xNTI0KS44Li0uLiYqLi0oJikqIiQpJyUiHRogHBwZIhwaGxkZIR0lBAUF"
+  },
+  {
+   "cat": "machines",
+   "id": "machines_hydraulic_up",
+   "name": "hydraulic up",
+   "file": "machines/hydraulic_up.wav",
+   "dur": 1.126,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AwUIP2omEwwREmkgJDEgFhwbGRkbGRkaJx0eJCkfLC8nKToyNjQ3Qj1FSkJDTVZMZV5kjXtQZUVDPDQjHRkcFRUVDhAOCgkICQsOFhUYHyQgJSBQRyotNCYaExUOBwUD"
+  },
+  {
+   "cat": "machines",
+   "id": "machines_industrial_door_close",
+   "name": "industrial door close",
+   "file": "machines/industrial_door_close.wav",
+   "dur": 0.813,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AQEBAgIDBQUDBQcFBgYGCAMDAwUDBQIDAwQEAwMCAwMCAgVNgsr/5+egdmBLNCIeGhsYFwwSDwsICwgGBwgDBAQEBgUDBAQFAwMCAgMCAgICAgEBAQEBAQEBAQAAAQAA"
+  },
+  {
+   "cat": "machines",
+   "id": "machines_industrial_door_open",
+   "name": "industrial door open",
+   "file": "machines/industrial_door_open.wav",
+   "dur": 0.929,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AQECAhQeHR8gFw8NDgoKEAYGBgUICQcJBwu5/4F3QEY7NCYtHyEjJSAXFxEQEREWEhENDwoKCw0ODAsJCwkJCQoNCAgIBAUFBgUDBQQEAgMCAgICAgICAQEBAQEAAAAA"
+  },
+  {
+   "cat": "machines",
+   "id": "machines_keyboard_typing",
+   "name": "keyboard typing",
+   "file": "machines/keyboard_typing.wav",
+   "dur": 3.617,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "BAg5NZdZPDhKXSALUxAyV4scTy8LaSR7JxgtMgsPC2cjDhrcMm82D/8onF0SUhEEkB0IBUQNJQZbCkU+BxkIdx0JqzwhDQwEik8IlrsNOgkhUCtVJgcEBAME9EswEwUH"
+  },
+  {
+   "cat": "machines",
+   "id": "machines_razor_buzz",
+   "name": "razor buzz",
+   "file": "machines/razor_buzz.wav",
+   "dur": 1.416,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "AgECAQMGQXNAk5qcqKW5tq+qrKmnn6CYmZmSmpiampqYmZOPk5GSlY6JiYmGioyNiYeOko2RjYqDg4J/f3x/en98f4B8fX+Ag3l7dnp6eYGIiZSUkmcwLQQDAwIBAQEC"
+  }
+ ]
 }
