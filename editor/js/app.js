@@ -121,7 +121,7 @@ function stats(){
   h+=" · длительность <b>"+S.duration.toFixed(2)+" c</b> · спрайт-лист <b>"+L.n+"</b> кадров, <b>"+L.w+"×"+L.h+"</b>";
   if(FX[P.fx].spine&&FALL.includes(P.fx)){const per=P.fx==="crack"?900:760+(P.tintAmt>0?260:0)+(P.round>0?330:0)+(P.punch>0?120:0)+(P.pspin>0?70:0),mb=n*per/1e6;
     h+=" · Spine: <b>"+(n+1)+"</b> костей, ≈<b>"+mb.toFixed(2)+" МБ</b> JSON — "+(n<=300?"лёгкий":n<=800?"средний":"<span class='warn'>тяжёлый, уменьши «Макс. частиц»</span>")}
-  if(L.w>8192||L.h>8192)h+=" · <span class='warn'>лист больше 8192 — уменьши Scale или FPS</span>";
+  if(L.w>8192||L.h>8192)h+=$("pack").checked?" · <span class='warn'>одним листом больше 8192 — выгрузится несколькими листами</span>":" · <span class='warn'>лист больше 8192 — уменьши Scale или FPS или включи плотную упаковку</span>";
   if(PQ<1)h+=" · превью <b>"+Math.round(PQ*100)+"%</b> — качество снижено ради плавности, на паузе и в экспорте полное";$("stats").innerHTML=h;
 }
 
@@ -476,7 +476,11 @@ function buildSheet(){
     const G=2,ord=cut.slice().sort((a,b)=>b.h-a.h||b.w-a.w);let area=0,mw=0;ord.forEach(f=>{area+=(f.w+G)*(f.h+G);mw=Math.max(mw,f.w)});
     const W=Math.min(8192,Math.max(mw,Math.ceil(Math.sqrt(area*1.08))));let x=0,y=0,rh=0,tw=0;
     ord.forEach(f=>{if(x&&x+f.w>W){x=0;y+=rh+G;rh=0}f.x=x;f.y=y;x+=f.w+G;rh=Math.max(rh,f.h);tw=Math.max(tw,f.x+f.w)});const TH=y+rh;
-    if(TH>8192)throw new Error("Лист "+tw+"×"+TH+" больше 8192 px — уменьши Scale или FPS");
+    if(TH>8192){ // too tall for one sheet: several sheets in TexturePacker multipack form (meta.related_multi_packs), the animation list in the first one
+      const pages=packPages(cut.map(f=>Object.assign(f,{name:f.key})),4096,G),base=nm+"_sheet",jn=i=>base+"-"+i+".json",out=[];
+      pages.forEach((pg,i)=>{const sh=mk(pg.w,pg.h),g=sh.getContext("2d"),fr2={};pg.items.sort((a,b)=>a.key<b.key?-1:1).forEach(f=>{g.drawImage(f.c,f.x,f.y);fr2[f.key]={frame:{x:f.x,y:f.y,w:f.w,h:f.h},rotated:false,trimmed:true,spriteSourceSize:{x:f.x0,y:f.y0,w:f.w,h:f.h},sourceSize:{w:L.fw,h:L.fh},duration:R(1000/P.fps,3)}});
+        out.push({sheet:sh,name:base+"-"+i,json:{frames:fr2,animations:i?{}:{[nm]:names},meta:{app:"particle-dissolve",version:"3.0",effect:P.fx,image:base+"-"+i+".png",format:"RGBA8888",size:{w:pg.w,h:pg.h},scale:String(P.scale),fps:P.fps,frameCount:L.n,packed:true,frameSize:{w:L.fw,h:L.fh},padding:P.pad,paddingX:padX(),paddingY:padY(),sourceImage:{w:S.W,h:S.H},loop:!!S.loop,reversed:!!(P.reverse&&!S.loop),blend:P.fx==="glint"&&P.gOnly?"add":"normal",related_multi_packs:pages.map((q,j)=>jn(j)).filter((q,j)=>j!==i)}}})});
+      return{sheets:out}}
     sheet=mk(tw,TH);sc=sheet.getContext("2d");L.w=tw;L.h=TH;L.cols=L.rows=0;
     cut.forEach(f=>{sc.drawImage(f.c,f.x,f.y);frames[f.key]={frame:{x:f.x,y:f.y,w:f.w,h:f.h},rotated:false,trimmed:true,spriteSourceSize:{x:f.x0,y:f.y0,w:f.w,h:f.h},sourceSize:{w:L.fw,h:L.fh},duration:R(1000/P.fps,3)}})}
   const json={frames,animations:{[nm]:names},meta:{app:"particle-dissolve",version:"3.0",effect:P.fx,image:nm+"_sheet.png",format:"RGBA8888",size:{w:L.w,h:L.h},scale:String(P.scale),fps:P.fps,frameCount:L.n,packed:pack,columns:L.cols,rows:L.rows,frameSize:{w:L.fw,h:L.fh},padding:P.pad,paddingX:padX(),paddingY:padY(),sourceImage:{w:S.W,h:S.H},loop:!!S.loop,reversed:!!(P.reverse&&!S.loop),blend:P.fx==="glint"&&P.gOnly?"add":"normal"}};
@@ -576,7 +580,9 @@ function buildRaw(){
 const nextFrame=()=>new Promise(r=>setTimeout(r,0));
 async function run(fn,label){if(busy)return;busy=true;document.querySelectorAll(".exports button").forEach(b=>b.disabled=true);say("Собираю "+label+"…");await new Promise(r=>setTimeout(r,30));
   try{const r=await fn();say("Готово: "+label+(typeof r==="string"?" — "+r:""))}catch(e){say(e.message)}finally{busy=false;use(cur);document.querySelectorAll(".exports button:not(.soon)").forEach(b=>b.disabled=false)}}
-$("ex_sheet").onclick=()=>run(async()=>{const b=buildSheet(),n=outName(),L0=sheetLayout();const info=b.sheet.width+"×"+b.sheet.height+(b.sheet.width*b.sheet.height<L0.w*L0.h?" вместо "+L0.w+"×"+L0.h:"");
+$("pack").addEventListener("change",()=>stats());
+$("ex_sheet").onclick=()=>run(async()=>{const b=buildSheet(),n=outName(),L0=sheetLayout();if(b.sheets){const files=[];for(const q of b.sheets)files.push({name:q.name+".png",data:await pngBytes(q.sheet)},{name:q.name+".json",data:txt(JSON.stringify(q.json))});
+    await save(zip(files),n+"_spritesheet.zip");return "листов: "+b.sheets.length+" — "+b.sheets.map(q=>q.sheet.width+"×"+q.sheet.height).join(", ")+" (одним листом было бы больше 8192 px)"}const info=b.sheet.width+"×"+b.sheet.height+(b.sheet.width*b.sheet.height<L0.w*L0.h?" вместо "+L0.w+"×"+L0.h:"");
   await save(zip([{name:n+"_sheet.png",data:await pngBytes(b.sheet)},{name:n+"_sheet.json",data:txt(JSON.stringify(b.json))}]),n+"_spritesheet.zip");return info},"спрайт-лист");
 // Spine, frame by frame: works for every effect. Each part becomes a slot whose attachment keys are the trimmed frames, so in Spine
 // the animation opens as it looks here and every part can be retimed, recoloured or removed. A VFX preset is split into its layers and the symbol.
@@ -621,15 +627,7 @@ async function buildSpineSeq(){use(cur);const L=sheetLayout(),fps=P.fps,sc=P.sca
   const json={skeleton:{hash:"seq"+P.seed+"_"+imgs.length,spine:(v=>!v||v==="4.3.23"?"4.2.43":v)($("spver").value.trim()),x:R(-L.fw/2),y:R(-L.fh/2),width:L.fw,height:L.fh,images:"./images/",audio:""},bones,slots,skins:[{name:"default",attachments:att}],animations:{[P.fx.replace(/[^\w\-]+/g,"_")]:anim}};
   return{json,imgs,name:nm,T,slots:slots.length,rigid}}
 const spSeqOn=()=>!(FX[P.fx].sp||(FX[P.fx].spine&&!P.reverse&&!$("spSeq").checked));
-// the current effect as a flat set a Spine viewer can open: skeleton .json, .atlas and its PNG pages
-async function viewerFiles(){const out=[];
-  if(FX[P.fx].sp){const E=SPFX[FX[P.fx].sp],K=E.K;if(!K||!K.raw)throw new Error("Эффект ещё загружается");const nm=FX[P.fx].name.replace(/[^\w\-]+/g,"_").replace(/^_+|_+$/g,"")||"effect";let atlas="";
-    for(const p in K.img){const im=K.img[p];if(im._ph)continue;const w=im.naturalWidth||im.width,h=im.naturalHeight||im.height,c=mk(w,h),fn=p.replace(/[\/\\]/g,"_")+".png";c.getContext("2d").drawImage(im,0,0);out.push({name:fn,data:await pngBytes(c)});atlas+=(atlas?"\n":"")+fn+"\nsize:"+w+","+h+"\nfilter:Linear,Linear\n"+p+"\nbounds:0,0,"+w+","+h+"\n"}
-    out.unshift({name:nm+".json",data:txt(JSON.stringify(spBake(E)))},{name:nm+".atlas",data:txt(atlas)});return{name:nm,files:out}}
-  if(spSeqOn()){const q=await buildSpineSeq();let atlas="";for(const im of q.imgs){const fn=im.name.replace(/\//g,"_")+".png";out.push({name:fn,data:await pngBytes(im.canvas)});atlas+=(atlas?"\n":"")+fn+"\nsize:"+im.canvas.width+","+im.canvas.height+"\nfilter:Linear,Linear\n"+im.name+"\nbounds:0,0,"+im.canvas.width+","+im.canvas.height+"\n"}
-    out.unshift({name:q.name+".json",data:txt(JSON.stringify(q.json))},{name:q.name+".atlas",data:txt(atlas)});return{name:q.name,files:out}}
-  const b=buildSpine(),nm=IMG.name;out.push({name:nm+".json",data:txt(JSON.stringify(b.json))},{name:nm+".atlas",data:txt(b.atlas)},{name:nm+".png",data:await pngBytes(scaledImage(S.src))});
-  if(b.round)out.push({name:nm+"_round.png",data:await pngBytes(scaledImage(S.srcR))});for(const e of b.extra||[])out.push({name:e.name+".png",data:await pngBytes(e.canvas)});return{name:nm,files:out}}
+// viewerFiles() — the current effect as a Spine runtime loads it (skeleton .json + packed .atlas) — lives in spine-out.js
 // "Check": the Spine export of the current effect is built and opened straight away by our own Spine player, from the very files that would be saved
 $("slotBtn").onclick=()=>run(async()=>{use(cur);const src=FX[cur].name,from=cur,t0=PL.t,v=await viewerFiles(),files={};v.files.forEach(f=>{files[f.name]=f.data});const sp=await spRead(files,v.name);if(!sp)throw new Error("выгрузка не прочиталась как скелет Spine");
   const K=await spBuild(sp.j,sp.bytes),id=registerSp({id:"chk_"+Date.now().toString(36),name:"Проверка · "+src,duration:K.dur,group:"user"},K);CTX[id].P.kOnly=true;addLocalTile(id);CHK={src:from,id};PL.t=Math.min(t0,S.duration);

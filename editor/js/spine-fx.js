@@ -29,7 +29,8 @@ async function atlasCut(files,an){
     const im=await new Promise(res=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=URL.createObjectURL(new Blob([files[fn]],{type:"image/png"}))});if(!im)continue;
     for(const r of pg.regs){const n=v=>(v||[]).map(Number),bd=r.bounds?n(r.bounds):[...n(r.xy),...n(r.size)];if(bd.length<4||bd.some(isNaN))continue;const [x,y,w,h]=bd,of=r.offsets?n(r.offsets):r.orig?[...n(r.offset||["0","0"]),...n(r.orig)]:[0,0,w,h],rot=r.rotate&&(r.rotate[0]==="true"||r.rotate[0]==="90");
       const ow=of[2]||w,oh=of[3]||h,c=document.createElement("canvas");c.width=Math.max(1,ow);c.height=Math.max(1,oh);const g=c.getContext("2d"),dx=of[0],dy=oh-of[1]-h;
-      if(rot){g.translate(dx+w,dy);g.rotate(Math.PI/2);g.drawImage(im,x,y,h,w,0,0,h,w)}else g.drawImage(im,x,y,w,h,dx,dy,w,h);out[r.name]=c}}
+      if(rot){g.translate(dx+w,dy);g.rotate(Math.PI/2);g.drawImage(im,x,y,h,w,0,0,h,w)}else g.drawImage(im,x,y,w,h,dx,dy,w,h);
+      if(pg.pma&&/^true$/i.test(pg.pma[0])){g.setTransform(1,0,0,1,0,0);const id=g.getImageData(0,0,c.width,c.height),d=id.data;for(let q=0;q<d.length;q+=4){const a=d[q+3];if(a&&a<255){d[q]=Math.min(255,Math.round(d[q]*255/a));d[q+1]=Math.min(255,Math.round(d[q+1]*255/a));d[q+2]=Math.min(255,Math.round(d[q+2]*255/a))}}g.putImageData(id,0,0)}out[r.name]=c}}
   return out}
 async function spRead(files,fallbackName){
   const names=Object.keys(files),dec=new TextDecoder();let j=null,jn="",skelErr="";
