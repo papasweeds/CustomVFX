@@ -42,7 +42,7 @@ async function spRead(files,fallbackName){
   const an=names.find(n=>/\.atlas(\.txt)?$/i.test(n));let atlas=false;
   if(lost.length&&an){const regs=await atlasCut(files,an);for(const p of lost.slice()){const c=regs[p]||regs[p.split("/").pop()];if(c){bytes[p]=await new Promise(r=>c.toBlob(async b=>r(new Uint8Array(await b.arrayBuffer())),"image/png"));lost.splice(lost.indexOf(p),1);atlas=true}}}
   const base=(jn.split("/").pop()||fallbackName).replace(/(_spine)?\.json$/i,"")||fallbackName;
-  return{j,bytes,lost,atlas,base,total:K0.paths.size,anims:K0.anims.length,slots:K0.slots.length,dur:K0.dur,ver:(j.skeleton&&j.skeleton.spine)||"?"}}
+  return{j,bytes,lost,atlas,base,unsup:K0.unsup,total:K0.paths.size,anims:K0.anims.length,slots:K0.slots.length,dur:K0.dur,ver:(j.skeleton&&j.skeleton.spine)||"?"}}
 async function spBuild(j,bytes){const K=SPL.parse(j);K.raw=j;K.names=j.slots.map(s=>s.name);
   await Promise.all(Object.keys(bytes).map(p=>new Promise(res=>{const im=new Image();im.onload=()=>{K.img[p]=im;res()};im.onerror=()=>res();im.src=URL.createObjectURL(new Blob([bytes[p]],{type:"image/png"}))})));
   // a lost picture is shown as an empty frame with a cross, so the animation still plays
