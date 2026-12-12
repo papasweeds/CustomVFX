@@ -62,9 +62,11 @@
       if(hit&&hit.blob){show(it.id,URL.createObjectURL(hit.blob));continue}
       if(it.sp&&!SYMS[it.id]&&await spPoster(it))continue;
       const A=api();if(!A){queue.unshift(it);await sleep(500);continue}
-      try{await symReady(it.id);await A.load(it.id)}catch(e){continue}
+      // a poster that could not be drawn is tried again later and never kept, so a card never stays blank for good
+      let ok=false;try{await symReady(it.id);ok=await A.load(it.id)}catch(e){}
       const c=document.createElement("canvas");c.width=c.height=200;
-      try{A.frame(it.id,0,c,it.poster||0.5)}catch(e){continue}
+      if(ok)try{ok=A.frame(it.id,0,c,it.poster||0.5)>0}catch(e){ok=false}
+      if(!ok){it._pt=(it._pt||0)+1;if(it._pt<3)queue.push(it);continue}
       const blob=await new Promise(r=>c.toBlob(r,"image/webp",0.85));if(blob){DB.put("poster",{id:key,blob});show(it.id,URL.createObjectURL(blob))}
       await sleep(40)}}finally{busy=false}}
   function spPoster(it){return new Promise(res=>{const im=new Image();im.onload=()=>{show(it.id,im.src);res(true)};im.onerror=()=>res(false);im.src="effects/spine/"+encodeURIComponent(it.sp)+"/poster.png"})}
@@ -72,17 +74,18 @@
   function setPic(a,url){const pic=a.querySelector(".fl-pic");let im=pic.querySelector("img");if(!im){im=new Image();im.alt="";im.draggable=false;im.decoding="async";pic.prepend(im)}im.src=url;pic.classList.remove("ph")}
   // ---- hover: the effect plays in one shared canvas laid over the card under the pointer
   const hc=document.createElement("canvas");hc.className="fl-live";
-  async function hoverStart(a,it){hoverStop();const A=api();if(!A)return;hovering=it.id;const my=it.id;
-    try{await symReady(my);await A.load(my)}catch(e){return}if(hovering!==my)return;
+  let htok=0;// every hover start gets its own number, so leaving and coming back while an effect loads never runs two loops
+  async function hoverStart(a,it){hoverStop();const A=api();if(!A)return;hovering=it.id;const my=it.id,tk=++htok;
+    try{await symReady(my);await A.load(my)}catch(e){return}if(hovering!==my||tk!==htok)return;
     const pic=a.querySelector(".fl-pic"),px=Math.min(280,Math.round(pic.clientWidth*(window.devicePixelRatio||1)))||160;if(hc.width!==px){hc.width=hc.height=px}pic.appendChild(hc);ht0=performance.now();
-    const loop=now=>{if(hovering!==my)return;try{A.frame(my,(now-ht0)/1000,hc)}catch(e){return hoverStop()}hraf=requestAnimationFrame(loop)};hraf=requestAnimationFrame(loop)}
+    const loop=now=>{if(hovering!==my||tk!==htok)return;try{A.frame(my,(now-ht0)/1000,hc)}catch(e){return hoverStop()}hraf=requestAnimationFrame(loop)};hraf=requestAnimationFrame(loop)}
   function hoverStop(){hovering=null;cancelAnimationFrame(hraf);if(hc.parentNode)hc.remove()}
   host.addEventListener("scroll",()=>{lastScroll=performance.now();hoverStop();menuOff()},{passive:true});
   // ---- the large preview: a click on a card opens it over the page, everything under it goes dark
   let PVW=null,dlg=null,praf=0;
   function mkDlg(){dlg=el("dialog","fl-dlg");dlg.setAttribute("aria-label","Preview");
     const top=el("div","fl-dt"),nm=el("input","fl-dn");nm.setAttribute("aria-label",t("Имя эффекта"));nm.title=t("Переименовать");
-    nm.onkeydown=e=>{e.stopPropagation();if(e.key==="Enter"){e.preventDefault();nm.blur()}else if(e.key==="Escape"){nm.value=nameOf(PVW.it);nm.blur()}};
+    nm.onkeydown=e=>{e.stopPropagation();if(e.key==="Enter"){e.preventDefault();nm.blur()}else if(e.key==="Escape"){e.preventDefault();nm.value=nameOf(PVW.it);nm.blur()}};
     nm.onchange=()=>{const v=nm.value.trim();if(PVW&&v)renameFx(PVW.it,v);else if(PVW)nm.value=nameOf(PVW.it)};
     const x=el("button","fl-hb");x.type="button";x.innerHTML=ICO.x;x.title=t("Закрыть");x.setAttribute("aria-label",t("Закрыть"));x.onclick=()=>dlg.close();top.append(nm,x);
     const stage=el("div","fl-stage"),cv=el("canvas"),pv=el("button","fl-nav prev"),nx=el("button","fl-nav next");pv.type=nx.type="button";pv.innerHTML=ICO.prev;nx.innerHTML=ICO.next;pv.title=t("Предыдущий")+" (←)";nx.title=t("Следующий")+" (→)";
@@ -120,7 +123,7 @@
   function go(it,pane){const A=api();if(A)A.open(it.id,pane);const b=document.querySelector("nav [data-tab=editor]");if(b)b.click()}
   function pickSym(it){const f=el("input");f.type="file";f.accept="image/*";f.onchange=()=>{const file=f.files[0];if(file&&/^image\//.test(file.type))setSym(it,file)};f.click()}
   async function setSym(it,blob){await syms();if(blob){const at=Date.now();SYMS[it.id]={blob,at,applied:false};await DB.put("sym",{id:it.id,blob,at})}else{delete SYMS[it.id];await DB.del("sym",it.id);const A=api();if(A)try{await A.setSym(it.id,null)}catch(e){}}
-    delete PIC[it.id];host.querySelectorAll(".fl-card").forEach(c=>{if(c.dataset.id===it.id){const im=c.querySelector(".fl-pic img");if(im)im.remove();c.querySelector(".fl-pic").classList.add("ph");c.classList.toggle("own",!!blob)}});
+    if(/^blob:/.test(PIC[it.id]||""))URL.revokeObjectURL(PIC[it.id]);delete PIC[it.id];host.querySelectorAll(".fl-card").forEach(c=>{if(c.dataset.id===it.id){const im=c.querySelector(".fl-pic img");if(im)im.remove();c.querySelector(".fl-pic").classList.add("ph");c.classList.toggle("own",!!blob)}});
     if(PVW&&PVW.it===it)openPv(it);want(it);toast("«"+nameOf(it)+"»: "+(blob?t("свой символ")+" ✓":t("символ убран")))}
   function longPress(a,fn){let tm=0;a.addEventListener("touchstart",e=>{const p=e.touches[0];tm=setTimeout(()=>{tm=-1;fn(p.clientX,p.clientY)},520)},{passive:true});a.addEventListener("touchend",e=>{if(tm===-1){e.preventDefault();tm=0}else{clearTimeout(tm);tm=0}});a.addEventListener("touchmove",()=>{if(tm>0){clearTimeout(tm);tm=0}},{passive:true})}
   // ---- cards and panels
@@ -161,7 +164,7 @@
     const sel=el("select");sel.setAttribute("aria-label",t("Все типы"));[["",t("Все типы")],["spine","Spine"],["json",t("Наборные (JSON)")],["code",t("Встроенные")]].forEach(([v,l])=>{const o=el("option",null,l);o.value=v;sel.appendChild(o)});sel.value=kind;sel.onchange=()=>{kind=sel.value;draw()};
     dlEl=el("button","fl-dl",t("Скачать раскладку"));dlEl.type="button";dlEl.onclick=download;tools.append(inp,sel,dlEl);dlBtn();
     bar.append(tools);host.append(bar,el("div","fl-body"));
-    io="IntersectionObserver" in window?new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){io.unobserve(e.target);const it=fx.find(i=>i.id===e.target.dataset.id);if(it)want(it)}}),{root:host,rootMargin:"200px"}):null;
+    if(io)io.disconnect();io="IntersectionObserver" in window?new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){io.unobserve(e.target);const it=fx.find(i=>i.id===e.target.dataset.id);if(it)want(it)}}),{root:host,rootMargin:"200px"}):null;
     draw();host.scrollTop=keep}
   function download(){const names=Object.assign({},lib.names||{},ST.names);const out={version:lib.version||1,note:lib.note,cats:cats().map(c=>({id:c.id,name:c.name,group:c.group||""})),fx:Object.assign({},lib.fx,ST.move)};if(Object.keys(names).length)out.names=names;
     const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(out,null,1)],{type:"application/json"}));a.download="library.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}

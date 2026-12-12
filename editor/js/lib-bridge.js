@@ -20,7 +20,7 @@
   // build what is needed to draw k: the picture, a Spine effect's files
   async function load(k){if(!FX[k])return false;await wait(()=>IMG.src,10000);
     const E=FX[k].sp&&SPFX[FX[k].sp];if(E&&E.state!==2){if(!E.state)loadSp(FX[k].sp);await wait(()=>E.state===2||E.err,15000);if(LC[k])LC[k].dirty=true}
-    return !!IMG.src}
+    return !!IMG.src&&!(E&&E.state!==2)}// false: the picture or the Spine files are not there, nothing worth keeping can be drawn
   // draw effect k into the canvas out: at time t (seconds, wraps), or at the effect's poster moment when frac is given
   function frame(k,t,out,frac){if(!FX[k]||!IMG.src)return 0;const keep=cur;let d=0;
     try{withImg(SYM[k],()=>{const c=ctxFor(k);P=c.P;S=c.S;if(c.dirty){padNorm();build();c.dirty=false;S.baseDur=S.duration;layDur()}

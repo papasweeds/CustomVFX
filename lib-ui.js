@@ -26,7 +26,7 @@
       title:()=>t("Свернуть в трей")};
   };
   window.cvfxRename=function(node,value,save){if(!node||node.querySelector("input"))return;const keep=node.textContent,i=el("input","rn-in");i.value=value;i.setAttribute("aria-label",t("Переименовать"));
-    let done=false;const end=ok=>{if(done)return;done=true;const v=i.value.trim();i.remove();node.textContent=ok&&v?v:keep;if(ok&&v&&v!==value)save(v)};
+    let done=false;const end=ok=>{if(done)return;done=true;const v=i.value.trim();i.remove();node.textContent=ok&&v&&v!==value?v:keep;if(ok&&v&&v!==value)save(v)};
     i.onkeydown=e=>{e.stopPropagation();if(e.key==="Enter"){e.preventDefault();end(true)}else if(e.key==="Escape"){e.preventDefault();end(false)}};i.onblur=()=>end(true);
     ["click","pointerdown","dblclick","dragstart"].forEach(ev=>i.addEventListener(ev,e=>e.stopPropagation()));
     node.textContent="";node.appendChild(i);i.focus();i.select()};
