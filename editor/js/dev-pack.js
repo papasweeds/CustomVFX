@@ -41,7 +41,7 @@ function devReadme(I,pk){const b=pk.base,sp=pk.spine,sh=pk.sheet,mb=v=>v<1048576
     "- Режим наложения: "+blendRu+".",
     png8On()?"- PNG спрайт-листа и атласа сжаты до 256 цветов с прозрачностью (индексированные).":null,
     "- Выгружено в масштабе "+I.scale+"; чтобы эффект совпал по размеру с исходным символом ("+I.symbolSource.w+"×"+I.symbolSource.h+" px), масштаб в игре "+I.recommendedScale+".",
-    I.layers.length?"- Слои таймлайна ("+I.layers.map(l=>l.name).join(", ")+") есть в спрайт-листе и превью, в Spine их нет.":null,
+    I.layers.length?"- Слои таймлайна ("+I.layers.map(l=>l.name).join(", ")+") есть в спрайт-листе и превью"+(sp&&sp.kind==="seq"?" и в Spine — своими слотами (`tl<номер>_<эффект>`).":", в Spine их нет."):null,
     "","## Как подключить","",
     sp?"**Spine.** Файлы `spine/"+sp.name+".json`, `spine/"+sp.name+".atlas` и PNG-страницы атласа лежат в одной папке. Загрузите скелет вместе с атласом рантаймом Spine версии "+sp.ver+" ("+(sp.pma?"premultiplied alpha — включите PMA":"обычная альфа, без PMA")+"). Анимации: "+anims.map(a=>"`"+a+"`").join(", ")+". Слотов: "+sp.slots+".":"**Spine.** Не выгружен: "+pk.spineErr,
     "",
@@ -60,7 +60,7 @@ function devReadme(I,pk){const b=pk.base,sp=pk.spine,sh=pk.sheet,mb=v=>v<1048576
     "- Blend mode: "+blendEn+".",
     png8On()?"- Sprite sheet and atlas PNGs are reduced to 256 colours with alpha (indexed).":null,
     "- Exported at scale "+I.scale+"; to match the original symbol ("+I.symbolSource.w+"×"+I.symbolSource.h+" px) use scale "+I.recommendedScale+" in the game.",
-    I.layers.length?"- Timeline layers ("+I.layers.map(l=>l.id).join(", ")+") are in the sprite sheet and the preview, not in Spine.":null,
+    I.layers.length?"- Timeline layers ("+I.layers.map(l=>l.id).join(", ")+") are in the sprite sheet and the preview"+(sp&&sp.kind==="seq"?" and in Spine as their own slots (`tl<number>_<effect>`).":", not in Spine."):null,
     "","## How to use","",
     sp?"**Spine.** `spine/"+sp.name+".json`, `spine/"+sp.name+".atlas` and the atlas PNG pages stay in one folder. Load the skeleton with its atlas in a Spine runtime, data version "+sp.ver+" ("+(sp.pma?"premultiplied alpha: turn PMA on":"straight alpha, no PMA")+"). Animations: "+anims.map(a=>"`"+a+"`").join(", ")+". Slots: "+sp.slots+".":"**Spine.** Not exported: "+pk.spineErr,
     "",
@@ -88,7 +88,7 @@ async function devPack(){const base=devBase(),files=[],I=devInfo(),pk={base,file
   // spine for the engine
   try{say("Для разработчика: Spine…");const m=Object.assign(await spModel(),{name:base}),o=spPrefs(),e=await spEngineFiles(m,o,s=>say("Для разработчика: Spine — "+s));
     for(const f of e.files)files.push({name:"spine/"+f.name,data:f.data});
-    pk.spine={name:m.name,json:m.json,slots:m.slots,pma:!!o.pma,ver:(m.json.skeleton&&m.json.skeleton.spine)||"?",pages:e.pages.length,regions:e.regions}}
+    pk.spine={kind:m.kind,name:m.name,json:m.json,slots:m.slots,pma:!!o.pma,ver:(m.json.skeleton&&m.json.skeleton.spine)||"?",pages:e.pages.length,regions:e.regions}}
   catch(err){pk.spine=null;pk.spineErr=err.message||String(err)}
   // preview
   const g=await devGif();files.push({name:"preview.gif",data:g.data});

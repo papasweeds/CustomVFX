@@ -206,7 +206,7 @@ function buildPanel(){
     dissolve0:"",
     dissolve:"В Spine уходят частицы целиком, свечение — additive-слотами с картинкой _glow. Мерцание — только в спрайт-листе."}[P.fx]||
     "В Spine уходят частицы (движение, окраска, размер, вращение, скругление) и свечение — отдельными additive-слотами с картинкой _glow. Молнии, пламя, искры и мерцание — только в спрайт-листе.");
-  if(layParse(P.lay).length)$("spnote").textContent+=" Слои с таймлайна попадают в спрайт-лист, GIF и видео; в Spine и JSON уходит только основной эффект.";
+  if(layParse(P.lay).length)$("spnote").textContent+=" Слои с таймлайна попадают в спрайт-лист, GIF, видео и покадровый Spine — там каждый слой своими слотами, с режимом наложения и прозрачностью слоя; в Spine костями и JSON частиц уходит только основной эффект.";
   if(typeof tlBuild==="function")tlBuild();
 }
 for(const k in FX){const o=document.createElement("option");o.value=k;o.textContent=FX[k].name;$("fx").appendChild(o)}
@@ -588,15 +588,25 @@ $("ex_sheet").onclick=()=>run(async()=>{const b=buildSheet(),n=outName(),L0=shee
 // the animation opens as it looks here and every part can be retimed, recoloured or removed. A VFX preset is split into its layers and the symbol.
 async function buildSpineSeq(){use(cur);const L=sheetLayout(),fps=P.fps,sc=P.scale,nm=(IMG.name+"_"+P.fx).replace(/[^\w\-]+/g,"_");
   if(L.fw*L.fh*L.n>140e6)throw new Error("Слишком много пикселей для покадровой выгрузки — уменьшите Scale или FPS");
-  let tracks=[{name:"fx",solo:null}];
-  if(FX[P.fx].kit&&!layParse(P.lay).length){const K=KIT[P.kit],tr=(L2,li)=>({name:("layer"+String(li+1).padStart(2,"0")+"_"+L2.y).replace(/[^\w]+/g,"_"),solo:li}),back=[],front=[];K.L.forEach((L2,li)=>{if(L2.y==="sym")return;((L2.z||0)<0?back:front).push(tr(L2,li))});
+  let tracks=[{name:"fx",solo:null}];const LAY=layParse(P.lay).map((l,i)=>Object.assign({i:i+1},l)).filter(l=>!l.off&&CTX[l.fx]&&CTX[l.fx].P!==P&&FX[l.fx]);
+  // timeline layers: the main effect and every layer go out as their own slots; a layer's start and speed are baked into its frames,
+  // its blend mode becomes the slot blend and its opacity the slot colour
+  if(LAY.length){const bd=S.baseDur||S.duration,base=t=>S.loop?t%bd:Math.min(t,bd);
+    tracks=[{name:"fx",solo:null,draw:(c,t,s)=>renderOne(c,base(t),s)}];
+    if(FX[P.fx].kit){const K=KIT[P.kit],back=[],front=[];K.L.forEach((L2,li)=>{if(L2.y==="sym")return;((L2.z||0)<0?back:front).push({name:("layer"+String(li+1).padStart(2,"0")+"_"+L2.y).replace(/[^\w]+/g,"_"),solo:li,draw:(c,t,s)=>renderOne(c,base(t),s)})});
+      tracks=[...back,...(P.kOnly?[]:[{name:"symbol",solo:-2,draw:(c,t,s)=>renderOne(c,base(t),s)}]),...front]}
+    for(const l of LAY)tracks.push({name:("tl"+l.i+"_"+l.fx).replace(/[^\w]+/g,"_"),solo:null,blend:{add:"additive",screen:"screen",multiply:"multiply"}[l.bl]||null,op:l.op==null?1:l.op,
+      draw:(c,t,s)=>{const d=layBuild(l.fx),bP=P,bS=S,fw=c.canvas.width,fh=c.canvas.height;P=CTX[l.fx].P;S=CTX[l.fx].S;
+        try{let te=(t-(l.st||0))*(l.sp||1);if(te<0||(!S.loop&&te>d+1e-6))return;if(S.loop)te%=d;const w=Math.round(FW()*s),h=Math.round(FH()*s),lc=mk(w,h),g=lc.getContext("2d"),was=P.kOnly;P.kOnly=true;try{renderOne(g,te,s)}finally{P.kOnly=was}
+          c.setTransform(1,0,0,1,0,0);c.drawImage(lc,Math.round((fw-w)/2),Math.round((fh-h)/2))}finally{P=bP;S=bS}}})}
+  else if(FX[P.fx].kit){const K=KIT[P.kit],tr=(L2,li)=>({name:("layer"+String(li+1).padStart(2,"0")+"_"+L2.y).replace(/[^\w]+/g,"_"),solo:li}),back=[],front=[];K.L.forEach((L2,li)=>{if(L2.y==="sym")return;((L2.z||0)<0?back:front).push(tr(L2,li))});
     tracks=[...back,...(P.kOnly?[]:[{name:"symbol",solo:-2}]),...front]}
   const fr=mk(L.fw,L.fh),fc=fr.getContext("2d",{willReadFrequently:true}),gw=96,gh=Math.max(8,Math.round(96*L.fh/L.fw)),gc=mk(gw,gh),gx=gc.getContext("2d",{willReadFrequently:true}),kx=L.fw/gw,ky=L.fh/gh;
   const imgs=[],bones=[{name:"root"}],slots=[],att={},tl={},bt={},T=Math.round(L.n/fps*1e4)/1e4,tm=i=>Math.round(i/fps*1e4)/1e4,hx=v=>Math.max(0,Math.min(255,Math.round(v*255))).toString(16).padStart(2,"0");let done=0,rigid=0;
   // drops keys that the straight line between their neighbours already gives
   const thin=(keys,fs,eps)=>{if(keys.length<3)return keys;const out=[keys[0]];for(let i=1;i<keys.length-1;i++){const a=out[out.length-1],b=keys[i],c=keys[i+1],u=(b.time-a.time)/((c.time-a.time)||1);if(fs.some((f,k)=>Math.abs(a[f]+(c[f]-a[f])*u-b[f])>eps[k]))out.push(b)}out.push(keys[keys.length-1]);return out};
   for(const tk of tracks){const seen=new Map(),keys=[],recs=[],timg=[],tatt={};let last;
-    for(let i=0;i<L.n;i++){use(cur);KSOLO=tk.solo;try{fc.setTransform(1,0,0,1,0,0);fc.clearRect(0,0,L.fw,L.fh);(tk.solo==null?render:renderOne)(fc,rt(Math.min(S.duration,i/fps)),sc)}finally{KSOLO=null}
+    for(let i=0;i<L.n;i++){use(cur);KSOLO=tk.solo;try{fc.setTransform(1,0,0,1,0,0);fc.clearRect(0,0,L.fw,L.fh);(tk.draw||(tk.solo==null?render:renderOne))(fc,rt(Math.min(S.duration,i/fps)),sc)}finally{KSOLO=null;use(cur)}
       const d=fc.getImageData(0,0,L.fw,L.fh).data;let x0=L.fw,y0=L.fh,x1=-1,y1=-1;for(let y=0,p=3;y<L.fh;y++)for(let x=0;x<L.fw;x++,p+=4)if(d[p]>2){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
       let name=null,rec=null;if(x1>=0){const w=x1-x0+1,h=y1-y0+1,u=new Uint32Array(d.buffer,d.byteOffset,d.length>>2);let hsh=2166136261>>>0;for(let y=y0;y<=y1;y++){const r=y*L.fw;for(let x=x0;x<=x1;x++){hsh^=u[r+x];hsh=Math.imul(hsh,16777619)>>>0}}const hk=hsh+"_"+x0+"_"+y0+"_"+w+"_"+h;name=seen.get(hk);
         if(!name){name=tk.name+"/"+tk.name+"_"+seen.size;seen.set(hk,name);const c=mk(w,h);c.getContext("2d").drawImage(fr,-x0,-y0);timg.push({name,canvas:c,x0,y0,w,h});tatt[name]={x:R(x0+w/2-L.fw/2),y:R(L.fh/2-(y0+h/2)),width:w,height:h}}
@@ -623,6 +633,8 @@ async function buildSpineSeq(){use(cur);const L=sheetLayout(),fps=P.fps,sc=P.sca
     timg.forEach(t=>imgs.push({name:t.name,canvas:t.canvas}));att[tk.name]=tatt;
     slots.push(first?{name:tk.name,bone:"root",attachment:first}:{name:tk.name,bone:"root"});if(keys.length>1||!first)tl[tk.name]={attachment:keys}}
   if(!slots.length)throw new Error("В кадрах пусто — нечего выгружать");
+  for(const tk of tracks){const sl=slots.find(q=>q.name===tk.name);if(!sl)continue;if(tk.blend)sl.blend=tk.blend;
+    if(tk.op!=null&&tk.op<1){const st=tl[tk.name];if(st&&st.rgba)st.rgba=st.rgba.map(k=>Object.assign({},k,{color:k.color.slice(0,6)+hx(parseInt(k.color.slice(6),16)/255*tk.op)}));else sl.color="ffffff"+hx(tk.op)}}
   const anim={};if(Object.keys(tl).length)anim.slots=tl;if(Object.keys(bt).length)anim.bones=bt;
   const json={skeleton:{hash:"seq"+P.seed+"_"+imgs.length,spine:(v=>!v||v==="4.3.23"?"4.2.43":v)($("spver").value.trim()),x:R(-L.fw/2),y:R(-L.fh/2),width:L.fw,height:L.fh,images:"./images/",audio:""},bones,slots,skins:[{name:"default",attachments:att}],animations:{[P.fx.replace(/[^\w\-]+/g,"_")]:anim}};
   return{json,imgs,name:nm,T,slots:slots.length,rigid}}
