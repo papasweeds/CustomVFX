@@ -18,6 +18,7 @@ function loadSp(id){
   }).catch(e=>{E.state=3;E.err=e});
 }
 // A Spine export from loose files, a folder or a .zip: skeleton .json plus pictures — an images folder, loose PNGs or an atlas (.atlas + its PNG pages)
+const SPCUT=new WeakMap();
 async function atlasCut(files,an){
   const dec=new TextDecoder(),dir=an.includes("/")?an.slice(0,an.lastIndexOf("/")+1):"",low={};Object.keys(files).forEach(n=>{low[n.toLowerCase()]=n});const pages=[];let page=null,reg=null;
   for(const line of dec.decode(files[an]).split(/\r?\n/)){if(!line.trim()){page=null;reg=null;continue}
@@ -40,11 +41,14 @@ async function spRead(files,fallbackName){
   const K0=SPL.parse(j),dir=jn.includes("/")?jn.slice(0,jn.lastIndexOf("/")+1):"",low={};names.forEach(n=>{low[n.toLowerCase()]=n});const bytes={},lost=[];
   for(const p of K0.paths){const cand=[dir+"images/"+p+".png",dir+p+".png","images/"+p+".png",p+".png"].map(c=>low[c.toLowerCase()]).find(Boolean)||names.find(n=>n.toLowerCase().endsWith("/"+p.toLowerCase()+".png"));if(cand)bytes[p]=files[cand];else lost.push(p)}
   const an=names.find(n=>/\.atlas(\.txt)?$/i.test(n));let atlas=false;
-  if(lost.length&&an){const regs=await atlasCut(files,an);for(const p of lost.slice()){const c=regs[p]||regs[p.split("/").pop()];if(c){bytes[p]=await new Promise(r=>c.toBlob(async b=>r(new Uint8Array(await b.arrayBuffer())),"image/png"));lost.splice(lost.indexOf(p),1);atlas=true}}}
+  // regions cut from the atlas are encoded to PNG all at once (for saving and export); the cut canvases are kept so spBuild needs no second decode
+  if(lost.length&&an){const regs=await atlasCut(files,an),got=lost.filter(p=>regs[p]||regs[p.split("/").pop()]);
+    await Promise.all(got.map(p=>{const c=regs[p]||regs[p.split("/").pop()];return new Promise(r=>c.toBlob(async b=>{bytes[p]=new Uint8Array(await b.arrayBuffer());SPCUT.set(bytes[p],c);r()},"image/png"))}));
+    if(got.length){atlas=true;for(const p of got)lost.splice(lost.indexOf(p),1)}}
   const base=(jn.split("/").pop()||fallbackName).replace(/(_spine)?\.json$/i,"")||fallbackName;
   return{j,bytes,lost,atlas,base,unsup:K0.unsup,total:K0.paths.size,anims:K0.anims.length,slots:K0.slots.length,dur:K0.dur,ver:(j.skeleton&&j.skeleton.spine)||"?"}}
 async function spBuild(j,bytes){const K=SPL.parse(j);K.raw=j;K.names=j.slots.map(s=>s.name);
-  await Promise.all(Object.keys(bytes).map(p=>new Promise(res=>{const im=new Image();im.onload=()=>{K.img[p]=im;res()};im.onerror=()=>res();im.src=URL.createObjectURL(new Blob([bytes[p]],{type:"image/png"}))})));
+  await Promise.all(Object.keys(bytes).map(p=>new Promise(res=>{const cut=SPCUT.get(bytes[p]);if(cut){K.img[p]=cut;return res()}const im=new Image();im.onload=()=>{K.img[p]=im;res()};im.onerror=()=>res();im.src=URL.createObjectURL(new Blob([bytes[p]],{type:"image/png"}))})));
   // a lost picture is shown as an empty frame with a cross, so the animation still plays
   K.atts.forEach(sl=>{for(const n in sl){const a=sl[n];if(!a||!a.path||K.img[a.path])continue;const w=Math.max(8,Math.min(1024,Math.round(a.w||64))),h=Math.max(8,Math.min(1024,Math.round(a.h||64))),c=document.createElement("canvas");c.width=w;c.height=h;c._ph=1;const g=c.getContext("2d"),lw=Math.max(1.5,Math.min(w,h)/40);g.fillStyle="rgba(255,60,160,.14)";g.fillRect(0,0,w,h);g.strokeStyle="rgba(255,60,160,.9)";g.lineWidth=lw;g.setLineDash([lw*4,lw*3]);g.strokeRect(lw/2,lw/2,w-lw,h-lw);g.setLineDash([]);g.beginPath();g.moveTo(0,0);g.lineTo(w,h);g.moveTo(w,0);g.lineTo(0,h);g.stroke();K.img[a.path]=c}});
   K.bounds=SPL.bounds(K,40);return K}
