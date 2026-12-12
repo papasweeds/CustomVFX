@@ -1,6 +1,48 @@
 {
  "version": 1,
  "note": "Библиотека звуков. cats — разделы и их порядок (group — общий заголовок над несколькими разделами, можно пустым). items — звуки: id, name, cat (id раздела), file (путь внутри sounds/), dur (секунды), ch (каналы), sr (частота), peaks (волна для списка, base64). Звук без раздела попадает в «Прочее». Список собирает tools/build_sounds.py.",
- "cats": [],
- "items": []
+ "cats": [
+  {
+   "id": "выигрыш",
+   "name": "Выигрыш",
+   "group": ""
+  },
+  {
+   "id": "кнопки",
+   "name": "Кнопки",
+   "group": ""
+  }
+ ],
+ "items": [
+  {
+   "cat": "выигрыш",
+   "id": "выигрыш_big_win_01",
+   "name": "big win 01",
+   "file": "Выигрыш/big_win_01.wav",
+   "dur": 1.2,
+   "ch": 2,
+   "sr": 44100,
+   "peaks": "FxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxcXFxYWFRUUFBMTEhIRERAQDw8PDg4NDQwMCwsKCgkJCAgHBwcGBgUFBAQDAwICAQEA"
+  },
+  {
+   "cat": "выигрыш",
+   "id": "выигрыш_whoosh",
+   "name": "whoosh",
+   "file": "Выигрыш/whoosh.mp3",
+   "dur": 2.04,
+   "ch": 1,
+   "sr": 48000,
+   "peaks": "AQIDBQUHBwkMCg4OCxEQEhISEhYUFhcWGyQcHyYmIiQgJiUnICg7MS4pNC42NC8/LDw/MzYsOzMzNDQqOCwpKjIwO0Q2Pzo6Ljo1PT87NDYyNzVANDFBMjoxMyo4Nykv"
+  },
+  {
+   "cat": "кнопки",
+   "id": "кнопки_click",
+   "name": "click",
+   "file": "Кнопки/click.ogg",
+   "dur": 0.4,
+   "ch": 1,
+   "sr": 48000,
+   "peaks": "HyAhISEgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgISEgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAg"
+  }
+ ]
 }
