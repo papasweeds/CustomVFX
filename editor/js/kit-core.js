@@ -5,6 +5,9 @@ const kfade=(f,a,b)=>Math.max(0,Math.min(1,(f+0.012)/(a||0.001),(1-f)/(b||0.001)
 const KH=(i,j)=>hash(i*12.9898+j*78.233+P.seed*3.7+1);
 const lerp=(a,b,f)=>a+(b-a)*f;
 const kcol=v=>v===0?P.kC1:v===1?P.kC2:v===2?"#ffffff":v===3?P.kC3:v;
+// the same colour fully transparent, for any way a colour can be written ("#fc0", "red", "rgb(…)")
+const kclr=(()=>{const M=new Map();let x=null;return c=>{c=String(c);if(M.has(c))return M.get(c);if(/^#[0-9a-f]{6}$/i.test(c)){M.set(c,c+"00");return c+"00"}
+  if(!x)x=document.createElement("canvas").getContext("2d");x.fillStyle="#000";x.fillStyle=c;const f=x.fillStyle,m=/^#([0-9a-f]{6})$/i.exec(f),r=m?"#"+m[1]+"00":f.replace(/^rgba?\(([^,]+),([^,]+),([^,)]+).*$/,"rgba($1,$2,$3,0)");M.set(c,r);return r}})();
 function jagU(a,b,r,amp,it){let pts=[a,b];const dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1,nx=-dy/l,ny=dx/l;
   for(let k=0;k<(it||5);k++){const o=[];for(let i=0;i<pts.length-1;i++){const p=pts[i],q=pts[i+1],d=(r()-0.5)*2*amp;o.push(p,[(p[0]+q[0])/2+nx*d,(p[1]+q[1])/2+ny*d])}o.push(pts[pts.length-1]);pts=o;amp*=0.55}return pts}
 function kline(c,pts){c.beginPath();pts.forEach((q,i)=>i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]))}
@@ -24,7 +27,7 @@ const KP={
     else c.ellipse(L.x||0,L.py||0,r,r*(L.sy||1),0,0,6.2832);
     if(L.fill){c.fillStyle=kcol(L.fill);const ga=c.globalAlpha;c.globalAlpha=ga*(L.fa??0.35);c.fill();c.globalAlpha=ga}c.stroke()},
   disc(c,f,L){const e=KE[L.e||"out"](f),r=lerp(L.r0,L.r1,e),al=lerp(L.a0??1,L.a1??0,f)*(L.loop?1:Math.min(1,f/(L.fi??0.02)));if(r<=0||al<=0)return;c.save();c.translate(L.x||0,(L.py||0)-(L.up||0)*e);c.scale(1,L.sy||1);
-    if(L.soft){const g=c.createRadialGradient(0,0,0,0,0,r);g.addColorStop(0,kcol(L.c));g.addColorStop(L.core??0.35,kcol(L.c));g.addColorStop(1,kcol(L.c2??L.c)+"00");c.fillStyle=g}else c.fillStyle=kcol(L.c);
+    if(L.soft){const g=c.createRadialGradient(0,0,0,0,0,r);g.addColorStop(0,kcol(L.c));g.addColorStop(L.core??0.35,kcol(L.c));g.addColorStop(1,kclr(kcol(L.c2??L.c)));c.fillStyle=g}else c.fillStyle=kcol(L.c);
     c.globalAlpha=al;c.beginPath();c.arc(0,0,r,0,6.2832);c.fill();c.restore()},
   burst(c,f,L,t,li){const n=Math.max(1,Math.round(L.n*P.kCount)),tk=Math.floor(t*20);
     for(let k=0;k<n;k++){const h1=KH(k,li),h2=KH(k,li+17),h3=KH(k,li+31),h4=KH(k,li+53),d=h1*(L.stg||0),fk=L.loop?(f+h1)%1:(f-d)/(1-d);if(fk<=0||fk>=1)continue;
@@ -82,7 +85,7 @@ const KP={
     else if(k==="heart"){c.moveTo(0,R*0.8);c.bezierCurveTo(-R*1.3,-R*0.1,-R*0.6,-R,0,-R*0.35);c.bezierCurveTo(R*0.6,-R,R*1.3,-R*0.1,0,R*0.8)}
     else{const q=R*(L.rad??0.28);rr(c,-R,-R,R*2,R*2,q)}
     if(L.frame){c.strokeStyle=kcol(L.c);c.lineWidth=L.frame;if(L.dash){c.setLineDash([R*0.9,R*0.7]);c.lineDashOffset=R*0.45}c.stroke();c.setLineDash([])}
-    else{if(L.ol){c.strokeStyle=kcol(3);c.lineWidth=L.ol*2;c.stroke()}if(k==="beam"){const g=c.createLinearGradient(-R*(L.bw||0.25),0,R*(L.bw||0.25),0);g.addColorStop(0,kcol(L.c)+"00");g.addColorStop(0.5,kcol(L.c));g.addColorStop(1,kcol(L.c)+"00");c.fillStyle=g}else c.fillStyle=kcol(L.c);c.fill();
+    else{if(L.ol){c.strokeStyle=kcol(3);c.lineWidth=L.ol*2;c.stroke()}if(k==="beam"){const g=c.createLinearGradient(-R*(L.bw||0.25),0,R*(L.bw||0.25),0);g.addColorStop(0,kclr(kcol(L.c)));g.addColorStop(0.5,kcol(L.c));g.addColorStop(1,kclr(kcol(L.c)));c.fillStyle=g}else c.fillStyle=kcol(L.c);c.fill();
       if(L.c2!=null&&k!=="beam"){c.globalAlpha*=0.55;c.fillStyle=kcol(L.c2);c.beginPath();if(k==="gem"){c.moveTo(0,-R);c.lineTo(R*0.8,-R*0.2);c.lineTo(0,-R*0.05);c.closePath()}else c.rect(-R*0.5,-R*0.7,R,R*0.35);c.fill()}}
     c.restore()},
   rays(c,f,L,t,li){const n=L.n,tk=Math.floor(t*(L.rate||18)),e=KE[L.e||"out"](f/(L.in||0.3)),al=kfade(f,0.03,L.fo??0.35);c.globalAlpha=al*(L.al??1);c.fillStyle=kcol(L.c);c.beginPath();

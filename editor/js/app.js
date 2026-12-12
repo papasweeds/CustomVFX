@@ -36,8 +36,10 @@ function paint(){
 }
 let last=0;
 let busy=false;
-function tick(now){
-  if(busy){last=now;return requestAnimationFrame(tick)}
+// one bad frame (a broken colour in a loaded preset, say) is reported once and never stops the preview for good
+function tick(now){try{tickBody(now)}catch(e){if(!tick.err){tick.err=1;console.error(e);if(typeof toast==="function")toast("Эффект не рисуется: "+e.message,1)}}requestAnimationFrame(tick)}
+function tickBody(now){
+  if(busy){last=now;return}
   const raw=now-last,dt=Math.min(0.1,raw/1000);last=now;pqStep(now,raw);
   use(cur);if(PL.playing&&IMG.src){
     if(PL.hold>0){PL.hold-=dt;if(PL.hold<=0)PL.t=0}
@@ -47,7 +49,7 @@ function tick(now){
   paint();
   if(hov){ensure(hov);hovT+=dt;if(hovT>S.duration+(S.loop?0:0.4))hovT=0;drawTile(hov,Math.min(hovT,S.duration))}
   else if(++posterSkip>=(matchMedia("(max-width:860px)").matches?4:1)){posterSkip=0;const k=Object.keys(FX).find(k=>CTX[k].poster&&tiles[k]&&tiles[k].vis);if(k){CTX[k].poster=false;ensure(k);drawTile(k,S.duration*(FX[k].poster||0.5))}}
-  use(cur);requestAnimationFrame(tick);
+  use(cur);
 }
 const TILE=Math.round(150*Math.min(2,window.devicePixelRatio||1)),tiles={},tbuf=mk(8,8);let hov=null,hovT=0;
 function drawTile(k,t){
@@ -108,7 +110,7 @@ if(BOOT.error||BOOT.failed.length){const w=document.createElement("div");w.class
 function setTab(t){$("app").dataset.tab=t;document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===t||(t==="lib"&&b.dataset.tab==="set"&&!matchMedia("(max-width:860px)").matches)));requestAnimationFrame(fit)}
 document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
 $("libtg").onclick=()=>{const on=$("app").classList.toggle("nolib");$("libtg").setAttribute("aria-pressed",String(!on));const t0=performance.now(),loop=()=>{fit();if(performance.now()-t0<420)requestAnimationFrame(loop)};loop()};
-function frameCount(){return Math.max(1,Math.ceil(S.duration*P.fps)+(S.loop?0:1))}
+function frameCount(){return Math.max(1,Math.ceil(S.duration*P.fps-1e-6)+(S.loop?0:1))}
 function sheetLayout(){
   const fw=Math.round(FW()*P.scale),fh=Math.round(FH()*P.scale),n=frameCount();
   const cols=Math.max(1,Math.min(n,Math.ceil(Math.sqrt(n*fw*fh)/fw))),rows=Math.ceil(n/cols);
@@ -256,7 +258,8 @@ const UDB={open(){return this.p||(this.p=new Promise((res,rej)=>{const r=indexed
 function askAdd(title,info){return new Promise(res=>{const d=$("fxdlg");$("fxh").textContent=title;$("fxtxt").textContent=info;d.returnValue="";d.onclose=()=>res(d.returnValue==="add"||d.returnValue==="once"?d.returnValue:null);d.showModal()})}
 async function userSpine(rec,sel){const K=await spBuild(rec.json,rec.imgs),id=registerSp({id:rec.id,name:rec.name,duration:K.dur,group:"user"},K);
   if(K.anims.length>3&&!K.anims.some(a=>a.loop)){const first=(K.anims.find(a=>/^idle$/i.test(a.name))||K.anims[0]).name,v=JSON.stringify({solo:first});FX[id].preset.spEd=v;CTX[id].P.spEd=v;CTX[id].dirty=true}FX[id].user=rec.id;if(sel)addLocalTile(id);else{applyFx(id);addTile(id);tiles[id].g=7;galSec[7].lastChild.appendChild(tiles[id].el)}return id}
-function userKit(rec,sel){const r=addKit(Object.assign({},rec.json,{group:"user"})),id=registerKit(r.id);FX[id].user=rec.id;if(sel)addLocalTile(id);else{applyFx(id);addTile(id);tiles[id].g=7;galSec[7].lastChild.appendChild(tiles[id].el)}return r}
+// a loaded preset never takes the place of an effect that is already there: its id gets a number
+function userKit(rec,sel){const base=String(rec.json&&rec.json.id||"").replace(/[^a-zA-Z0-9_]/g,"_");if(base&&KIT[base]){let n=2;while(KIT[base+"_"+n])n++;rec.json=Object.assign({},rec.json,{id:base+"_"+n})}const r=addKit(Object.assign({},rec.json,{group:"user"})),id=registerKit(r.id);FX[id].user=rec.id;if(sel)addLocalTile(id);else{applyFx(id);addTile(id);tiles[id].g=7;galSec[7].lastChild.appendChild(tiles[id].el)}return r}
 async function intakeFiles(files,hint){
   const names=Object.keys(files),proj=names.some(n=>/\.(spine|skel)$/i.test(n)),plural=(n,a,b,c)=>n+" "+(n%10===1&&n%100!==11?a:n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?b:c);
   let sp=await spRead(files,hint);if(!sp&&names.some(n=>/\.png$/i.test(n))&&(proj||names.filter(n=>/\.png$/i.test(n)).length>1||!names.some(n=>/\.json$/i.test(n))))sp=await seqRead(files,hint);
@@ -314,8 +317,8 @@ $("lfile").onchange=e=>{const l=[...e.target.files].map(f=>({path:f.webkitRelati
 pList();
 
 /* ---------- keyboard ---------- */
-document.addEventListener("keydown",e=>{const t=e.target,tag=t.tagName;if(e.metaKey||e.ctrlKey||e.altKey||tag==="SELECT"||tag==="TEXTAREA"||(tag==="INPUT"&&t.type!=="range"&&t.type!=="checkbox"))return;
-  if(e.code==="Space"){if(tag==="BUTTON"||tag==="SUMMARY")return;e.preventDefault();if(!e.repeat){spaceHeld=true;spaceUsed=false;$("view").classList.add("grab")}}
+document.addEventListener("keydown",e=>{const t=e.target,tag=t.tagName;if(busy)return;if(e.metaKey||e.ctrlKey||e.altKey||tag==="SELECT"||tag==="TEXTAREA"||(tag==="INPUT"&&t.type!=="range"&&t.type!=="checkbox"))return;
+  if(e.code==="Space"){if(tag==="BUTTON"||tag==="SUMMARY"||tag==="INPUT")return;e.preventDefault();if(!e.repeat){spaceHeld=true;spaceUsed=false;$("view").classList.add("grab")}}
   else if(e.key==="0")zoomReset();else if(e.key==="1")zoomTo(1);else if(e.key==="+"||e.key==="=")zoomTo(vk*1.25);else if(e.key==="-"||e.key==="_")zoomTo(vk/1.25);else if(e.code==="KeyF")$("zfs").click()
   else if(e.code==="ArrowLeft"||e.code==="ArrowRight"){if(tag==="INPUT")return;e.preventDefault();if(PL.playing)$("play").onclick();PL.hold=0;PL.t=Math.max(0,Math.min(S.duration,PL.t+(e.code==="ArrowLeft"?-1:1)/P.fps*(e.shiftKey?5:1)))}
   else if(e.code==="KeyR"){$("restart").click()}});
@@ -401,18 +404,21 @@ $("restart").onclick=()=>{PL.t=0;PL.hold=0};
 $("scrub").oninput=e=>{PL.t=e.target.value/1000*S.duration;PL.hold=0;if(PL.playing)$("play").onclick()};
 $("nm").onchange=e=>{IMG.name=clean(e.target.value)||"dissolve";e.target.value=IMG.name};
 window.addEventListener("resize",fit);
-function clean(s){return String(s).replace(/\.[^.]+$/,"").replace(/[^\w\-]+/g,"_").replace(/^_+|_+$/g,"")}
+// names in files stay Latin for game engines: Cyrillic is transliterated ("Скарабей" → "Skarabey"), only a real file extension is cut
+const TRL={а:"a",б:"b",в:"v",г:"g",ґ:"g",д:"d",е:"e",ё:"e",є:"ye",ж:"zh",з:"z",и:"i",і:"i",ї:"yi",й:"y",к:"k",л:"l",м:"m",н:"n",о:"o",п:"p",р:"r",с:"s",т:"t",у:"u",ф:"f",х:"kh",ц:"ts",ч:"ch",ш:"sh",щ:"shch",ъ:"",ы:"y",ь:"",э:"e",ю:"yu",я:"ya"};
+function translit(s){return String(s).replace(/[а-яёґєії]/gi,ch=>{const l=ch.toLowerCase(),t=TRL[l];if(t==null)return ch;return ch===l?t:t.charAt(0).toUpperCase()+t.slice(1)})}
+function clean(s){return translit(String(s).replace(/\.(png|jpe?g|webp|gif|bmp|avif|svg|json|skel|atlas|zip|txt)$/i,"")).replace(/[^\w\-]+/g,"_").replace(/^_+|_+$/g,"")}
 
 /* ---------- image loading ---------- */
 function loadImage(url,name,max){
-  return new Promise((res,rej)=>{const im=new Image();im.onload=()=>{
-    const k=max&&Math.max(im.naturalWidth,im.naturalHeight)>max?max/Math.max(im.naturalWidth,im.naturalHeight):1,c=mk(Math.round(im.naturalWidth*k),Math.round(im.naturalHeight*k)),cx0=c.getContext("2d",{willReadFrequently:true});
+  return new Promise((res,rej)=>{const im=new Image();im.onload=()=>{try{
+    const k=max&&Math.max(im.naturalWidth,im.naturalHeight)>max?max/Math.max(im.naturalWidth,im.naturalHeight):1,c=mk(Math.max(1,Math.round(im.naturalWidth*k)),Math.max(1,Math.round(im.naturalHeight*k))),cx0=c.getContext("2d",{willReadFrequently:true});if(!cx0)throw new Error("картинка слишком большая для браузера ("+im.naturalWidth+"×"+im.naturalHeight+")");
     cx0.imageSmoothingEnabled=true;cx0.imageSmoothingQuality="high";cx0.drawImage(im,0,0,c.width,c.height);
     IMG.src=c;IMG.W=c.width;IMG.H=c.height;PL.t=0;PL.hold=0;IMG.K=Math.max(0.25,Math.max(c.width,c.height)/366);prepImage();SPRITES={};
     for(const k in CTX){CTX[k].P.scale=Math.max(c.width,c.height)>1400?0.25:Math.max(c.width,c.height)>700?0.5:1;applyFx(k)}
     if(name){IMG.name=clean(name)||"dissolve";$("nm").value=IMG.name}
     ensure(cur);fitScale();buildPanel();stats();fit();res();
-  };im.onerror=()=>rej(new Error("не удалось прочитать картинку"));im.src=url})
+  }catch(e){rej(e)}};im.onerror=()=>rej(new Error("не удалось прочитать картинку"));im.src=url})
 }
 const IMG_MAX=640,IMG_FIT=512;
 function takeFile(f){if(!f||!/^image\//.test(f.type))return toast("Это не картинка",1);
@@ -422,10 +428,10 @@ function takeFile(f){if(!f||!/^image\//.test(f.type))return toast("Это не �
     const d=$("bigdlg"),k=IMG_FIT/Math.max(w,h);$("bigtxt").textContent=w+"×"+h+" px — предпросмотр будет тормозить.";
     $("bigsz").textContent=Math.round(w*k)+"×"+Math.round(h*k);d.returnValue="";d.onclose=()=>{d.returnValue==="fit"?go(IMG_FIT):d.returnValue==="keep"?go(0):done()};d.showModal()};
   im.src=u}
-$("file").onchange=e=>takeFile(e.target.files[0]);
+$("file").onchange=e=>{const f=e.target.files[0];e.target.value="";takeFile(f)};
 ["dragenter","dragover"].forEach(ev=>document.addEventListener(ev,e=>{e.preventDefault();$("view").classList.add("drag")}));
 ["dragleave","drop"].forEach(ev=>document.addEventListener(ev,e=>{e.preventDefault();$("view").classList.remove("drag")}));
-document.addEventListener("drop",e=>{gather(e.dataTransfer).then(intake).catch(err=>toast("Не удалось прочитать: "+err.message,1))});
+document.addEventListener("drop",e=>{if(busy){e.preventDefault();return toast("Дождитесь конца выгрузки",1)}gather(e.dataTransfer).then(intake).catch(err=>toast("Не удалось прочитать: "+err.message,1))});
 document.addEventListener("paste",e=>{for(const it of e.clipboardData.items)if(it.kind==="file")return takeFile(it.getAsFile())});
 function say(m){$("msg").textContent=m||""}
 
@@ -454,7 +460,7 @@ function zip(files){
 let DL=null;try{if(window.claude&&window.claude.use)window.claude.use("downloads").then(d=>{DL=d}).catch(()=>{})}catch(e){}
 function saveLocal(blob,name){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
 async function save(blob,name){if(DL){try{await DL.save({filename:name,data:blob});return}catch(e){throw new Error("Сохранение отклонено: "+(e&&e.message||e))}}saveLocal(blob,name)}
-const pngBytes=c=>new Promise(r=>c.toBlob(async b=>r(new Uint8Array(await b.arrayBuffer())),"image/png"));
+const pngBytes=c=>new Promise((r,no)=>c.toBlob(b=>b?b.arrayBuffer().then(a=>r(new Uint8Array(a)),no):no(new Error("Картинка "+c.width+"×"+c.height+" не собралась в PNG — уменьшите Scale")),"image/png"));
 const txt=s=>new TextEncoder().encode(s);
 const R=(v,d=2)=>{const k=Math.pow(10,d);return Math.round(v*k)/k};
 const hx=v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,"0");
@@ -493,7 +499,7 @@ function buildSheet(){
 
 /* ---------- spine ---------- */
 function scaledImage(src){
-  const s=P.scale,c=mk(Math.round(S.W*s),Math.round(S.H*s)),x=c.getContext("2d");x.imageSmoothingEnabled=P.smooth;x.drawImage(src,0,0,c.width,c.height);return c;
+  const s=P.scale,c=mk(Math.max(1,Math.round(S.W*s)),Math.max(1,Math.round(S.H*s))),x=c.getContext("2d");x.imageSmoothingEnabled=P.smooth;x.drawImage(src,0,0,c.width,c.height);return c;
 }
 function spineWrap(bones,slots,att,anim,iw,ih,rnd,extra){extra=extra||[];
   const s=P.scale,nm=IMG.name,cw=(S.W+2*P.pad)*s,ch=(S.H+2*P.pad)*s;
@@ -582,8 +588,8 @@ function buildRaw(){
     particles:S.order.map(p=>({src:[p.x,p.y,p.w,p.h],t0:R(p.t0,4),tEnd:R(p.tEnd,4),v:[R(p.vx),R(p.vy)],g:R(p.g),spin:R(p.rs||0),alpha:p.keys.map(k=>[R(k[0],4),R(k[1],3)])}))};
 }
 const nextFrame=()=>new Promise(r=>setTimeout(r,0));
-async function run(fn,label){if(busy)return;busy=true;document.querySelectorAll(".exports button").forEach(b=>b.disabled=true);say("Собираю "+label+"…");await new Promise(r=>setTimeout(r,30));
-  try{const r=await fn();say("Готово: "+label+(typeof r==="string"?" — "+r:""))}catch(e){say(e.message)}finally{busy=false;use(cur);document.querySelectorAll(".exports button:not(.soon)").forEach(b=>b.disabled=false)}}
+async function run(fn,label){if(busy)return;busy=true;$("app").classList.add("exporting");const was=new Map([...document.querySelectorAll(".exports button")].map(b=>[b,b.disabled]));was.forEach((d,b)=>b.disabled=true);say("Собираю "+label+"…");await new Promise(r=>setTimeout(r,30));
+  try{const r=await fn();say("Готово: "+label+(typeof r==="string"?" — "+r:""))}catch(e){say(e.message)}finally{busy=false;$("app").classList.remove("exporting");use(cur);was.forEach((d,b)=>b.disabled=d)}}
 $("pack").addEventListener("change",()=>stats());
 $("ex_sheet").onclick=()=>run(async()=>{const b=buildSheet(),n=outName(),L0=sheetLayout();if(b.sheets){const files=[];for(const q of b.sheets)files.push({name:q.name+".png",data:await outPng(q.sheet)},{name:q.name+".json",data:txt(JSON.stringify(q.json))});
     await save(zip(files),n+"_spritesheet.zip");return "листов: "+b.sheets.length+" — "+b.sheets.map(q=>q.sheet.width+"×"+q.sheet.height).join(", ")+" (одним листом было бы больше 8192 px)"}const info=b.sheet.width+"×"+b.sheet.height+(b.sheet.width*b.sheet.height<L0.w*L0.h?" вместо "+L0.w+"×"+L0.h:"");
@@ -654,7 +660,7 @@ $("slotBtn").onclick=()=>run(async()=>{use(cur);const src=FX[cur].name,from=cur,
   return "выгрузка открыта нашим Spine-плеером — "+sp.anims+" аним., слотов "+sp.slots+", картинок "+Object.keys(sp.bytes).length+" из "+sp.total+(sp.lost.length?" (не хватает: "+sp.lost.slice(0,3).join(", ")+")":"")+". Клавиша B — переключиться на эффект и обратно в тот же момент"},"проверка Spine");
 // B flips between the effect and its export check at the same moment of time, so the two can be compared frame by frame
 let CHK=null;
-document.addEventListener("keydown",e=>{if(e.code!=="KeyB"||e.metaKey||e.ctrlKey||e.altKey||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)||!CHK||!FX[CHK.src]||!FX[CHK.id])return;const to=cur===CHK.id?CHK.src:cur===CHK.src?CHK.id:null;if(!to)return;const t=PL.t,pl=PL.playing;selectFx(to);PL.t=Math.min(t,S.duration);if(PL.playing!==pl)$("play").onclick()});
+document.addEventListener("keydown",e=>{if(busy||e.code!=="KeyB"||e.metaKey||e.ctrlKey||e.altKey||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)||!CHK||!FX[CHK.src]||!FX[CHK.id])return;const to=cur===CHK.id?CHK.src:cur===CHK.src?CHK.id:null;if(!to)return;const t=PL.t,pl=PL.playing;selectFx(to);PL.t=Math.min(t,S.duration);if(PL.playing!==pl)$("play").onclick()});
 // the Spine card ($("ex_spine")) is wired in spine-out.js: one archive layout for all three kinds of Spine export
 // GIF89a writer: one palette for the whole animation (median cut), transparent background, LZW
 function gifEncode(frames,w,h,delayCs,ncol,onp){
@@ -681,11 +687,11 @@ function gifEncode(frames,w,h,delayCs,ncol,onp){
   put(0x3B);return out.slice(0,n);
 }
 // the encoder runs in a worker so the page stays responsive; falls back to the main thread
-function gifWork(frames,w,h,delay,ncol,onp){return new Promise((res,rej)=>{let wk;try{wk=new Worker(URL.createObjectURL(new Blob([gifEncode.toString()+";onmessage=e=>{const d=e.data,g=gifEncode(d.frames,d.w,d.h,d.delay,d.ncol,i=>postMessage({p:i}));postMessage({g},[g.buffer])}"],{type:"text/javascript"})))}catch(e){return res(gifEncode(frames,w,h,delay,ncol))}
+function gifWork(frames,w,h,delay,ncol,onp){return new Promise((res,rej)=>{let wk;let u="";try{u=URL.createObjectURL(new Blob([gifEncode.toString()+";onmessage=e=>{const d=e.data,g=gifEncode(d.frames,d.w,d.h,d.delay,d.ncol,i=>postMessage({p:i}));postMessage({g},[g.buffer])}"],{type:"text/javascript"}));wk=new Worker(u);URL.revokeObjectURL(u)}catch(e){if(u)URL.revokeObjectURL(u);return res(gifEncode(frames,w,h,delay,ncol))}
   wk.onmessage=e=>{if(e.data.g){wk.terminate();res(e.data.g)}else onp(e.data.p)};wk.onerror=e=>{wk.terminate();rej(new Error("Не удалось собрать GIF"))};wk.postMessage({frames,w,h,delay,ncol},frames.map(f=>f.buffer))})}
 async function renderFrames(what,each){const L=sheetLayout(),c=mk(L.fw,L.fh),x=c.getContext("2d",{willReadFrequently:true}),frames=[];
   if(L.fw*L.fh*L.n>90e6)throw new Error("Слишком много пикселей — уменьшите Scale или FPS");
-  for(let i=0;i<L.n;i++){use(cur);x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,L.fw,L.fh);render(x,i/P.fps,P.scale);frames.push(each?await each(c):x.getImageData(0,0,L.fw,L.fh).data);say(what+": кадр "+(i+1)+" из "+L.n);await nextFrame()}return{L,frames}}
+  for(let i=0;i<L.n;i++){use(cur);x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,L.fw,L.fh);render(x,rt(Math.min(S.duration,i/P.fps)),P.scale);frames.push(each?await each(c):x.getImageData(0,0,L.fw,L.fh).data);say(what+": кадр "+(i+1)+" из "+L.n);await nextFrame()}return{L,frames}}
 $("ex_gif").onclick=()=>run(async()=>{const fps=P.fps,ncol=parseInt(P.gifColors)||128,{L,frames}=await renderFrames("GIF"),g=await gifWork(frames,L.fw,L.fh,Math.max(2,Math.round(100/fps)),ncol,i=>say("GIF: сжатие "+Math.round(i/L.n*100)+"%"));
   await save(new Blob([g],{type:"image/gif"}),outName()+".gif")},"GIF");
 // video: frames are drawn first, then played into the browser's own encoder at the right speed (MP4 where it can, otherwise WebM)

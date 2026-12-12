@@ -543,3 +543,7 @@ svg.fill{fill:currentColor;stroke:none}
 @media(min-width:861px){.app:has(.view.dark){background:#1e1e23}.app:has(.view.light){background:#d3d3d9}.app:has(.view.checker-l){background:conic-gradient(#b6b6bf 25%,#9f9faa 0 50%,#b6b6bf 0 75%,#9f9faa 0) 0 0/22px 22px}.app:has(.view.checker-d){background:conic-gradient(#2f2f36 25%,#232329 0 50%,#2f2f36 0 75%,#232329 0) 0 0/22px 22px}
   .app .view.dark,.app .view.light,.app .view.checker-l,.app .view.checker-d{background:transparent}}
 .stage:fullscreen .view.dark{background:#1e1e23}.stage:fullscreen .view.light{background:#d3d3d9}.stage:fullscreen .view.checker-l{background:conic-gradient(#b6b6bf 25%,#9f9faa 0 50%,#b6b6bf 0 75%,#9f9faa 0) 0 0/22px 22px}.stage:fullscreen .view.checker-d{background:conic-gradient(#2f2f36 25%,#232329 0 50%,#2f2f36 0 75%,#232329 0) 0 0/22px 22px}
+
+/* while an export runs the effect, its settings and the timeline can't be changed under it */
+#app.exporting .lib,#app.exporting .pane,#app.exporting .tl,#app.exporting .fxsel{pointer-events:none}
+#app.exporting{cursor:progress}

@@ -27,7 +27,7 @@ async function atlasCut(files,an){
     reg={name:line.trim()};page.regs.push(reg)}
   const out={};
   for(const pg of pages){const fn=low[(dir+pg.name).toLowerCase()]||low[pg.name.toLowerCase()]||Object.keys(files).find(n=>n.toLowerCase().endsWith("/"+pg.name.toLowerCase()));if(!fn)continue;
-    const im=await new Promise(res=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=URL.createObjectURL(new Blob([files[fn]],{type:"image/png"}))});if(!im)continue;
+    const im=await new Promise(res=>{const i=new Image(),u=URL.createObjectURL(new Blob([files[fn]],{type:"image/png"}));i.onload=()=>{URL.revokeObjectURL(u);res(i)};i.onerror=()=>{URL.revokeObjectURL(u);res(null)};i.src=u});if(!im)continue;
     for(const r of pg.regs){const n=v=>(v||[]).map(Number),bd=r.bounds?n(r.bounds):[...n(r.xy),...n(r.size)];if(bd.length<4||bd.some(isNaN))continue;const [x,y,w,h]=bd,of=r.offsets?n(r.offsets):r.orig?[...n(r.offset||["0","0"]),...n(r.orig)]:[0,0,w,h],rot=r.rotate&&(r.rotate[0]==="true"||r.rotate[0]==="90");
       const ow=of[2]||w,oh=of[3]||h,c=document.createElement("canvas");c.width=Math.max(1,ow);c.height=Math.max(1,oh);const g=c.getContext("2d"),dx=of[0],dy=oh-of[1]-h;
       if(rot){g.translate(dx+w,dy);g.rotate(Math.PI/2);g.drawImage(im,x,y,h,w,0,0,h,w)}else g.drawImage(im,x,y,w,h,dx,dy,w,h);
@@ -43,12 +43,12 @@ async function spRead(files,fallbackName){
   const an=names.find(n=>/\.atlas(\.txt)?$/i.test(n));let atlas=false;
   // regions cut from the atlas are encoded to PNG all at once (for saving and export); the cut canvases are kept so spBuild needs no second decode
   if(lost.length&&an){const regs=await atlasCut(files,an),got=lost.filter(p=>regs[p]||regs[p.split("/").pop()]);
-    await Promise.all(got.map(p=>{const c=regs[p]||regs[p.split("/").pop()];return new Promise(r=>c.toBlob(async b=>{bytes[p]=new Uint8Array(await b.arrayBuffer());SPCUT.set(bytes[p],c);r()},"image/png"))}));
-    if(got.length){atlas=true;for(const p of got)lost.splice(lost.indexOf(p),1)}}
+    await Promise.all(got.map(p=>{const c=regs[p]||regs[p.split("/").pop()];return new Promise(r=>c.toBlob(b=>{if(!b)return r();b.arrayBuffer().then(a=>{bytes[p]=new Uint8Array(a);SPCUT.set(bytes[p],c)}).finally(r)},"image/png"))}));
+    const ok=got.filter(p=>bytes[p]);if(ok.length){atlas=true;for(const p of ok)lost.splice(lost.indexOf(p),1)}}
   const base=(jn.split("/").pop()||fallbackName).replace(/(_spine)?\.json$/i,"")||fallbackName;
   return{j,bytes,lost,atlas,base,unsup:K0.unsup,total:K0.paths.size,anims:K0.anims.length,slots:K0.slots.length,dur:K0.dur,ver:(j.skeleton&&j.skeleton.spine)||"?"}}
 async function spBuild(j,bytes){const K=SPL.parse(j);K.raw=j;K.names=j.slots.map(s=>s.name);
-  await Promise.all(Object.keys(bytes).map(p=>new Promise(res=>{const cut=SPCUT.get(bytes[p]);if(cut){K.img[p]=cut;return res()}const im=new Image();im.onload=()=>{K.img[p]=im;res()};im.onerror=()=>res();im.src=URL.createObjectURL(new Blob([bytes[p]],{type:"image/png"}))})));
+  await Promise.all(Object.keys(bytes).map(p=>new Promise(res=>{const cut=SPCUT.get(bytes[p]);if(cut){K.img[p]=cut;return res()}const im=new Image(),u=URL.createObjectURL(new Blob([bytes[p]],{type:"image/png"}));im.onload=()=>{URL.revokeObjectURL(u);K.img[p]=im;res()};im.onerror=()=>{URL.revokeObjectURL(u);res()};im.src=u})));
   // a lost picture is shown as an empty frame with a cross, so the animation still plays
   K.atts.forEach(sl=>{for(const n in sl){const a=sl[n];if(!a||!a.path||K.img[a.path])continue;const w=Math.max(8,Math.min(1024,Math.round(a.w||64))),h=Math.max(8,Math.min(1024,Math.round(a.h||64))),c=document.createElement("canvas");c.width=w;c.height=h;c._ph=1;const g=c.getContext("2d"),lw=Math.max(1.5,Math.min(w,h)/40);g.fillStyle="rgba(255,60,160,.14)";g.fillRect(0,0,w,h);g.strokeStyle="rgba(255,60,160,.9)";g.lineWidth=lw;g.setLineDash([lw*4,lw*3]);g.strokeRect(lw/2,lw/2,w-lw,h-lw);g.setLineDash([]);g.beginPath();g.moveTo(0,0);g.lineTo(w,h);g.moveTo(w,0);g.lineTo(0,h);g.stroke();K.img[a.path]=c}});
   K.bounds=SPL.bounds(K,40);return K}

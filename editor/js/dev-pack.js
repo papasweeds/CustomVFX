@@ -7,11 +7,11 @@
 const NAMES=(()=>{const d={tpl:"{символ}_{эффект}",game:"",ver:1};try{return Object.assign(d,JSON.parse(localStorage.getItem("cvfx.names.v1")||"{}"))}catch(e){return d}})();
 function nameFrom(tpl,o){const s=String(tpl||"").replace(/\{(игра|game|символ|symbol|эффект|effect|v|N|версия)\}/gi,(m,k)=>{k=k.toLowerCase();
     return k==="игра"||k==="game"?o.game:k==="символ"||k==="symbol"?o.sym:k==="эффект"||k==="effect"?o.fx:String(o.ver)});
-  return s.replace(/[^\w\-]+/g,"_").replace(/_{2,}/g,"_").replace(/^[_\-]+|[_\-]+$/g,"")}
+  return translit(s).replace(/[^\w\-]+/g,"_").replace(/_{2,}/g,"_").replace(/^[_\-]+|[_\-]+$/g,"")}
 function devBase(){return nameFrom(NAMES.tpl,{game:NAMES.game,sym:IMG.name,fx:P.fx,ver:NAMES.ver})||(IMG.name+"_"+P.fx)}
 (()=>{const t=$("nmtpl"),g=$("nmgame"),v=$("nmver"),ex=$("nmex");if(!t)return;t.value=NAMES.tpl;g.value=NAMES.game;v.value=NAMES.ver;
   const show=()=>{ex.textContent="Пример: "+devBase()+"_dev.zip"},
-    sync=()=>{NAMES.tpl=t.value.trim()||"{символ}_{эффект}";NAMES.game=g.value.trim().replace(/[^\w\-]+/g,"_");NAMES.ver=Math.max(1,parseInt(v.value)||1);
+    sync=()=>{NAMES.tpl=t.value.trim()||"{символ}_{эффект}";NAMES.game=translit(g.value.trim()).replace(/[^\w\-]+/g,"_");NAMES.ver=Math.max(1,parseInt(v.value)||1);
       try{localStorage.setItem("cvfx.names.v1",JSON.stringify(NAMES))}catch(e){}show()};
   t.oninput=g.oninput=v.oninput=sync;t.onchange=()=>{if(!t.value.trim())t.value=NAMES.tpl};v.onchange=()=>{v.value=NAMES.ver};
   $("nm").addEventListener("change",show);$("fx").addEventListener("change",()=>setTimeout(show,0));show();window.devNameShow=show})();
