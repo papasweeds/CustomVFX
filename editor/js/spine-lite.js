@@ -16,10 +16,11 @@ SPL.parse=function(j){
   const si={},slots=(j.slots||[]).map((s,i)=>{si[s.name]=i;return{name:s.name,b:bi[s.bone]||0,att:s.attachment||null,c:SPL.hex(s.color),blend:s.blend||"normal"}});
   // skins: the default one plus one named skin on top of it; pictures of every skin are listed so that all of them get loaded
   const skl=Array.isArray(j.skins)?j.skins:Object.keys(j.skins||{}).map(n=>({name:n,attachments:j.skins[n]})),rawSkins={},skinMeta={};
-  skl.forEach(s=>{rawSkins[s.name]=s.attachments||{};skinMeta[s.name]={bones:s.bones||[],ik:s.ik||[],transform:s.transform||[]}});
+  skl.forEach(s=>{rawSkins[s.name]=s.attachments||{};skinMeta[s.name]={bones:s.bones||[],ik:s.ik||[],transform:s.transform||[],path:s.path||[]}});
   const seqPath=(a,i)=>{const s=a.seq,f=String(s.start+i);return a.path+(f.length<s.digits?"0".repeat(s.digits-f.length):"")+f};
   const mkAtt=(a,an)=>{const type=a.type||"region";
     if(type==="clipping"){const n=a.vertexCount||0;if(!n||!a.vertices)return null;return{type,end:a.end!=null&&si[a.end]!=null?si[a.end]:-1,v:a.vertices,nv:n,wt:a.vertices.length>n*2,def:an,c:[1,1,1,1]}}
+    if(type==="path"){const n=a.vertexCount||0;if(!n||!a.vertices)return null;return{type,closed:!!a.closed,cs:a.constantSpeed!==false,len:a.lengths||[],v:a.vertices,nv:n,wt:a.vertices.length>n*2,def:an,c:[1,1,1,1]}}
     if(type!=="region"&&type!=="mesh"&&type!=="linkedmesh")return null;
     const path=a.path||a.name||an,o={type:type==="region"?"region":"mesh",path,x:a.x||0,y:a.y||0,r:(a.rotation||0)*Math.PI/180,sx:a.scaleX??1,sy:a.scaleY??1,w:a.width||0,h:a.height||0,c:SPL.hex(a.color),def:an,nm:a.name||an,seq:null};
     if(a.sequence){const s=a.sequence;o.seq={n:Math.max(1,s.count||1),start:s.start??1,digits:s.digits||0,setup:s.setup||0}}
@@ -34,9 +35,13 @@ SPL.parse=function(j){
     comp:!!c.compress,str:!!c.stretch,uni:!!c.uniform})).filter(c=>ok(c)&&c.bones.length<=2&&bones[c.bones[0]].p>=0);
   const TF=(j.transform||[]).map(c=>({kind:1,name:c.name,order:c.order||0,skin:!!c.skin,bones:(c.bones||[]).map(n=>bi[n]),t:bi[c.target],or:c.rotation||0,ox:c.x||0,oy:c.y||0,osx:c.scaleX||0,osy:c.scaleY||0,oshy:c.shearY||0,
     mix:[c.mixRotate??c.rotateMix??1,c.mixX??c.translateMix??1,c.mixY??c.mixX??c.translateMix??1,c.mixScaleX??c.scaleMix??1,c.mixScaleY??c.mixScaleX??c.scaleMix??1,c.mixShearY??c.shearMix??1],local:!!c.local,rel:!!c.relative})).filter(ok);
-  const cons=[...IK,...TF].sort((a,b)=>a.order-b.order),ci={};
-  cons.forEach((c,i)=>{ci[(c.kind?"t:":"i:")+c.name]=i;const own=new Set(c.bones),re=[],walk=b=>{for(const k of bones[b].kids){if(!own.has(k))re.push(k);walk(k)}};c.bones.forEach(walk);c.re=[...new Set(re)].sort((a,b)=>a-b)});
-  const unsup=[];if((j.path||[]).length)unsup.push("path");if((j.physics||[]).length)unsup.push("physics");
+  // path constraints: the target is a slot that shows a path; c.t is that slot's bone (for activity), c.ts the slot
+  const PM={length:0,fixed:1,percent:2,proportional:3},RM={tangent:0,chain:1,chainscale:2};
+  const PC=(j.path||[]).map(c=>{const ts=si[c.target],mr=c.mixRotate??c.rotateMix??1,mx=c.mixX??c.translateMix??1;return{kind:2,name:c.name,order:c.order||0,skin:!!c.skin,bones:(c.bones||[]).map(n=>bi[n]),ts,t:ts!=null?slots[ts].b:null,
+    pos:c.positionMode!=="fixed",sp:PM[c.spacingMode]??0,rm:RM[(c.rotateMode||"tangent").toLowerCase()]??0,or:c.rotation||0,mix:[mr,mx,c.mixY??mx,c.position||0,c.spacing||0]}}).filter(ok);
+  const cons=[...IK,...TF,...PC].sort((a,b)=>a.order-b.order),ci={},CK=["i:","t:","p:"];
+  cons.forEach((c,i)=>{ci[CK[c.kind]+c.name]=i;const own=new Set(c.bones),re=[],walk=b=>{for(const k of bones[b].kids){if(!own.has(k))re.push(k);walk(k)}};c.bones.forEach(walk);c.re=[...new Set(re)].sort((a,b)=>a-b)});
+  const unsup=[];if((j.physics||[]).length)unsup.push("physics");
   const atts=slots.map(()=>({})),act=new Uint8Array(bones.length),cact=new Uint8Array(cons.length);
   const setSkin=name=>{atts.forEach(o=>{for(const k in o)delete o[k]});
     for(const nm of ["default",name]){const skin=rawSkins[nm];if(!skin||(nm!=="default"&&nm===undefined))continue;for(const sn in skin){const i=si[sn];if(i==null)continue;for(const an in skin[sn]){const o=mkAtt(skin[sn][an],an);if(o)atts[i][an]=o}}}
@@ -44,10 +49,10 @@ SPL.parse=function(j){
     atts.forEach((o,i)=>{for(const an in o){const a=o[an];if(!a.link)continue;const ps=rawSkins[a.link.skin]||rawSkins.default||{},pr=(ps[slots[i].name]||{})[a.link.parent];
       if(!pr||!pr.uvs||!pr.vertices||!pr.triangles){delete o[an];continue}a.uv=pr.uvs;a.v=pr.vertices;a.tri=pr.triangles;a.nv=pr.uvs.length>>1;a.wt=pr.vertices.length!==pr.uvs.length;if(a.link.tl)a.def=a.link.parent}});
     // bones and constraints that belong to a skin are active only with that skin (and so are their parents)
-    const m=name&&name!=="default"&&skinMeta[name]||{bones:[],ik:[],transform:[]};act.fill(1);bones.forEach((b,i)=>{if(b.skin)act[i]=0});
+    const m=name&&name!=="default"&&skinMeta[name]||{bones:[],ik:[],transform:[],path:[]};act.fill(1);bones.forEach((b,i)=>{if(b.skin)act[i]=0});
     for(const n of m.bones){let b=bi[n];while(b!=null&&b>=0){act[b]=1;b=bones[b].p}}
-    const inSkin={i:new Set(m.ik),t:new Set(m.transform)};
-    cons.forEach((c,k)=>{cact[k]=act[c.t]&&c.bones.every(b=>act[b])&&(!c.skin||inSkin[c.kind?"t":"i"].has(c.name))?1:0})};
+    const inSkin=[new Set(m.ik),new Set(m.transform),new Set(m.path)];
+    cons.forEach((c,k)=>{cact[k]=act[c.t]&&c.bones.every(b=>act[b])&&(!c.skin||inSkin[c.kind].has(c.name))?1:0})};
   const skinNames=skl.map(s=>s.name).filter(n=>n!=="default"),skinName=skinNames[0]||"default";setSkin(skinName);
   const K={bones,slots,atts,paths,img:{},anims:[],dur:0,tint:new Map(),tintPx:0,skinNames,skin:skinName,cons,act,cact,unsup,seqPath,
     setSkin:n=>{if(n&&n!==K.skin&&(rawSkins[n]||n==="default")){K.skin=n;setSkin(n)}}};
@@ -55,7 +60,7 @@ SPL.parse=function(j){
   const BT={rotate:[0,k=>[k.value??k.angle??0]],translate:[1,k=>[k.x||0,k.y||0]],translatex:[2,k=>[k.value||0]],translatey:[3,k=>[k.value||0]],scale:[4,k=>[k.x??1,k.y??1]],scalex:[5,k=>[k.value??1]],scaley:[6,k=>[k.value??1]],
     shear:[7,k=>[k.x||0,k.y||0]],shearx:[8,k=>[k.value||0]],sheary:[9,k=>[k.value||0]]};
   const SEQ={hold:0,once:1,loop:2,pingpong:3,onceReverse:4,loopReverse:5,pingpongReverse:6};
-  for(const name in j.animations||{}){const A=j.animations[name],o={name,dur:0,loop:/^loop/i.test(name),bones:[],slots:[],deform:[],seq:[],ik:[],tf:[],order:null,ev:[]},end=q=>{if(q&&q.length)o.dur=Math.max(o.dur,q[q.length-1].t)};
+  for(const name in j.animations||{}){const A=j.animations[name],o={name,dur:0,loop:/^loop/i.test(name),bones:[],slots:[],deform:[],seq:[],ik:[],tf:[],pc:[],order:null,ev:[]},end=q=>{if(q&&q.length)o.dur=Math.max(o.dur,q[q.length-1].t)};
     for(const bn in A.bones||{}){const i=bi[bn];if(i==null)continue;const T=A.bones[bn],e={i,tl:[]};
       for(const tn in T){const keys=T[tn];if(!Array.isArray(keys)||!keys.length)continue;
         if(tn==="inherit"){e.tl.push({k:10,keys:keys.map(k=>({t:k.time||0,c:"stepped",v:[SPL.INH[k.inherit]||0]}))});end(e.tl[e.tl.length-1].keys);continue}
@@ -72,6 +77,9 @@ SPL.parse=function(j){
       const e={c,keys:keys.map(k=>Object.assign(key(k,[k.mix??1,k.softness||0]),{bend:k.bendPositive===false?-1:1,comp:!!k.compress,str:!!k.stretch}))};end(e.keys);o.ik.push(e)}
     for(const cn in A.transform||{}){const c=ci["t:"+cn],keys=A.transform[cn];if(c==null||!keys||!keys.length)continue;
       const e={c,keys:keys.map(k=>{const mx=k.mixX??k.translateMix??1,ms=k.mixScaleX??k.scaleMix??1;return key(k,[k.mixRotate??k.rotateMix??1,mx,k.mixY??mx,ms,k.mixScaleY??ms,k.mixShearY??k.shearMix??1])})};end(e.keys);o.tf.push(e)}
+    for(const cn in A.path||{}){const c=ci["p:"+cn],T=A.path[cn];if(c==null||!T)continue;
+      for(const tn of ["position","spacing","mix"]){const keys=T[tn];if(!keys||!keys.length)continue;
+        const e={c,k:tn==="mix"?2:tn==="position"?0:1,keys:keys.map(k=>{if(tn!=="mix")return key(k,[k.value||0]);const mx=k.mixX??k.translateMix??1;return key(k,[k.mixRotate??k.rotateMix??1,mx,k.mixY??mx])})};end(e.keys);o.pc.push(e)}}
     const DA=A.attachments||A.deform||{};for(const dsk in DA){const D=DA[dsk]||{};
       for(const sn in D){const i=si[sn];if(i==null)continue;for(const an in D[sn]){const d=D[sn][an],keys=Array.isArray(d)?d:d.deform;
         if(keys&&keys.length){const e={i,an,keys:keys.map(k=>Object.assign(key(k,k.vertices||[]),{off:k.offset||0}))};end(e.keys);o.deform.push(e)}
@@ -82,7 +90,7 @@ SPL.parse=function(j){
   const nb=bones.length,F=()=>new Float64Array(nb),ns=slots.length;
   K.st={lx:F(),ly:F(),lr:F(),lsx:F(),lsy:F(),lshx:F(),lshy:F(),inh:new Uint8Array(nb),ax:F(),ay:F(),ar:F(),asx:F(),asy:F(),ashx:F(),ashy:F(),w:new Float64Array(nb*6),act,
     att:new Array(ns),col:slots.map(()=>[1,1,1,1]),order:slots.map((_,i)=>i),def:new Array(ns),dbuf:new Array(ns),seq:new Int32Array(ns),
-    cm:cons.map(c=>c.kind?c.mix.slice():[c.mix,c.soft]),cb:cons.map(c=>c.kind?null:{bend:c.bend,comp:c.comp,str:c.str}),tmp:[0,0,0,0,0,0]};
+    cm:cons.map(c=>c.kind?c.mix.slice():[c.mix,c.soft]),pw:[],cb:cons.map(c=>c.kind?null:{bend:c.bend,comp:c.comp,str:c.str}),tmp:[0,0,0,0,0,0]};
   return K;
 };
 // a Bezier curve between two keys is walked the way Spine does it: ten straight pieces by forward differencing
@@ -191,11 +199,78 @@ SPL.tfc=function(K,c,m){
       const s=Math.sqrt(b*b+d*d);w[o+1]=Math.cos(r)*s;w[o+3]=Math.sin(r)*s}
     SPL.applied(K,i)}
 };
+// path constraint: bones are spaced along the cubic Bezier path a slot shows and turned to follow it
+SPL.pathc=function(K,c,m){
+  const st=K.st,w=st.w,an=st.att[c.ts],a=an&&K.atts[c.ts][an];if(!a||a.type!=="path")return;const [mr,mx,my]=m;if(!mr&&!mx&&!my)return;
+  const B=K.bones,bs=c.bones,nb=bs.length,tan=c.rm===0,scl=c.rm===2,ns=tan?nb:nb+1;
+  const sp=c._sp&&c._sp.length===ns?c._sp:(c._sp=new Float64Array(ns)),ln=c._ln||(c._ln=new Float64Array(nb)),spacing=m[4];sp[0]=0;
+  const boneLen=i=>{const o=bs[i]*6,L=B[bs[i]].len,x=L*w[o],y=L*w[o+2];return Math.sqrt(x*x+y*y)};
+  if(c.sp===2){if(scl)for(let i=0;i<ns-1;i++)ln[i]=boneLen(i);for(let i=1;i<ns;i++)sp[i]=spacing}
+  else if(c.sp===3){let sum=0;for(let i=0;i<ns-1;i++){const L=B[bs[i]].len;if(L<0.00001){if(scl)ln[i]=0;sp[i+1]=spacing}else{const l=boneLen(i);if(scl)ln[i]=l;sp[i+1]=l;sum+=l}}
+    if(sum>0){sum=ns/sum*spacing;for(let i=1;i<ns;i++)sp[i]*=sum}}
+  else for(let i=0;i<ns-1;i++){const L=B[bs[i]].len;if(L<0.00001){if(scl)ln[i]=0;sp[i+1]=spacing}else{const l=boneLen(i);if(scl)ln[i]=l;sp[i+1]=(c.sp===0?L+spacing:spacing)*l/L}}
+  const out=SPL.pathPos(K,c,a,sp,ns,tan,m[3]);
+  let bx=out[0],by=out[1],off=c.or,tip=false;
+  if(!off)tip=c.rm===1;else{const o=K.slots[c.ts].b*6;off*=w[o]*w[o+3]-w[o+1]*w[o+2]>0?SPLD:-SPLD}
+  for(let i=0,p=3;i<nb;i++,p+=3){const o=bs[i]*6;w[o+4]+=(bx-w[o+4])*mx;w[o+5]+=(by-w[o+5])*my;
+    const x=out[p],y=out[p+1],dx=x-bx,dy=y-by;
+    if(scl&&ln[i]){const s=(Math.sqrt(dx*dx+dy*dy)/ln[i]-1)*mr+1;w[o]*=s;w[o+2]*=s}
+    bx=x;by=y;
+    if(mr>0){const A=w[o],Bb=w[o+1],C=w[o+2],D=w[o+3];let r=tan?out[p-1]:sp[i+1]===0?out[p+2]:Math.atan2(dy,dx);r-=Math.atan2(C,A);
+      if(tip){const cs=Math.cos(r),sn=Math.sin(r),L=B[bs[i]].len;bx+=(L*(cs*A-sn*C)-dx)*mr;by+=(L*(sn*A+cs*C)-dy)*mr}else r+=off;
+      if(r>Math.PI)r-=2*Math.PI;else if(r<-Math.PI)r+=2*Math.PI;r*=mr;const cs=Math.cos(r),sn=Math.sin(r);
+      w[o]=cs*A-sn*C;w[o+1]=cs*Bb-sn*D;w[o+2]=sn*A+cs*C;w[o+3]=sn*Bb+cs*D}
+    SPL.applied(K,bs[i])}
+};
+// positions (x, y, angle per bone) along the path; Bezier lengths are measured by forward differencing like in Spine
+SPL.pathPos=function(K,c,a,sp,ns,tan,position){
+  const out=c._out&&c._out.length===ns*3+2?c._out:(c._out=new Float64Array(ns*3+2)),P=SPL.verts(K,c.ts,K.st),L=a.nv*2,closed=a.closed;
+  const pt=(o,q,x1,y1,cx1,cy1,cx2,cy2,x2,y2,tg)=>{
+    if(q===0||isNaN(q)){out[o]=x1;out[o+1]=y1;out[o+2]=Math.atan2(cy1-y1,cx1-x1);return}
+    const tt=q*q,ttt=tt*q,u=1-q,uu=u*u,uuu=uu*u,ut=u*q,ut3=ut*3,uut3=u*ut3,utt3=ut3*q,x=x1*uuu+cx1*uut3+cx2*utt3+x2*ttt,y=y1*uuu+cy1*uut3+cy2*utt3+y2*ttt;out[o]=x;out[o+1]=y;
+    if(tg)out[o+2]=q<0.001?Math.atan2(cy1-y1,cx1-x1):Math.atan2(y-(y1*uu+cy1*ut*2+cy2*tt),x-(x1*uu+cx1*ut*2+cx2*tt))};
+  const before=(q,W,i,o)=>{const x1=W[i],y1=W[i+1],r=Math.atan2(W[i+3]-y1,W[i+2]-x1);out[o]=x1+q*Math.cos(r);out[o+1]=y1+q*Math.sin(r);out[o+2]=r};
+  const after=(q,W,i,o)=>{const x1=W[i+2],y1=W[i+3],r=Math.atan2(y1-W[i+1],x1-W[i]);out[o]=x1+q*Math.cos(r);out[o+1]=y1+q*Math.sin(r);out[o+2]=r};
+  const mult=len=>c.sp===2?len:c.sp===3?len/ns:1;
+  if(!a.cs){const cc=L/6-(closed?1:2),len=a.len[cc],mu=mult(len),W=c._w8||(c._w8=new Float64Array(8)),cp=(s0,o,n)=>{for(let q=0;q<n;q++)W[o+q]=P[s0+q]};
+    if(c.pos)position*=len;let prev=-1;
+    for(let i=0,o=0,cv=0;i<ns;i++,o+=3){const space=sp[i]*mu;position+=space;let q=position;
+      if(closed){q%=len;if(q<0)q+=len;cv=0}
+      else if(q<0){if(prev!==-2){prev=-2;cp(2,0,4)}before(q,W,0,o);continue}
+      else if(q>len){if(prev!==-3){prev=-3;cp(L-6,0,4)}after(q-len,W,0,o);continue}
+      for(;;cv++){const l=a.len[cv];if(q>l)continue;q=cv===0?q/l:(q-a.len[cv-1])/(l-a.len[cv-1]);break}
+      if(cv!==prev){prev=cv;if(closed&&cv===cc){cp(L-4,0,4);cp(0,4,4)}else cp(cv*6+2,0,8)}
+      pt(o,q,W[0],W[1],W[2],W[3],W[4],W[5],W[6],W[7],tan||(i>0&&space===0))}
+    return out}
+  // constant speed: lengths of the curves of the path as it is posed now
+  let vl,cc;const W=c._w&&c._w.length>=L+2?c._w:(c._w=new Float64Array(L+2));
+  if(closed){vl=L+2;cc=L/6;for(let q=2;q<L;q++)W[q-2]=P[q];W[L-2]=P[0];W[L-1]=P[1];W[L]=W[0];W[L+1]=W[1]}
+  else{cc=L/6-1;vl=L-4;for(let q=0;q<vl;q++)W[q]=P[q+2]}
+  const cu=c._cu&&c._cu.length>=cc?c._cu:(c._cu=new Float64Array(cc)),seg=c._seg||(c._seg=new Float64Array(10));let len=0,x1=W[0],y1=W[1],cx1,cy1,cx2,cy2,x2,y2,tx,ty,dddx,dddy,ddx,ddy,dx,dy;
+  for(let i=0,k=2;i<cc;i++,k+=6){cx1=W[k];cy1=W[k+1];cx2=W[k+2];cy2=W[k+3];x2=W[k+4];y2=W[k+5];
+    tx=(x1-cx1*2+cx2)*0.1875;ty=(y1-cy1*2+cy2)*0.1875;dddx=((cx1-cx2)*3-x1+x2)*0.09375;dddy=((cy1-cy2)*3-y1+y2)*0.09375;ddx=tx*2+dddx;ddy=ty*2+dddy;
+    dx=(cx1-x1)*0.75+tx+dddx*0.16666667;dy=(cy1-y1)*0.75+ty+dddy*0.16666667;len+=Math.sqrt(dx*dx+dy*dy);dx+=ddx;dy+=ddy;ddx+=dddx;ddy+=dddy;len+=Math.sqrt(dx*dx+dy*dy);
+    dx+=ddx;dy+=ddy;len+=Math.sqrt(dx*dx+dy*dy);dx+=ddx+dddx;dy+=ddy+dddy;len+=Math.sqrt(dx*dx+dy*dy);cu[i]=len;x1=x2;y1=y2}
+  if(c.pos)position*=len;const mu=mult(len);let prev=-1,cl=0;
+  for(let i=0,o=0,cv=0,sg=0;i<ns;i++,o+=3){const space=sp[i]*mu;position+=space;let q=position;
+    if(closed){q%=len;if(q<0)q+=len;cv=0}
+    else if(q<0){before(q,W,0,o);continue}
+    else if(q>len){after(q-len,W,vl-4,o);continue}
+    for(;;cv++){const l=cu[cv];if(q>l)continue;q=cv===0?q/l:(q-cu[cv-1])/(l-cu[cv-1]);break}
+    if(cv!==prev){prev=cv;const k=cv*6;x1=W[k];y1=W[k+1];cx1=W[k+2];cy1=W[k+3];cx2=W[k+4];cy2=W[k+5];x2=W[k+6];y2=W[k+7];
+      tx=(x1-cx1*2+cx2)*0.03;ty=(y1-cy1*2+cy2)*0.03;dddx=((cx1-cx2)*3-x1+x2)*0.006;dddy=((cy1-cy2)*3-y1+y2)*0.006;ddx=tx*2+dddx;ddy=ty*2+dddy;
+      dx=(cx1-x1)*0.3+tx+dddx*0.16666667;dy=(cy1-y1)*0.3+ty+dddy*0.16666667;cl=Math.sqrt(dx*dx+dy*dy);seg[0]=cl;
+      for(let n=1;n<8;n++){dx+=ddx;dy+=ddy;ddx+=dddx;ddy+=dddy;cl+=Math.sqrt(dx*dx+dy*dy);seg[n]=cl}
+      dx+=ddx;dy+=ddy;cl+=Math.sqrt(dx*dx+dy*dy);seg[8]=cl;dx+=ddx+dddx;dy+=ddy+dddy;cl+=Math.sqrt(dx*dx+dy*dy);seg[9]=cl;sg=0}
+    q*=cl;for(;;sg++){const l=seg[sg];if(q>l)continue;q=sg===0?q/l:sg+(q-seg[sg-1])/(l-seg[sg-1]);break}
+    pt(o,q*0.1,x1,y1,cx1,cy1,cx2,cy2,x2,y2,tan||(i>0&&space===0))}
+  return out;
+};
 SPL.pose=function(K,t){
   const B=K.bones,S=K.slots,st=K.st,nb=B.length,tmp=st.tmp,cons=K.cons;
   for(let i=0;i<nb;i++){const b=B[i];st.lx[i]=b.x;st.ly[i]=b.y;st.lr[i]=b.r;st.lsx[i]=b.sx;st.lsy[i]=b.sy;st.lshx[i]=b.shx;st.lshy[i]=b.shy;st.inh[i]=b.inh}
   for(let i=0;i<S.length;i++){st.att[i]=S[i].att;const c=S[i].c,d=st.col[i];d[0]=c[0];d[1]=c[1];d[2]=c[2];d[3]=c[3];st.order[i]=i;st.def[i]=null;st.seq[i]=-1}
-  for(let k=0;k<cons.length;k++){const c=cons[k],m=st.cm[k];if(c.kind){for(let q=0;q<6;q++)m[q]=c.mix[q]}else{m[0]=c.mix;m[1]=c.soft;const b=st.cb[k];b.bend=c.bend;b.comp=c.comp;b.str=c.str}}
+  for(let k=0;k<cons.length;k++){const c=cons[k],m=st.cm[k];if(c.kind){for(let q=0;q<m.length;q++)m[q]=c.mix[q]}else{m[0]=c.mix;m[1]=c.soft;const b=st.cb[k];b.bend=c.bend;b.comp=c.comp;b.str=c.str}}
   const solo=K.ov&&K.ov.solo;for(const A of K.anims){const oa=K.ov&&K.ov.an&&K.ov.an[A.name];if(solo?A.name!==solo:(oa&&oa.off))continue;const tt=oa?Math.max(0,t-(oa.sh||0))*(oa.sp||1):t,ta=A.dur<=0?0:(A.loop||solo)?tt%A.dur:Math.min(tt,A.dur);
     for(const e of A.bones){const i=e.i,b=B[i];
       for(const tl of e.tl){if(!SPL.samp(tl.keys,ta,tmp))continue;
@@ -209,8 +284,9 @@ SPL.pose=function(K,t){
       if(e.al&&SPL.samp(e.al,ta,tmp))st.col[i][3]=tmp[0]}
     for(const e of A.ik){if(!SPL.samp(e.keys,ta,tmp))continue;const m=st.cm[e.c],k=e.keys[SPL.find(e.keys,ta)],b=st.cb[e.c];m[0]=tmp[0];m[1]=tmp[1];b.bend=k.bend;b.comp=k.comp;b.str=k.str}
     for(const e of A.tf){if(!SPL.samp(e.keys,ta,tmp))continue;const m=st.cm[e.c];for(let q=0;q<6;q++)m[q]=tmp[q]}
+    for(const e of A.pc){if(!SPL.samp(e.keys,ta,tmp))continue;const m=st.cm[e.c];if(e.k===2){m[0]=tmp[0];m[1]=tmp[1];m[2]=tmp[2]}else m[3+e.k]=tmp[0]}
     // deform keys apply only while the slot shows that attachment (or a linked mesh that follows it)
-    for(const e of A.deform){const an=st.att[e.i],a=an&&K.atts[e.i][an];if(!a||a.type!=="mesh"||a.def!==e.an)continue;const keys=e.keys;if(ta<keys[0].t)continue;
+    for(const e of A.deform){const an=st.att[e.i],a=an&&K.atts[e.i][an];if(!a||(a.type!=="mesh"&&a.type!=="path")||a.def!==e.an)continue;const keys=e.keys;if(ta<keys[0].t)continue;
       const n=a.wt?SPL.wlen(a):a.v.length;let d=st.dbuf[e.i];if(!d||d.length<n)d=st.dbuf[e.i]=new Float64Array(n);d.fill(0,0,n);const i=SPL.find(keys,ta),k=keys[i];
       if(i===keys.length-1||k.c==="stepped"){for(let q=0;q<k.v.length&&k.off+q<n;q++)d[k.off+q]=k.v[q]}
       else{const k2=keys[i+1],f=SPL.pct(keys,i,ta);for(let q=0;q<k.v.length&&k.off+q<n;q++)d[k.off+q]=k.v[q]*(1-f);for(let q=0;q<k2.v.length&&k2.off+q<n;q++)d[k2.off+q]+=k2.v[q]*f}
@@ -229,7 +305,7 @@ SPL.pose=function(K,t){
   const act=K.act;for(let i=0;i<nb;i++)if(act[i])SPL.updLocal(K,i);
   // constraints in their order; bones under the constrained ones are worked out again
   for(let k=0;k<cons.length;k++){if(!K.cact[k])continue;const c=cons[k],m=st.cm[k],w=st.w,to=c.t*6;
-    if(c.kind)SPL.tfc(K,c,m);
+    if(c.kind===2)SPL.pathc(K,c,m);else if(c.kind)SPL.tfc(K,c,m);
     else{if(!m[0])continue;const b=st.cb[k];if(c.bones.length===1)SPL.ik1(K,c.bones[0],w[to+4],w[to+5],b.comp,b.str,c.uni,m[0]);else SPL.ik2(K,c.bones[0],c.bones[1],w[to+4],w[to+5],b.bend,b.str,c.uni,m[1],m[0])}
     for(const i of c.re)if(act[i])SPL.updApplied(K,i)}
   return st;
@@ -241,7 +317,7 @@ SPL.verts=function(K,i,st,shrink){
   st=st||K.st;const an=st.att[i],a=an&&K.atts[i][an];if(!a)return null;const w=st.w,o=K.slots[i].b*6,wa=w[o],wb=w[o+1],wc=w[o+2],wd=w[o+3],wx=w[o+4],wy=w[o+5];
   if(a.type==="region"){const P=a._p||(a._p=new Float64Array(8)),k=shrink||1,hw=a.w*a.sx/2*k,hh=a.h*a.sy/2*k,cs=Math.cos(a.r),sn=Math.sin(a.r),C=[-hw,-hh,-hw,hh,hw,hh,hw,-hh];
     for(let q=0;q<8;q+=2){const lx=a.x+C[q]*cs-C[q+1]*sn,ly=a.y+C[q]*sn+C[q+1]*cs;P[q]=wa*lx+wb*ly+wx;P[q+1]=wc*lx+wd*ly+wy}return P}
-  const v=a.v,n=a.nv,P=a._p&&a._p.length===n*2?a._p:(a._p=new Float64Array(n*2)),d=a.type==="mesh"?st.def[i]:null;
+  const v=a.v,n=a.nv,P=a._p&&a._p.length===n*2?a._p:(a._p=new Float64Array(n*2)),d=a.type==="mesh"||a.type==="path"?st.def[i]:null;
   if(!a.wt){for(let q=0;q<n;q++){const lx=v[q*2]+(d?d[q*2]:0),ly=v[q*2+1]+(d?d[q*2+1]:0);P[q*2]=wa*lx+wb*ly+wx;P[q*2+1]=wc*lx+wd*ly+wy}return P}
   let k=0,f=0;for(let q=0;q<n;q++){const c=v[k++];let X=0,Y=0;for(let e=0;e<c;e++,k+=4,f+=2){const bo=v[k]*6,lx=v[k+1]+(d?d[f]:0),ly=v[k+2]+(d?d[f+1]:0),wt=v[k+3];
       X+=(w[bo]*lx+w[bo+1]*ly+w[bo+4])*wt;Y+=(w[bo+2]*lx+w[bo+3]*ly+w[bo+5])*wt}P[q*2]=X;P[q*2+1]=Y}
@@ -266,6 +342,7 @@ SPL.draw=function(ctx,K,t,M,alpha){
     draw:{if(!st.act[S[i].b])break draw;const an=st.att[i];if(!an)break draw;const a=K.atts[i][an];if(!a)break draw;
       if(a.type==="clipping"){if(clipEnd>=0)break draw;const P=SPL.verts(K,i,st);ctx.save();ctx.setTransform(M[0],M[1],M[2],M[3],M[4],M[5]);ctx.beginPath();
         for(let q=0;q<P.length;q+=2)q?ctx.lineTo(P[q],P[q+1]):ctx.moveTo(P[q],P[q+1]);ctx.closePath();ctx.clip();clipEnd=a.end;break draw}
+      if(a.type==="path")break draw;
       const path=SPL.pic(K,i,a,st),img=K.img[path];if(!img)break draw;
       const c=st.col[i],al=c[3]*a.c[3]*ga;if(al<=0.004)break draw;const src=SPL.tinted(K,path,img,c[0]*a.c[0],c[1]*a.c[1],c[2]*a.c[2]),o=S[i].b*6;
       ctx.globalAlpha=al>1?1:al;ctx.globalCompositeOperation=SPL.BLEND[S[i].blend]||"source-over";
@@ -286,7 +363,7 @@ SPL.draw=function(ctx,K,t,M,alpha){
 SPL.bounds=function(K,samples){
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const n=samples||32,add=(x,y)=>{if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y};
   for(let s=0;s<=n;s++){const st=SPL.pose(K,K.dur*s/n);
-    for(let i=0;i<K.slots.length;i++){if(!st.act[K.slots[i].b])continue;const an=st.att[i];if(!an)continue;const a=K.atts[i][an];if(!a||a.type==="clipping"||st.col[i][3]*a.c[3]<0.06)continue;
+    for(let i=0;i<K.slots.length;i++){if(!st.act[K.slots[i].b])continue;const an=st.att[i];if(!an)continue;const a=K.atts[i][an];if(!a||a.type==="clipping"||a.type==="path"||st.col[i][3]*a.c[3]<0.06)continue;
       const P=SPL.verts(K,i,st,a.type==="region"?0.8:1);if(P)for(let q=0;q<P.length;q+=2)add(P[q],P[q+1])}}
   return x1>x0?[x0,y0,x1,y1]:[-100,-100,100,100];
 };
