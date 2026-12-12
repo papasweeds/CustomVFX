@@ -1,5 +1,5 @@
 /* Slot references. The shared list lives in refs/data.json; what a person changes here (moves, added slots, notes, screenshots)
-   is kept in that person's browser: localStorage "cvfx.refs.v1" and IndexedDB "cvfx-refs". */
+   is kept in that person's browser: localStorage "cvfx.refs.v1" and IndexedDB "cvfx-refs". A panel's "–" button puts it in the tray (lib-ui.js). */
 (function(){
   const host=document.getElementById("refs");if(!host)return;
   let data=null,style="all",prov="",acc="",q="",open=null,dragId=null,pasteSec=null;
@@ -45,11 +45,13 @@
   // panels sit side by side; the last row of each is topped up with empty places that open the "add a slot" window
   function fill(){host.querySelectorAll(".rf-grid").forEach(g=>{g.querySelectorAll(".rf-hole").forEach(h=>h.remove());const n=g.children.length,w=g.clientWidth,gap=14,cols=Math.max(2,Math.min(8,Math.floor((w+gap)/(132+gap))));g.style.setProperty("--cols",cols);
       const add=(cols-n%cols)%cols;for(let i=0;i<add;i++){const h=el("button","rf-card rf-hole");h.type="button";h.title=t("Добавить слот");const p=el("div","rf-pic");p.innerHTML=I("<path d='M10 5v10M5 10h10'/>");h.append(p,el("b","rf-t"," "),el("span","rf-p",t("место для референса")));h.onclick=()=>addDialog(g.dataset.style);g.appendChild(h)}})}
-  function draw(){const body=host.querySelector(".rf-body");body.textContent="";const s=q.trim().toLowerCase(),all=items();let n=0;
-    data.styles.forEach(st=>{if(style!=="all"&&style!==st.id)return;const filt=prov||acc||s,list=all.filter(i=>i.style===st.id&&(!prov||i.provider===prov)&&(!acc||(i.access||"unknown")===acc)&&(!s||(i.title+" "+i.provider).toLowerCase().includes(s)));if(!list.length&&filt)return;n+=list.length;
+  const TRAY=window.cvfxTray?cvfxTray("refs"):null;
+  function draw(){const body=host.querySelector(".rf-body");body.textContent="";const old=host.querySelector(".tr-tray");if(old)old.remove();const s=q.trim().toLowerCase(),all=items(),tray=[];let n=0;
+    data.styles.forEach(st=>{if(style!=="all"&&style!==st.id)return;const filt=prov||acc||s,list=all.filter(i=>i.style===st.id&&(!prov||i.provider===prov)&&(!acc||(i.access||"unknown")===acc)&&(!s||(i.title+" "+i.provider).toLowerCase().includes(s)));if(!list.length&&filt)return;
+      if(TRAY&&TRAY.has(st.id)&&style!==st.id){tray.push({id:st.id,name:st.name,ico:ICO[st.id]||ICO.all,n:list.length,go:()=>{TRAY.restore(st.id);draw()},drop:b=>dropTarget(b,st.id)});return}n+=list.length;
       const sec=el("section","rf-sec"),h=el("h3"),ic=el("span","rf-ico");ic.innerHTML=ICO[st.id]||ICO.all;const plus=el("button","rf-plus");plus.type="button";plus.title=t("Добавить слот");plus.setAttribute("aria-label",t("Добавить слот")+": "+st.name);plus.innerHTML=I("<path d='M10 5v10M5 10h10'/>");plus.onclick=()=>addDialog(st.id);
-      h.append(ic,el("span",null,st.name),el("i",null,list.length),plus);const g=el("div","rf-grid");g.dataset.style=st.id;list.forEach(i=>g.appendChild(card(i)));sec.append(h,g);dropTarget(sec,st.id);body.appendChild(sec)});
-    body.classList.toggle("one",body.children.length===1);if(!body.children.length)body.appendChild(el("p","rf-empty",t("Ничего не найдено")));fill()}
+      h.append(ic,el("span",null,st.name),el("i",null,list.length),plus);if(TRAY){const mn=el("button","rf-plus rf-min");mn.type="button";mn.title=TRAY.title();mn.setAttribute("aria-label",TRAY.title()+": "+st.name);mn.innerHTML=TRAY.icon;mn.onclick=()=>{TRAY.min(st.id);draw()};h.appendChild(mn)}const g=el("div","rf-grid");g.dataset.style=st.id;list.forEach(i=>g.appendChild(card(i)));sec.append(h,g);dropTarget(sec,st.id);body.appendChild(sec)});
+    body.classList.toggle("one",body.children.length===1);if(!body.children.length)body.appendChild(el("p","rf-empty",t("Ничего не найдено")));if(TRAY){const tr=TRAY.bar(tray);if(tr)host.appendChild(tr);host.classList.toggle("has-tray",!!tr)}fill()}
   let rz=0;if(window.ResizeObserver)new ResizeObserver(()=>{cancelAnimationFrame(rz);rz=requestAnimationFrame(()=>{if(data&&!host.hidden&&!open)fill()})}).observe(host);
   const sel=(opts,cur,fn)=>{const e=el("select");opts.forEach(([v,n])=>{const o=el("option",null,n);o.value=v;e.appendChild(o)});e.value=cur;e.onchange=()=>fn(e.value);return e};
   function build(){open=null;host.textContent="";const all=items(),bar=el("div","rf-bar"),inp=el("input");inp.type="search";inp.value=q;inp.placeholder=t("Поиск по названию или провайдеру");inp.setAttribute("aria-label",inp.placeholder);inp.oninput=()=>{q=inp.value;draw()};

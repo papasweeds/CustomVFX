@@ -7,19 +7,21 @@
 (function(){
   const host=document.getElementById("sfx");if(!host)return;
   const BASE="sounds/",ENC="sfx/enc/",KEY="cvfx.sfx.v1";
-  let ST={fav:{},move:{},edit:{},fmt:"wav",ql:"std",vol:.8,auto:true};
+  let ST={fav:{},move:{},edit:{},names:{},cats:{},fmt:"wav",ql:"std",vol:.8,auto:true};
   try{const v=JSON.parse(localStorage.getItem(KEY)||"{}");if(v&&typeof v==="object")for(const k in ST)if(v[k]!=null&&typeof v[k]===typeof ST[k])ST[k]=v[k]}catch(e){}
   const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(ST))}catch(e){}};
   const L=()=>{try{return JSON.parse(localStorage.getItem("cvfx.prefs.v1")||"{}").lang||"ru"}catch(e){return"ru"}};
   const TR={en:{"Поиск по названию":"Search by name","Все":"All","Избранное":"Favourites","Мои файлы":"My files","Прочее":"Other","Ничего не найдено":"Nothing found","Автопрослушивание":"Auto-preview","Громкость":"Volume","Скачать выбранные":"Download selected","Добавить файлы":"Add files","Скачать раскладку":"Download layout","Формат для выбранных":"Format for selected","Качество":"Quality","Сжато":"Small","Обычно":"Normal","Максимум":"Best","Слушать":"Play","Стоп":"Stop","Править":"Edit","В избранное":"Favourite","Скачать":"Download","Выбрать":"Select","стерео":"stereo","моно":"mono","изменён":"edited","Загрузка…":"Loading…","Не удалось загрузить список звуков":"Could not load the sound list","Не удалось открыть звук":"Could not open the sound","Готовлю":"Preparing","из":"of","Готово":"Done","Сбросить":"Reset","Прослушать":"Play","По кругу":"Loop","Громкость, дБ":"Gain, dB","Нормализовать":"Normalize","Плавное начало, мс":"Fade in, ms","Плавный конец, мс":"Fade out, ms","Скорость и тон":"Speed and pitch","Частота":"Sample rate","Каналы":"Channels","Как в исходнике":"As source","Моно":"Mono","Стерео":"Stereo","Задом наперёд":"Reverse","Начало":"Start","Конец":"End","Длина":"Length","Имя файла":"File name","Перетащите края, чтобы обрезать. Клик по волне — слушать с этого места.":"Drag the edges to trim. Click the wave to play from there.","Правки сохраняются в этом браузере и идут в скачивание.":"Edits are kept in this browser and go into the download.","Звуки скоро появятся здесь.":"Sounds will appear here soon.","Свои файлы можно перетащить на страницу: прослушать, обрезать и скачать в WAV, OGG или MP3.":"You can drop your own files on the page: play, trim and download them as WAV, OGG or MP3.","Отпустите, чтобы добавить файлы":"Drop to add the files","Этот файл не читается как звук":"This file does not read as audio","Свои файлы живут до перезагрузки страницы.":"Your own files stay until the page is reloaded.","Скачано":"Downloaded","Не получилось скачать":"Download failed","Выбрано":"Selected","Снять выбор":"Clear selection","Пробел — слушать, ↑↓ — соседний звук, E — править, F — в избранное":"Space plays, ↑↓ next sound, E edits, F favourites"},
     uk:{"Поиск по названию":"Пошук за назвою","Все":"Усі","Избранное":"Обране","Мои файлы":"Мої файли","Прочее":"Інше","Ничего не найдено":"Нічого не знайдено","Автопрослушивание":"Автопрослуховування","Громкость":"Гучність","Скачать выбранные":"Завантажити вибрані","Добавить файлы":"Додати файли","Скачать раскладку":"Завантажити розкладку","Формат для выбранных":"Формат для вибраних","Качество":"Якість","Сжато":"Стиснуто","Обычно":"Звичайно","Максимум":"Максимум","Слушать":"Слухати","Стоп":"Стоп","Править":"Правити","В избранное":"До обраного","Скачать":"Завантажити","Выбрать":"Вибрати","стерео":"стерео","моно":"моно","изменён":"змінено","Загрузка…":"Завантаження…","Готовлю":"Готую","из":"з","Готово":"Готово","Сбросить":"Скинути","Прослушать":"Прослухати","По кругу":"По колу","Громкость, дБ":"Гучність, дБ","Нормализовать":"Нормалізувати","Плавное начало, мс":"Плавний початок, мс","Плавный конец, мс":"Плавний кінець, мс","Скорость и тон":"Швидкість і тон","Частота":"Частота","Каналы":"Канали","Как в исходнике":"Як у вихідному","Моно":"Моно","Стерео":"Стерео","Задом наперёд":"Задом наперед","Начало":"Початок","Конец":"Кінець","Длина":"Довжина","Имя файла":"Ім'я файлу","Звуки скоро появятся здесь.":"Звуки скоро з'являться тут.","Скачано":"Завантажено","Выбрано":"Вибрано","Снять выбор":"Зняти вибір"}};
+  Object.assign(TR.en,{"Ещё":"More","Переименовать":"Rename","Переименовать раздел":"Rename the section","На всю страницу":"Full page","Назад ко всем":"Back to all","Другие разделы":"Other sections","Убрать из избранного":"Remove from favourites"});
+  Object.assign(TR.uk,{"Ещё":"Ще","Переименовать":"Перейменувати","Переименовать раздел":"Перейменувати розділ","На всю страницу":"На всю сторінку","Назад ко всем":"Назад до всіх","Другие разделы":"Інші розділи","Убрать из избранного":"Прибрати з обраного"});
   const t=s=>{const d=TR[L()];return d&&d[s]||s},el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
   const I=d=>"<svg viewBox='0 0 20 20' aria-hidden='true'>"+d+"</svg>";
   const ICO={play:"<svg viewBox='0 0 20 20' aria-hidden='true'><path d='M6.5 4.5v11l9-5.5z' fill='currentColor' stroke='none'/></svg>",stop:"<svg viewBox='0 0 20 20' aria-hidden='true'><rect x='5.5' y='5.5' width='9' height='9' rx='1.5' fill='currentColor' stroke='none'/></svg>",
     star:I("<path d='M10 3l2.1 4.4 4.8.6-3.5 3.3.9 4.8L10 13.8 5.7 16.1l.9-4.8L3.1 8l4.8-.6z'/>"),edit:I("<path d='M12.5 4.5l3 3L8 15H5v-3z'/><path d='M11 6l3 3'/>"),
     dl:I("<path d='M10 3.5v9M6.5 9 10 12.5 13.5 9M4 16h12'/>"),add:I("<path d='M10 4.5v11M4.5 10h11'/>"),x:I("<path d='M5.5 5.5l9 9M14.5 5.5l-9 9'/>"),
     all:I("<rect x='3.5' y='3.5' width='5.5' height='5.5' rx='1.5'/><rect x='11' y='3.5' width='5.5' height='5.5' rx='1.5'/><rect x='3.5' y='11' width='5.5' height='5.5' rx='1.5'/><rect x='11' y='11' width='5.5' height='5.5' rx='1.5'/>"),
-    sound:I("<path d='M3.5 10h1.5M7 6.5v7M10 3.5v13M13 6.5v7M16 9v2'/>"),mine:I("<path d='M3.5 6.5a2 2 0 0 1 2-2h3l1.5 2h4.5a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2z'/>")};
+    sound:I("<path d='M3.5 10h1.5M7 6.5v7M10 3.5v13M13 6.5v7M16 9v2'/>"),more:I("<circle cx='5' cy='10' r='.6' fill='currentColor'/><circle cx='10' cy='10' r='.6' fill='currentColor'/><circle cx='15' cy='10' r='.6' fill='currentColor'/>"),max:I("<path d='M12 3.5h4.5V8M8 16.5H3.5V12M16.5 3.5 11.5 8.5M3.5 16.5l5-5'/>"),back:I("<path d='M12 4.5 6.5 10l5.5 5.5'/>"),mine:I("<path d='M3.5 6.5a2 2 0 0 1 2-2h3l1.5 2h4.5a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2z'/>")};
   const QL={low:{mp3:{bitrate:128},ogg:{vbrQuality:3},bits:16},std:{mp3:{bitrate:192},ogg:{vbrQuality:5},bits:16},max:{mp3:{bitrate:320},ogg:{vbrQuality:8},bits:24}};
   let lib=null,cat="all",q="",cur=null,focusId=null,dragId=null,localN=0;const LOCAL=[],SEL=new Set();
 
@@ -75,7 +77,7 @@
   const fmtT=s=>{if(!(s>=0))return"";const m=Math.floor(s/60),x=s-m*60;return m?m+":"+(x<10?"0":"")+x.toFixed(1):x.toFixed(2)+" "+(L()==="en"?"s":"с")};
   const safe=s=>(String(s).replace(/[\\/:*?"<>|\u0000-\u001f]+/g,"_").trim()||"sound").slice(0,90);
   function saveAs(data,name,type){const a=document.createElement("a");a.href=URL.createObjectURL(data instanceof Blob?data:new Blob([data],{type:type||"application/octet-stream"}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),8000)}
-  const cats=()=>{const c=(lib?lib.cats:[]).slice();if(!c.some(x=>x.id==="other"))c.push({id:"other",name:t("Прочее"),group:""});return c};
+  const cats=()=>{const c=(lib?lib.cats:[]).map(x=>ST.cats[x.id]?Object.assign({},x,{name:ST.cats[x.id]}):x);if(!c.some(x=>x.id==="other"))c.push({id:"other",name:t("Прочее"),group:""});return c};
   const catOf=it=>{if(it.local)return"mine";const c=ST.move[it.id]||it.cat;return cats().some(x=>x.id===c)?c:"other"};
   const catName=id=>id==="mine"?t("Мои файлы"):(cats().find(c=>c.id===id)||{name:id}).name;
 
@@ -116,19 +118,35 @@
   const rowOf=id=>[...host.querySelectorAll(".sx-row")].find(r=>r.dataset.id===id);
   function paint(id){const r=rowOf(id);if(!r)return;const on=!!playing&&playing.id===id&&!playing.ed;r.classList.toggle("on",on);const b=r.querySelector(".sx-play");b.innerHTML=on?ICO.stop:ICO.play;b.setAttribute("aria-label",t(on?"Стоп":"Слушать"));drawWave(r.querySelector(".sx-wave"),PK(byId(id)),on?frac():-1)}
   function meta(it){const p=[fmtT(it.dur)];if(it.ch)p.push(it.ch>1?t("стерео"):t("моно"));if(it.sr)p.push(+(it.sr/1000).toFixed(1)+" kHz");const x=extOf(it);if(x)p.push(x.toUpperCase());return p.filter(Boolean).join(" · ")}
-  function row(it){const r=el("div","sx-row");r.dataset.id=it.id;r.tabIndex=0;r.setAttribute("role","listitem");if(!it.local)r.draggable=true;
-    const ck=el("input","sx-ck");ck.type="checkbox";ck.checked=SEL.has(it.id);ck.title=t("Выбрать");ck.setAttribute("aria-label",t("Выбрать")+": "+it.name);ck.onclick=e=>e.stopPropagation();ck.onchange=()=>{if(ck.checked)SEL.add(it.id);else SEL.delete(it.id);selBar()};
-    const pb=el("button","sx-play");pb.type="button";pb.innerHTML=ICO.play;pb.setAttribute("aria-label",t("Слушать"));pb.onclick=e=>{e.stopPropagation();focusRow(r,false);playItem(it)};
-    const info=el("div","sx-info"),nm=el("b","sx-n",it.name);nm.title=it.name;const m=el("span","sx-m",meta(it));if(it.local?it.edit:ST.edit[it.id])m.appendChild(el("em","sx-edd",t("изменён")));info.append(nm,m);
+  // one sound: a square tile with its waveform; click plays, the wave seeks, ⋯ or right click opens the menu, the name renames on double click
+  function row(it){const r=el("div","sx-row");r.dataset.id=it.id;r.tabIndex=0;r.setAttribute("role","listitem");if(!it.local)r.draggable=true;r.title=it.name+"\n"+meta(it);
+    const sq=el("div","sx-sq");
+    const ck=el("input","sx-ck");ck.type="checkbox";ck.checked=SEL.has(it.id);ck.title=t("Выбрать");ck.setAttribute("aria-label",t("Выбрать")+": "+it.name);ck.onclick=e=>e.stopPropagation();ck.onchange=()=>{if(ck.checked)SEL.add(it.id);else SEL.delete(it.id);r.classList.toggle("picked",ck.checked);selBar()};if(SEL.has(it.id))r.classList.add("picked");
+    const fav=el("button","sx-i sx-star"+(ST.fav[it.id]?" fav":""));fav.type="button";fav.innerHTML=ICO.star;fav.title=t("В избранное");fav.setAttribute("aria-pressed",!!ST.fav[it.id]);fav.onclick=e=>{e.stopPropagation();toggleFav(it)};if(it.local)fav.hidden=true;
+    const more=el("button","sx-i sx-more");more.type="button";more.innerHTML=ICO.more;more.title=t("Ещё");more.setAttribute("aria-label",t("Ещё")+": "+it.name);more.onclick=e=>{e.stopPropagation();const b=more.getBoundingClientRect();tileMenu(it,b.left,b.bottom+4)};
     const cv=el("canvas","sx-wave");cv.onclick=e=>{e.stopPropagation();focusRow(r,false);const b=cv.getBoundingClientRect();playItem(it,(e.clientX-b.left)/b.width)};
-    const act=el("div","sx-act"),fav=el("button","sx-i"+(ST.fav[it.id]?" fav":""));fav.type="button";fav.innerHTML=ICO.star;fav.title=t("В избранное");fav.setAttribute("aria-pressed",!!ST.fav[it.id]);fav.onclick=e=>{e.stopPropagation();toggleFav(it)};if(it.local)fav.hidden=true;
-    const ed=el("button","sx-i");ed.type="button";ed.innerHTML=ICO.edit;ed.title=t("Править");ed.onclick=e=>{e.stopPropagation();openEd(it)};
-    const dl=el("div","sx-dl");["wav","ogg","mp3"].forEach(f=>{const b=el("button",null,f.toUpperCase());b.type="button";b.title=t("Скачать")+" "+f.toUpperCase();b.onclick=e=>{e.stopPropagation();dlOne(it,f)};dl.appendChild(b)});
-    act.append(fav,ed,dl);r.append(ck,pb,info,cv,act);
+    const pb=el("button","sx-play");pb.type="button";pb.innerHTML=ICO.play;pb.setAttribute("aria-label",t("Слушать"));pb.onclick=e=>{e.stopPropagation();focusRow(r,false);playItem(it)};
+    const du=el("span","sx-du",fmtT(it.dur));if(it.local?it.edit:ST.edit[it.id])du.appendChild(el("em","sx-edd","✎"));
+    sq.append(ck,fav,more,cv,pb,du);
+    const nm=el("b","sx-n",it.name);nm.ondblclick=e=>{e.stopPropagation();renameUI(it)};nm.onclick=e=>{if(nm.querySelector("input"))e.stopPropagation()};
+    r.append(sq,nm);
     r.onclick=()=>{focusRow(r,false);playItem(it)};
+    r.oncontextmenu=e=>{e.preventDefault();tileMenu(it,e.clientX,e.clientY)};
     r.addEventListener("dragstart",e=>{dragId=it.id;e.dataTransfer.effectAllowed="move";try{e.dataTransfer.setData("text/plain",it.name)}catch(x){}r.classList.add("drag");host.classList.add("dragging")});
     r.addEventListener("dragend",()=>{dragId=null;r.classList.remove("drag");host.classList.remove("dragging");host.querySelectorAll(".drop").forEach(n=>n.classList.remove("drop"))});
     requestAnimationFrame(()=>paint(it.id));return r}
+  function renameUI(it){const r=rowOf(it.id),n=r&&r.querySelector(".sx-n");if(n&&window.cvfxRename)cvfxRename(n,it.name,v=>renameSnd(it,v))}
+  function renameSnd(it,v){v=String(v).trim();if(!v||v===it.name)return;it.name=v;if(!it.local){if(v===it._base)delete ST.names[it.id];else ST.names[it.id]=v;save()}
+    const r=rowOf(it.id);if(r){const n=r.querySelector(".sx-n");if(n&&!n.querySelector("input"))n.textContent=v;r.title=v+"\n"+meta(it)}if(ED&&ED.it===it&&UI.nm)UI.nm.value=v;dlBtn()}
+  let menu=null;function menuOff(){if(menu){menu.remove();menu=null}}
+  addEventListener("pointerdown",e=>{if(menu&&!menu.contains(e.target))menuOff()},true);addEventListener("keydown",e=>{if(e.key==="Escape")menuOff()});
+  function tileMenu(it,x,y){menuOff();menu=el("div","fl-menu");menu.setAttribute("role","menu");menu.appendChild(el("div","fl-mh",it.name));
+    const item=(label,fn)=>{const b=el("button",null,label);b.type="button";b.setAttribute("role","menuitem");b.onclick=()=>{menuOff();fn()};menu.appendChild(b);return b};
+    item(playing&&playing.id===it.id?t("Стоп"):t("Слушать"),()=>playItem(it));item(t("Переименовать"),()=>renameUI(it));item(t("Править")+"…",()=>openEd(it));
+    if(!it.local)item(ST.fav[it.id]?t("Убрать из избранного"):t("В избранное"),()=>toggleFav(it));
+    const dl=el("div","fl-mrow");dl.appendChild(el("span",null,t("Скачать")));["wav","ogg","mp3"].forEach(f=>{const b=el("button",null,f.toUpperCase());b.type="button";b.onclick=()=>{menuOff();dlOne(it,f)};dl.appendChild(b)});menu.appendChild(dl);
+    document.body.appendChild(menu);const b=menu.getBoundingClientRect();menu.style.left=Math.max(8,Math.min(x,innerWidth-b.width-8))+"px";menu.style.top=Math.max(8,Math.min(y,innerHeight-b.height-8))+"px";menu.querySelector("button").focus()}
+  host.addEventListener("scroll",menuOff,{passive:true});
   function focusRow(r,scroll){host.querySelectorAll(".sx-row.cur").forEach(x=>x.classList.remove("cur"));if(!r)return;r.classList.add("cur");focusId=r.dataset.id;if(document.activeElement!==r)r.focus({preventScroll:!scroll});if(scroll)r.scrollIntoView({block:"nearest"})}
   function toggleFav(it){if(ST.fav[it.id])delete ST.fav[it.id];else ST.fav[it.id]=1;save();const r=rowOf(it.id);if(r){const b=r.querySelector(".sx-i");b.classList.toggle("fav",!!ST.fav[it.id]);b.setAttribute("aria-pressed",!!ST.fav[it.id])}chipCounts();if(cat==="fav")draw()}
   function move(id,to){const it=byId(id);if(!it||it.local||to==="mine"||to==="fav")return;const from=catOf(it);if(from===to)return;if(it.cat===to)delete ST.move[id];else ST.move[id]=to;save();toast("«"+it.name+"»: "+catName(from)+" → "+catName(to));build()}
@@ -136,17 +154,30 @@
     node.addEventListener("drop",e=>{if(!dragId)return;e.preventDefault();e.stopPropagation();node.classList.remove("drop");const id=dragId;dragId=null;move(id,cid)})}
   const shown=i=>{const s=q.trim().toLowerCase();return!s||(i.name+" "+i.id+" "+(i.tags||[]).join(" ")+" "+catName(catOf(i))).toLowerCase().includes(s)};
   function inCat(i,c){return c==="all"||(c==="fav"?!!ST.fav[i.id]:c.startsWith("g:")?(cats().find(x=>x.id===catOf(i))||{}).group===c.slice(2):catOf(i)===c)}
-  function draw(){const body=host.querySelector(".rf-body");if(!body)return;body.textContent="";const list=items().filter(i=>shown(i)&&inCat(i,cat)),filt=q.trim()||cat==="fav";
+  const TRAY=window.cvfxTray?cvfxTray("sfx"):null;let full=null;
+  const hb=(ico,title,fn,txt)=>{const b=el("button","fl-hb");b.type="button";b.title=title;b.setAttribute("aria-label",title);b.innerHTML=ico;if(txt)b.append(el("span",null,txt));b.onclick=e=>{e.stopPropagation();fn()};return b};
+  function draw(){const body=host.querySelector(".sx-body");if(!body)return;body.textContent="";const old=host.querySelector(".tr-tray");if(old)old.remove();menuOff();
+    const list=items().filter(i=>shown(i)&&inCat(i,cat)),filt=q.trim()||cat==="fav",tray=[];
     const secs=(LOCAL.length?[{id:"mine",name:t("Мои файлы"),group:""}]:[]).concat(cats());
-    secs.forEach(c=>{const its=list.filter(i=>catOf(i)===c.id);if(!its.length&&(filt||c.id==="mine"||(cat!=="all"&&cat!==c.id&&!(cat.startsWith("g:")&&c.group===cat.slice(2)))))return;
-      if(!its.length&&c.id==="other"&&cat==="all")return;
-      const sec=el("section","rf-sec sx-sec"),h=el("h3"),ic=el("span","rf-ico");ic.innerHTML=c.id==="mine"?ICO.mine:ICO.sound;h.append(ic,el("span",null,(c.group?c.group+" · ":"")+c.name),el("i",null,its.length));
-      const ls=el("div","sx-list");ls.setAttribute("role","list");its.forEach(i=>ls.appendChild(row(i)));if(!its.length)ls.appendChild(el("p","fl-none","—"));if(c.id==="mine")ls.appendChild(el("p","sx-hint",t("Свои файлы живут до перезагрузки страницы.")));
-      sec.append(h,ls);if(c.id!=="mine")dropTarget(sec,c.id);body.appendChild(sec)});
+    const vis=secs.filter(c=>{const n=list.filter(i=>catOf(i)===c.id).length;if(!n&&(filt||c.id==="mine"||(cat!=="all"&&cat!==c.id&&!(cat.startsWith("g:")&&c.group===cat.slice(2)))))return false;return!(n===0&&c.id==="other"&&cat==="all")});
+    if(full&&!vis.some(c=>c.id===full))full=null;const one=vis.length===1;
+    vis.forEach(c=>{const its=list.filter(i=>catOf(i)===c.id),nm=(c.group?c.group+" · ":"")+c.name,ico=c.id==="mine"?ICO.mine:ICO.sound;
+      if(full?c.id!==full:(TRAY&&TRAY.has(c.id)&&!one)){tray.push({id:c.id,name:nm,ico,n:its.length,go:()=>{if(full){full=c.id;draw();host.scrollTop=0}else{TRAY.restore(c.id);draw()}},drop:c.id==="mine"?null:b=>dropTarget(b,c.id)});return}
+      const open=!!full||one||filt,sec=el("section","fl-sec sx-sec"+(open?" fl-full":"")),h=el("h3","fl-h"),ic=el("span","rf-ico");ic.innerHTML=ico;
+      const hn=el("span","fl-hn",nm);h.append(ic,hn,el("i",null,its.length));
+      if(c.id!=="mine"&&c.id!=="other"){const ren=()=>{if(window.cvfxRename)cvfxRename(hn,c.name,v=>renameCat(c.id,v))};hn.title=t("Переименовать раздел");hn.ondblclick=ren;const pb=hb(ICO.edit,t("Переименовать раздел"),ren);pb.classList.add("fl-pen");h.appendChild(pb)}
+      if(full)h.appendChild(hb(ICO.back,t("Назад ко всем"),()=>{full=null;draw()},t("Назад ко всем")));
+      else if(!open){h.appendChild(hb(ICO.max,t("На всю страницу"),()=>{full=c.id;if(TRAY)TRAY.restore(c.id);draw();host.scrollTop=0},its.length>6?"+"+(its.length-6):null));if(TRAY)h.appendChild(hb(TRAY.icon,TRAY.title(),()=>{TRAY.min(c.id);draw()}))}
+      const ls=el("div","sx-grid");ls.setAttribute("role","list");(open?its:its.slice(0,6)).forEach(i=>ls.appendChild(row(i)));if(!its.length)ls.appendChild(el("p","fl-none","—"));
+      sec.appendChild(h);sec.appendChild(ls);if(c.id==="mine")sec.appendChild(el("p","sx-hint",t("Свои файлы живут до перезагрузки страницы.")));
+      if(c.id!=="mine")dropTarget(sec,c.id);body.appendChild(sec)});
     if(!items().length){const p=el("div","sx-empty");p.append(el("b",null,t("Звуки скоро появятся здесь.")),el("span",null,t("Свои файлы можно перетащить на страницу: прослушать, обрезать и скачать в WAV, OGG или MP3.")));const b=el("button","fl-dl");b.type="button";b.innerHTML=ICO.add;b.append(el("span",null,t("Добавить файлы")));b.onclick=pick;p.appendChild(b);body.appendChild(p)}
     else if(!body.children.length)body.appendChild(el("p","rf-empty",t("Ничего не найдено")));
-    body.classList.toggle("one",body.children.length<=1)}
-  let chipsEl=null,selEl=null;
+    body.classList.toggle("fl-one",!!full||one);
+    if(TRAY){const tr=TRAY.bar(tray,full?t("Другие разделы"):null);if(tr)host.appendChild(tr);host.classList.toggle("has-tray",!!tr)}}
+  function renameCat(id,v){const base=((lib&&lib.cats)||[]).find(c=>c.id===id);if(!base)return;if(v===base.name)delete ST.cats[id];else ST.cats[id]=v;save();build()}
+  let chipsEl=null,selEl=null,dlEl=null;
+  function dlBtn(){if(dlEl)dlEl.hidden=!(Object.keys(ST.move).length||Object.keys(ST.names).length||Object.keys(ST.cats).length)}
   function chipCounts(){if(!chipsEl)return;chipsEl.querySelectorAll("button").forEach(b=>{const i=b.querySelector("i");if(i)i.textContent=items().filter(x=>inCat(x,b.dataset.c)).length})}
   function selBar(){if(!selEl)return;selEl.hidden=!SEL.size;selEl.querySelector("b").textContent=t("Выбрано")+": "+SEL.size}
   function build(){const keep=host.scrollTop;host.textContent="";const bar=el("div","rf-bar"),tools=el("div","rf-tools"),inp=el("input");
@@ -155,7 +186,7 @@
     const vol=el("label","sx-vol");vol.title=t("Громкость");vol.innerHTML="<svg viewBox='0 0 20 20' aria-hidden='true'><path d='M4 8v4h3l4 3V5L7 8zM14 7.5a3.5 3.5 0 0 1 0 5'/></svg>";const vr=el("input");vr.type="range";vr.min=0;vr.max=1;vr.step=.01;vr.value=ST.vol;vr.setAttribute("aria-label",t("Громкость"));vr.oninput=()=>ctx.vol(+vr.value);vol.appendChild(vr);
     const add=el("button","fl-dl");add.type="button";add.innerHTML=ICO.add;add.append(el("span",null,t("Добавить файлы")));add.onclick=pick;
     tools.append(inp,auto,vol,add);
-    if(Object.keys(ST.move).length){const dl=el("button","fl-dl",t("Скачать раскладку"));dl.type="button";dl.onclick=layout;tools.appendChild(dl)}
+    dlEl=el("button","fl-dl",t("Скачать раскладку"));dlEl.type="button";dlEl.onclick=layout;tools.appendChild(dlEl);dlBtn();
     // download bar for selected sounds
     selEl=el("div","sx-sel");const fs=el("select"),qs=el("select");fs.setAttribute("aria-label",t("Формат для выбранных"));["wav","ogg","mp3"].forEach(f=>{const o=el("option",null,f.toUpperCase());o.value=f;fs.appendChild(o)});fs.value=ST.fmt;fs.onchange=()=>{ST.fmt=fs.value;save()};
     qs.setAttribute("aria-label",t("Качество"));[["low","Сжато"],["std","Обычно"],["max","Максимум"]].forEach(([v,l])=>{const o=el("option",null,t("Качество")+": "+t(l));o.value=v;qs.appendChild(o)});qs.value=ST.ql;qs.onchange=()=>{ST.ql=qs.value;save()};
@@ -164,8 +195,8 @@
     chipsEl=el("div","rf-chips");const mk=(id,name,ico)=>{const b=el("button");b.type="button";b.dataset.c=id;b.innerHTML=ico||ICO.sound;b.append(el("span",null,name),el("i",null,0));b.setAttribute("aria-pressed",cat===id);b.onclick=()=>{cat=id;[...chipsEl.querySelectorAll("button")].forEach(c=>c.setAttribute("aria-pressed",c===b));draw()};if(!id.startsWith("g:")&&id!=="all"&&id!=="fav"&&id!=="mine")dropTarget(b,id);chipsEl.appendChild(b)};
     mk("all",t("Все"),ICO.all);mk("fav",t("Избранное"),ICO.star);if(LOCAL.length)mk("mine",t("Мои файлы"),ICO.mine);let grp="";
     cats().forEach(c=>{if(c.group&&c.group!==grp){grp=c.group;mk("g:"+grp,c.group,ICO.all)}else if(!c.group&&grp){grp="";chipsEl.appendChild(el("span","fl-sep"))}if(c.id==="other"&&!items().some(i=>catOf(i)==="other"))return;mk(c.id,c.name)});
-    bar.append(tools,chipsEl,selEl);host.append(bar,el("div","rf-body"));chipCounts();selBar();draw();host.scrollTop=keep}
-  function layout(){const out={version:lib.version||1,note:lib.note,cats:lib.cats,items:lib.items.map(i=>{const o=Object.assign({},i);delete o._pk;if(ST.move[i.id])o.cat=ST.move[i.id];return o})};saveAs(new Blob([JSON.stringify(out,null,1)],{type:"application/json"}),"library.json")}
+    bar.append(tools,chipsEl,selEl);host.append(bar,el("div","fl-body sx-body"));chipCounts();selBar();draw();host.scrollTop=keep}
+  function layout(){const out={version:lib.version||1,note:lib.note,cats:cats().filter(c=>lib.cats.some(x=>x.id===c.id)),items:lib.items.map(i=>{const o=Object.assign({},i);delete o._pk;delete o._base;if(ST.move[i.id])o.cat=ST.move[i.id];return o})};saveAs(new Blob([JSON.stringify(out,null,1)],{type:"application/json"}),"library.json")}
 
   /* ---------- own files ---------- */
   let fileIn=null;function pick(){if(!fileIn){fileIn=el("input");fileIn.type="file";fileIn.multiple=true;fileIn.accept="audio/*,.wav,.ogg,.mp3,.flac,.m4a,.aif,.aiff";fileIn.hidden=true;fileIn.onchange=()=>{addFiles(fileIn.files);fileIn.value=""};document.body.appendChild(fileIn)}fileIn.click()}
@@ -181,7 +212,7 @@
   let ED=null,edOpen=false,dlg=null,big=null,UI={};
   function ctl(lbl,inp,out){const l=el("label","sx-c");l.append(el("span",null,t(lbl)),inp);if(out)l.appendChild(out);return l}
   function rng(min,max,step){const r=el("input");r.type="range";r.min=min;r.max=max;r.step=step;return r}
-  function mkDlg(){dlg=el("dialog","sx-ed");dlg.id="sxEd";const top=el("div","sx-et"),nm=el("input","sx-en");nm.setAttribute("aria-label",t("Имя файла"));nm.onchange=()=>{const v=nm.value.trim();if(v&&ED){ED.it.name=v;const r=rowOf(ED.it.id);if(r)r.querySelector(".sx-n").textContent=v}};
+  function mkDlg(){dlg=el("dialog","sx-ed");dlg.id="sxEd";const top=el("div","sx-et"),nm=el("input","sx-en");nm.setAttribute("aria-label",t("Имя файла"));nm.onchange=()=>{const v=nm.value.trim();if(v&&ED)renameSnd(ED.it,v)};
     const x=el("button","sx-i");x.type="button";x.innerHTML=ICO.x;x.setAttribute("aria-label","×");x.onclick=()=>dlg.close();top.append(nm,x);
     const wrap=el("div","sx-bw");big=el("canvas","sx-big");wrap.appendChild(big);
     const tr=el("div","sx-tr"),pl=el("button","sx-play big");pl.type="button";pl.innerHTML=ICO.play;pl.onclick=()=>edPlay();const lp=el("label","sx-lp"),lc=el("input");lc.type="checkbox";lp.append(lc,el("span",null,t("По кругу")));lc.onchange=()=>{if(playing&&playing.ed)edPlay(true)};
@@ -201,7 +232,7 @@
     UI={nm,pl,lc,tm,gain,gv,fi,fiv,fo,fov,rate,rv,norm,rev,sr,ch,qs};
     const on=(i,k,f)=>i.addEventListener(i.type==="range"?"input":"change",()=>{ED.E[k]=f(i);out();changed()});
     on(gain,"gain",i=>+i.value);on(fi,"fi",i=>+i.value);on(fo,"fo",i=>+i.value);on(rate,"rate",i=>+i.value);on(norm,"norm",i=>i.checked);on(rev,"rev",i=>i.checked);on(sr,"sr",i=>+i.value);on(ch,"ch",i=>+i.value);
-    dlg.addEventListener("close",()=>{edOpen=false;if(playing&&playing.ed)stop();const id=ED&&ED.it.id;ED=null;if(id){const it=byId(id);const r=rowOf(id);if(r&&it){const m=r.querySelector(".sx-m");m.textContent=meta(it);if(it.local?it.edit:ST.edit[id])m.appendChild(el("em","sx-edd",t("изменён")))}}});
+    dlg.addEventListener("close",()=>{edOpen=false;if(playing&&playing.ed)stop();const id=ED&&ED.it.id;ED=null;if(id){const it=byId(id);const r=rowOf(id);if(r&&it){const m=r.querySelector(".sx-du");m.textContent=fmtT(it.dur);if(it.local?it.edit:ST.edit[id])m.appendChild(el("em","sx-edd","✎"))}}});
     dlg.addEventListener("keydown",e=>{if(e.key===" "&&!/^(INPUT|SELECT|BUTTON)$/.test(e.target.tagName)){e.preventDefault();edPlay()}});
     // trim handles: drag an edge; drag elsewhere to draw a new region; a plain click plays from that point
     let drag=null;const posOf=e=>{const b=big.getBoundingClientRect();return Math.max(0,Math.min(1,(e.clientX-b.left)/b.width))};
@@ -234,14 +265,14 @@
   /* ---------- keys ---------- */
   document.addEventListener("keydown",e=>{if(host.hidden||edOpen||e.metaKey||e.ctrlKey||e.altKey)return;const tg=e.target;if(tg&&(/^(INPUT|SELECT|TEXTAREA)$/.test(tg.tagName)||tg.isContentEditable))return;
     const rows=[...host.querySelectorAll(".sx-row")];if(!rows.length)return;const curR=rows.find(r=>r.dataset.id===focusId),k=e.key;
-    if(k==="ArrowDown"||k==="ArrowUp"){e.preventDefault();let i=rows.indexOf(curR);i=i<0?0:Math.max(0,Math.min(rows.length-1,i+(k==="ArrowDown"?1:-1)));focusRow(rows[i],true);if(ST.auto)playItem(byId(rows[i].dataset.id),0)}
+    if(/^Arrow(Down|Up|Left|Right)$/.test(k)){e.preventDefault();let i=rows.indexOf(curR);i=i<0?0:Math.max(0,Math.min(rows.length-1,i+(k==="ArrowDown"||k==="ArrowRight"?1:-1)));focusRow(rows[i],true);if(ST.auto)playItem(byId(rows[i].dataset.id),0)}
     else if(k===" "&&(!tg||tg.tagName!=="BUTTON")){e.preventDefault();const r=curR||rows[0];focusRow(r,true);playItem(byId(r.dataset.id))}
     else if((k==="e"||k==="E"||k==="у"||k==="У")&&curR){e.preventDefault();openEd(byId(curR.dataset.id))}
     else if((k==="f"||k==="F"||k==="а"||k==="А")&&curR){const it=byId(curR.dataset.id);if(it&&!it.local){e.preventDefault();toggleFav(it)}}
     else if(k==="Escape"&&playing)stop()});
 
   window.sfxOpen=function(){if(lib){build();return}host.textContent="";host.appendChild(el("p","rf-empty",t("Загрузка…")));
-    fetch(BASE+"library.json?v="+Date.now()).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(d=>{lib={version:d.version,note:d.note,cats:Array.isArray(d.cats)?d.cats.filter(c=>c&&c.id&&c.name):[],items:Array.isArray(d.items)?d.items.filter(i=>i&&typeof i.id==="string"&&typeof i.file==="string").map(i=>Object.assign({},i,{name:String(i.name||i.id)})):[]};build()})
+    fetch(BASE+"library.json?v="+Date.now()).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(d=>{lib={version:d.version,note:d.note,cats:Array.isArray(d.cats)?d.cats.filter(c=>c&&c.id&&c.name):[],items:Array.isArray(d.items)?d.items.filter(i=>i&&typeof i.id==="string"&&typeof i.file==="string").map(i=>{const b=String(i.name||i.id);return Object.assign({},i,{name:ST.names[i.id]||b,_base:b})}):[]};build()})
       .catch(()=>{lib={cats:[],items:[]};build();toast(t("Не удалось загрузить список звуков"))})};
   window.sfxClose=function(){if(playing&&!edOpen)stop()};
 })();
