@@ -5,7 +5,8 @@
 // (world or local, absolute or relative), applied in the order the skeleton gives them, with their mix timelines.
 // Attachments: regions, meshes (weighted too), linked meshes, image sequences, clipping polygons.
 // Slots: attachment, colour (rgba, rgb, alpha; the dark colour of two-colour tint is ignored), deform, draw order, sequence.
-// Events are read for the timeline. Not supported: path constraints and physics (those bones keep their animated pose).
+// Path constraints and physics constraints (Spine 4.2 springs, simulated from the start in steps of 1/60 s, see SPL.pose).
+// Events are read for the timeline.
 const SPL={};
 SPL.hex=h=>{h=h||"ffffffff";return[parseInt(h.slice(0,2),16)/255,parseInt(h.slice(2,4),16)/255,parseInt(h.slice(4,6),16)/255,h.length>=8?parseInt(h.slice(6,8),16)/255:1]};
 SPL.INH={normal:0,onlyTranslation:1,noRotationOrReflection:2,noScale:3,noScaleOrReflection:4};
@@ -16,7 +17,7 @@ SPL.parse=function(j){
   const si={},slots=(j.slots||[]).map((s,i)=>{si[s.name]=i;return{name:s.name,b:bi[s.bone]||0,att:s.attachment||null,c:SPL.hex(s.color),blend:s.blend||"normal"}});
   // skins: the default one plus one named skin on top of it; pictures of every skin are listed so that all of them get loaded
   const skl=Array.isArray(j.skins)?j.skins:Object.keys(j.skins||{}).map(n=>({name:n,attachments:j.skins[n]})),rawSkins={},skinMeta={};
-  skl.forEach(s=>{rawSkins[s.name]=s.attachments||{};skinMeta[s.name]={bones:s.bones||[],ik:s.ik||[],transform:s.transform||[],path:s.path||[]}});
+  skl.forEach(s=>{rawSkins[s.name]=s.attachments||{};skinMeta[s.name]={bones:s.bones||[],ik:s.ik||[],transform:s.transform||[],path:s.path||[],physics:s.physics||[]}});
   const seqPath=(a,i)=>{const s=a.seq,f=String(s.start+i);return a.path+(f.length<s.digits?"0".repeat(s.digits-f.length):"")+f};
   const mkAtt=(a,an)=>{const type=a.type||"region";
     if(type==="clipping"){const n=a.vertexCount||0;if(!n||!a.vertices)return null;return{type,end:a.end!=null&&si[a.end]!=null?si[a.end]:-1,v:a.vertices,nv:n,wt:a.vertices.length>n*2,def:an,c:[1,1,1,1]}}
@@ -39,9 +40,13 @@ SPL.parse=function(j){
   const PM={length:0,fixed:1,percent:2,proportional:3},RM={tangent:0,chain:1,chainscale:2};
   const PC=(j.path||[]).map(c=>{const ts=si[c.target],mr=c.mixRotate??c.rotateMix??1,mx=c.mixX??c.translateMix??1;return{kind:2,name:c.name,order:c.order||0,skin:!!c.skin,bones:(c.bones||[]).map(n=>bi[n]),ts,t:ts!=null?slots[ts].b:null,
     pos:c.positionMode!=="fixed",sp:PM[c.spacingMode]??0,rm:RM[(c.rotateMode||"tangent").toLowerCase()]??0,or:c.rotation||0,mix:[mr,mx,c.mixY??mx,c.position||0,c.spacing||0]}}).filter(ok);
-  const cons=[...IK,...TF,...PC].sort((a,b)=>a.order-b.order),ci={},CK=["i:","t:","p:"];
+  // physics constraints: one bone each, moved, turned and stretched by springs as the skeleton moves (state lives in K.ph, see SPL.pose)
+  const PH=(j.physics||[]).map(c=>{const b=bi[c.bone];return{kind:3,name:c.name,order:c.order||0,skin:!!c.skin,bones:[b],t:b,x:c.x||0,y:c.y||0,rot:c.rotate||0,scx:c.scaleX||0,shx:c.shearX||0,
+    limit:c.limit??5000,step:1/(c.fps||60),mix:[c.inertia??1,c.strength??100,c.damping??1,1/(c.mass??1),c.wind||0,c.gravity||0,c.mix??1],
+    glob:[c.inertiaGlobal,c.strengthGlobal,c.dampingGlobal,c.massGlobal,c.windGlobal,c.gravityGlobal,c.mixGlobal].map(Boolean)}}).filter(ok);
+  const cons=[...IK,...TF,...PC,...PH].sort((a,b)=>a.order-b.order),ci={},CK=["i:","t:","p:","ph:"];
   cons.forEach((c,i)=>{ci[CK[c.kind]+c.name]=i;const own=new Set(c.bones),re=[],walk=b=>{for(const k of bones[b].kids){if(!own.has(k))re.push(k);walk(k)}};c.bones.forEach(walk);c.re=[...new Set(re)].sort((a,b)=>a-b)});
-  const unsup=[];if((j.physics||[]).length)unsup.push("physics");
+  const unsup=[];
   const atts=slots.map(()=>({})),act=new Uint8Array(bones.length),cact=new Uint8Array(cons.length);
   const setSkin=name=>{atts.forEach(o=>{for(const k in o)delete o[k]});
     for(const nm of ["default",name]){const skin=rawSkins[nm];if(!skin||(nm!=="default"&&nm===undefined))continue;for(const sn in skin){const i=si[sn];if(i==null)continue;for(const an in skin[sn]){const o=mkAtt(skin[sn][an],an);if(o)atts[i][an]=o}}}
@@ -49,18 +54,18 @@ SPL.parse=function(j){
     atts.forEach((o,i)=>{for(const an in o){const a=o[an];if(!a.link)continue;const ps=rawSkins[a.link.skin]||rawSkins.default||{},pr=(ps[slots[i].name]||{})[a.link.parent];
       if(!pr||!pr.uvs||!pr.vertices||!pr.triangles){delete o[an];continue}a.uv=pr.uvs;a.v=pr.vertices;a.tri=pr.triangles;a.nv=pr.uvs.length>>1;a.wt=pr.vertices.length!==pr.uvs.length;if(a.link.tl)a.def=a.link.parent}});
     // bones and constraints that belong to a skin are active only with that skin (and so are their parents)
-    const m=name&&name!=="default"&&skinMeta[name]||{bones:[],ik:[],transform:[],path:[]};act.fill(1);bones.forEach((b,i)=>{if(b.skin)act[i]=0});
+    const m=name&&name!=="default"&&skinMeta[name]||{bones:[],ik:[],transform:[],path:[],physics:[]};act.fill(1);bones.forEach((b,i)=>{if(b.skin)act[i]=0});
     for(const n of m.bones){let b=bi[n];while(b!=null&&b>=0){act[b]=1;b=bones[b].p}}
-    const inSkin=[new Set(m.ik),new Set(m.transform),new Set(m.path)];
+    const inSkin=[new Set(m.ik),new Set(m.transform),new Set(m.path),new Set(m.physics)];
     cons.forEach((c,k)=>{cact[k]=act[c.t]&&c.bones.every(b=>act[b])&&(!c.skin||inSkin[c.kind].has(c.name))?1:0})};
   const skinNames=skl.map(s=>s.name).filter(n=>n!=="default"),skinName=skinNames[0]||"default";setSkin(skinName);
-  const K={bones,slots,atts,paths,img:{},anims:[],dur:0,tint:new Map(),tintPx:0,skinNames,skin:skinName,cons,act,cact,unsup,seqPath,
+  const K={bones,slots,atts,paths,img:{},anims:[],dur:0,ref:(j.skeleton&&j.skeleton.referenceScale)??100,ph:PH.length?cons.map(c=>c.kind===3?SPL.phNew():null):null,tint:new Map(),tintPx:0,skinNames,skin:skinName,cons,act,cact,unsup,seqPath,
     setSkin:n=>{if(n&&n!==K.skin&&(rawSkins[n]||n==="default")){K.skin=n;setSkin(n)}}};
   const key=(k,v)=>({t:k.time||0,c:k.curve,v});
   const BT={rotate:[0,k=>[k.value??k.angle??0]],translate:[1,k=>[k.x||0,k.y||0]],translatex:[2,k=>[k.value||0]],translatey:[3,k=>[k.value||0]],scale:[4,k=>[k.x??1,k.y??1]],scalex:[5,k=>[k.value??1]],scaley:[6,k=>[k.value??1]],
     shear:[7,k=>[k.x||0,k.y||0]],shearx:[8,k=>[k.value||0]],sheary:[9,k=>[k.value||0]]};
   const SEQ={hold:0,once:1,loop:2,pingpong:3,onceReverse:4,loopReverse:5,pingpongReverse:6};
-  for(const name in j.animations||{}){const A=j.animations[name],o={name,dur:0,loop:/^loop/i.test(name),bones:[],slots:[],deform:[],seq:[],ik:[],tf:[],pc:[],order:null,ev:[]},end=q=>{if(q&&q.length)o.dur=Math.max(o.dur,q[q.length-1].t)};
+  for(const name in j.animations||{}){const A=j.animations[name],o={name,dur:0,loop:/^loop/i.test(name),bones:[],slots:[],deform:[],seq:[],ik:[],tf:[],pc:[],ph:[],phr:[],order:null,ev:[]},end=q=>{if(q&&q.length)o.dur=Math.max(o.dur,q[q.length-1].t)};
     for(const bn in A.bones||{}){const i=bi[bn];if(i==null)continue;const T=A.bones[bn],e={i,tl:[]};
       for(const tn in T){const keys=T[tn];if(!Array.isArray(keys)||!keys.length)continue;
         if(tn==="inherit"){e.tl.push({k:10,keys:keys.map(k=>({t:k.time||0,c:"stepped",v:[SPL.INH[k.inherit]||0]}))});end(e.tl[e.tl.length-1].keys);continue}
@@ -80,6 +85,11 @@ SPL.parse=function(j){
     for(const cn in A.path||{}){const c=ci["p:"+cn],T=A.path[cn];if(c==null||!T)continue;
       for(const tn of ["position","spacing","mix"]){const keys=T[tn];if(!keys||!keys.length)continue;
         const e={c,k:tn==="mix"?2:tn==="position"?0:1,keys:keys.map(k=>{if(tn!=="mix")return key(k,[k.value||0]);const mx=k.mixX??k.translateMix??1;return key(k,[k.mixRotate??k.rotateMix??1,mx,k.mixY??mx])})};end(e.keys);o.pc.push(e)}}
+    // physics timelines: inertia, strength, damping, mass, wind, gravity, mix (an empty constraint name is the global one) and reset keys
+    for(const cn in A.physics||{}){const c=cn===""?-1:ci["ph:"+cn],T=A.physics[cn];if(c==null||!T)continue;
+      for(const tn in T){const keys=T[tn];if(!Array.isArray(keys)||!keys.length)continue;
+        if(tn==="reset"){const r=keys.map(k=>Math.fround(k.time||0));o.phr.push({c,r});o.dur=Math.max(o.dur,r[r.length-1]);continue}
+        const q=SPL.PHK[tn];if(q==null)continue;const e={c,q,keys:keys.map(k=>key(k,[k.value||0]))};end(e.keys);o.ph.push(e)}}
     const DA=A.attachments||A.deform||{};for(const dsk in DA){const D=DA[dsk]||{};
       for(const sn in D){const i=si[sn];if(i==null)continue;for(const an in D[sn]){const d=D[sn][an],keys=Array.isArray(d)?d:d.deform;
         if(keys&&keys.length){const e={i,an,keys:keys.map(k=>Object.assign(key(k,k.vertices||[]),{off:k.offset||0}))};end(e.keys);o.deform.push(e)}
@@ -266,7 +276,7 @@ SPL.pathPos=function(K,c,a,sp,ns,tan,position){
     pt(o,q*0.1,x1,y1,cx1,cy1,cx2,cy2,x2,y2,tan||(i>0&&space===0))}
   return out;
 };
-SPL.pose=function(K,t){
+SPL.pose0=function(K,t){
   const B=K.bones,S=K.slots,st=K.st,nb=B.length,tmp=st.tmp,cons=K.cons;
   for(let i=0;i<nb;i++){const b=B[i];st.lx[i]=b.x;st.ly[i]=b.y;st.lr[i]=b.r;st.lsx[i]=b.sx;st.lsy[i]=b.sy;st.lshx[i]=b.shx;st.lshy[i]=b.shy;st.inh[i]=b.inh}
   for(let i=0;i<S.length;i++){st.att[i]=S[i].att;const c=S[i].c,d=st.col[i];d[0]=c[0];d[1]=c[1];d[2]=c[2];d[3]=c[3];st.order[i]=i;st.def[i]=null;st.seq[i]=-1}
@@ -284,6 +294,8 @@ SPL.pose=function(K,t){
       if(e.al&&SPL.samp(e.al,ta,tmp))st.col[i][3]=tmp[0]}
     for(const e of A.ik){if(!SPL.samp(e.keys,ta,tmp))continue;const m=st.cm[e.c],k=e.keys[SPL.find(e.keys,ta)],b=st.cb[e.c];m[0]=tmp[0];m[1]=tmp[1];b.bend=k.bend;b.comp=k.comp;b.str=k.str}
     for(const e of A.tf){if(!SPL.samp(e.keys,ta,tmp))continue;const m=st.cm[e.c];for(let q=0;q<6;q++)m[q]=tmp[q]}
+    for(const e of A.ph){if(!SPL.samp(e.keys,ta,tmp))continue;const v=e.q===3?1/tmp[0]:tmp[0];
+      if(e.c<0){for(let k=0;k<cons.length;k++)if(cons[k].kind===3&&cons[k].glob[e.q]&&K.cact[k])st.cm[k][e.q]=v}else st.cm[e.c][e.q]=v}
     for(const e of A.pc){if(!SPL.samp(e.keys,ta,tmp))continue;const m=st.cm[e.c];if(e.k===2){m[0]=tmp[0];m[1]=tmp[1];m[2]=tmp[2]}else m[3+e.k]=tmp[0]}
     // deform keys apply only while the slot shows that attachment (or a linked mesh that follows it)
     for(const e of A.deform){const an=st.att[e.i],a=an&&K.atts[e.i][an];if(!a||(a.type!=="mesh"&&a.type!=="path")||a.def!==e.an)continue;const keys=e.keys;if(ta<keys[0].t)continue;
@@ -305,11 +317,60 @@ SPL.pose=function(K,t){
   const act=K.act;for(let i=0;i<nb;i++)if(act[i])SPL.updLocal(K,i);
   // constraints in their order; bones under the constrained ones are worked out again
   for(let k=0;k<cons.length;k++){if(!K.cact[k])continue;const c=cons[k],m=st.cm[k],w=st.w,to=c.t*6;
-    if(c.kind===2)SPL.pathc(K,c,m);else if(c.kind)SPL.tfc(K,c,m);
+    if(c.kind===3)SPL.phys(K,K.ph[k],c,m);else if(c.kind===2)SPL.pathc(K,c,m);else if(c.kind)SPL.tfc(K,c,m);
     else{if(!m[0])continue;const b=st.cb[k];if(c.bones.length===1)SPL.ik1(K,c.bones[0],w[to+4],w[to+5],b.comp,b.str,c.uni,m[0]);else SPL.ik2(K,c.bones[0],c.bones[1],w[to+4],w[to+5],b.bend,b.str,c.uni,m[1],m[0])}
     for(const i of c.re)if(act[i])SPL.updApplied(K,i)}
   return st;
 };
+/* ---------- physics ---------- */
+SPL.PHK={inertia:0,strength:1,damping:2,mass:3,wind:4,gravity:5,mix:6};
+// spring state of one physics constraint: last bone positions, offsets and velocities, time not yet simulated
+SPL.phNew=()=>({rs:1,rem:0,last:0,ux:0,uy:0,cx:0,cy:0,tx:0,ty:0,xo:0,xv:0,yo:0,yv:0,ro:0,rv:0,so:0,sv:0});
+SPL.phReset=(s,time)=>{s.rem=0;s.last=time;s.rs=1;s.xo=s.xv=s.yo=s.yv=s.ro=s.rv=s.so=s.sv=0};
+// one update of a physics constraint, the way Spine 4.2 does it with Physics.update; K._pht is the skeleton time
+SPL.phys=function(K,s,c,m){
+  const mix=m[6];if(!mix)return;const st=K.st,w=st.w,i=c.bones[0],o=i*6,L=K.bones[i].len,X=c.x>0,Y=c.y>0,RS=c.rot>0||c.shx>0,SX=c.scx>0,time=K._pht||0;
+  const delta=Math.max(time-s.last,0);s.rem+=delta;s.last=time;const bx=w[o+4],by=w[o+5];
+  if(s.rs){s.rs=0;s.ux=bx;s.uy=by}
+  else{let a=s.rem,d=-1;const ine=m[0],t=c.step,f=K.ref,q=c.limit*delta;
+    if(X||Y){if(X){const u=(s.ux-bx)*ine;s.xo+=u>q?q:u<-q?-q:u;s.ux=bx}if(Y){const u=(s.uy-by)*ine;s.yo+=u>q?q:u<-q?-q:u;s.uy=by}
+      if(a>=t){d=Math.pow(m[2],60*t);const ms=m[3]*t,e=m[1],wd=m[4]*f,g=m[5]*f;
+        do{if(X){s.xv+=(wd-s.xo*e)*ms;s.xo+=s.xv*t;s.xv*=d}if(Y){s.yv-=(g+s.yo*e)*ms;s.yo+=s.yv*t;s.yv*=d}a-=t}while(a>=t)}
+      if(X)w[o+4]+=s.xo*mix*c.x;if(Y)w[o+5]+=s.yo*mix*c.y}
+    if(RS||SX){const ca=Math.atan2(w[o+2],w[o]);let cs=0,sn=0,mr=0,dx=s.cx-w[o+4],dy=s.cy-w[o+5];dx=dx>q?q:dx<-q?-q:dx;dy=dy>q?q:dy<-q?-q:dy;
+      if(RS){mr=(c.rot+c.shx)*mix;let r=Math.atan2(dy+s.ty,dx+s.tx)-ca-s.ro*mr;s.ro+=(r-Math.ceil(r/(2*Math.PI)-0.5)*2*Math.PI)*ine;r=s.ro*mr+ca;cs=Math.cos(r);sn=Math.sin(r);
+        if(SX){r=L*Math.sqrt(w[o]*w[o]+w[o+2]*w[o+2]);if(r>0)s.so+=(dx*cs+dy*sn)*ine/r}}
+      else{cs=Math.cos(ca);sn=Math.sin(ca);const r=L*Math.sqrt(w[o]*w[o]+w[o+2]*w[o+2]);if(r>0)s.so+=(dx*cs+dy*sn)*ine/r}
+      a=s.rem;if(a>=t){if(d===-1)d=Math.pow(m[2],60*t);const ms=m[3]*t,e=m[1],wd=m[4],g=m[5],h=L/f;
+        for(;;){a-=t;if(SX){s.sv+=(wd*cs-g*sn-s.so*e)*ms;s.so+=s.sv*t;s.sv*=d}
+          if(RS){s.rv-=((wd*sn+g*cs)*h+s.ro*e)*ms;s.ro+=s.rv*t;s.rv*=d;if(a<t)break;const r=s.ro*mr+ca;cs=Math.cos(r);sn=Math.sin(r)}else if(a<t)break}}}
+    s.rem=a}
+  s.cx=w[o+4];s.cy=w[o+5];
+  if(RS){let r0=s.ro*mix,sn,cs,a;
+    if(c.shx>0){let r=0;if(c.rot>0){r=r0*c.rot;sn=Math.sin(r);cs=Math.cos(r);a=w[o+1];w[o+1]=cs*a-sn*w[o+3];w[o+3]=sn*a+cs*w[o+3]}
+      r+=r0*c.shx;sn=Math.sin(r);cs=Math.cos(r);a=w[o];w[o]=cs*a-sn*w[o+2];w[o+2]=sn*a+cs*w[o+2]}
+    else{r0*=c.rot;sn=Math.sin(r0);cs=Math.cos(r0);a=w[o];w[o]=cs*a-sn*w[o+2];w[o+2]=sn*a+cs*w[o+2];a=w[o+1];w[o+1]=cs*a-sn*w[o+3];w[o+3]=sn*a+cs*w[o+3]}}
+  if(SX){const k=1+s.so*mix*c.scx;w[o]*=k;w[o+2]*=k}
+  s.tx=L*w[o];s.ty=L*w[o+2];SPL.applied(K,i)};
+// reset keys of one animation passed between animation times last and now (Spine's PhysicsConstraintResetTimeline)
+SPL.phFire=function(r,last,now){if(last>now){if(SPL.phFire(r,last,Infinity))return true;last=-1}else if(last>=r[r.length-1])return false;
+  if(now<r[0])return false;if(last<r[0])return true;let i=r.length-1;for(let k=1;k<r.length;k++)if(r[k]>last){i=k-1;break}return i+1<r.length&&now>=r[i+1]};
+// animation time of A at skeleton time t, as SPL.pose0 works it out
+SPL.animT=function(K,A,t){const solo=K.ov&&K.ov.solo,oa=K.ov&&K.ov.an&&K.ov.an[A.name];if(solo?A.name!==solo:(oa&&oa.off))return null;
+  const tt=oa?Math.max(0,t-(oa.sh||0))*(oa.sp||1):t;return A.dur<=0?0:(A.loop||solo)?tt%A.dur:Math.min(tt,A.dur)};
+// one step of the simulation at skeleton time T: reset keys passed since the last step, then the pose with physics
+SPL.phStep=function(K,T){const P=K.ph,cons=K.cons,first=K.phT==null;
+  for(const A of K.anims){if(!A.phr.length)continue;const now=SPL.animT(K,A,T);if(now==null)continue;const last=first?-1:SPL.animT(K,A,K.phT);
+    for(const e of A.phr){if(!SPL.phFire(e.r,last,now))continue;for(let k=0;k<cons.length;k++)if(P[k]&&K.cact[k]&&(e.c<0||e.c===k))SPL.phReset(P[k],T)}}
+  K._pht=T;K.phT=T;SPL.pose0(K,T)};
+SPL.PHH=1/60;
+// The pose at time t. With physics the springs are simulated from the start in steps of 1/60 s, so a moment looks the same
+// however the preview or the export got there; steps already done are kept, and a scrub back starts the simulation over.
+SPL.pose=function(K,t){if(!K.ph)return SPL.pose0(K,t);
+  const h=SPL.PHH,gc=Math.ceil(t/h-1e-6)-1,sig=K.skin+"|"+(K.ov?JSON.stringify(K.ov):"");
+  if(K.phG==null||K.phG>gc||K.phSig!==sig||gc-K.phG>36000){K.phSig=sig;K.phG=-1;K.phT=null;K.ph.forEach(s=>{if(s){Object.assign(s,SPL.phNew())}})}
+  while(K.phG<gc){K.phG++;SPL.phStep(K,K.phG*h)}
+  const keep=K.ph.map(s=>s&&Object.assign({},s)),pt=K.phT;SPL.phStep(K,Math.max(0,t));K.ph.forEach((s,k)=>{if(s)Object.assign(s,keep[k])});K.phT=pt;return K.st};
 // length of the vertex list of a weighted mesh (two numbers per bone influence), cached on the attachment
 SPL.wlen=function(a){if(a._wl!=null)return a._wl;let n=0;for(let k=0;k<a.v.length;){const c=a.v[k];n+=c*2;k+=1+c*4}return a._wl=n};
 // world (skeleton space) vertices of what slot i shows now: a region as 4 corners (bottom-left, top-left, top-right, bottom-right), a mesh or clipping polygon per vertex

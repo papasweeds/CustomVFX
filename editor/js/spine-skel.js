@@ -1,5 +1,5 @@
 /* Spine binary skeleton (.skel, data version 4.2) → the same structure as the JSON export, so the built-in player can open it.
-   Follows the layout of the official SkeletonBinary reader for 4.2. IK, transform and path constraints with their timelines are converted; physics is read (to stay in step) and dropped. */
+   Follows the layout of the official SkeletonBinary reader for 4.2. IK, transform, path and physics constraints with their timelines are converted. */
 const SKEL={toJson(bytes){
   const dv=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);let p=0;const td=new TextDecoder();
   const u8=()=>dv.getUint8(p++),i8=()=>dv.getInt8(p++),bool=()=>u8()!==0,f32=()=>{const v=dv.getFloat32(p);p+=4;return v},i32=()=>{const v=dv.getInt32(p);p+=4;return v};
@@ -7,7 +7,7 @@ const SKEL={toJson(bytes){
   const str=()=>{const n=vi(true);if(n===0)return null;if(n===1)return"";const s=td.decode(bytes.subarray(p,p+n-1));p+=n-1;return s};
   const R=v=>{for(let q=1;q<9;q++){const r=+v.toPrecision(q);if(Math.fround(r)===v)return r}return v},hex=(v,n)=>(v>>>0).toString(16).padStart(8,"0").slice(0,n||8),cb=n=>{let s="";for(let i=0;i<n;i++)s+=u8().toString(16).padStart(2,"0");return s};
   p=8;const ver=str();if(!ver||!/^4\.[12]/.test(ver))throw new Error("бинарный .skel версии "+(ver||"?")+" — поддерживается 4.2");const is42=/^4\.2/.test(ver);
-  const sk={hash:"skel",spine:ver,x:R(f32()),y:R(f32()),width:R(f32()),height:R(f32())};if(is42)f32();const non=bool();if(non){sk.fps=f32();sk.images=str();sk.audio=str()}
+  const sk={hash:"skel",spine:ver,x:R(f32()),y:R(f32()),width:R(f32()),height:R(f32())};if(is42){const rs=f32();if(rs!==100)sk.referenceScale=R(rs)}const non=bool();if(non){sk.fps=f32();sk.images=str();sk.audio=str()}
   const strings=[];for(let i=0,n=vi(true);i<n;i++)strings.push(str());const sref=()=>{const i=vi(true);return i===0?null:strings[i-1]};
   // bones
   const bones=[],INH=["normal","onlyTranslation","noRotationOrReflection","noScale","noScaleOrReflection"];
@@ -28,8 +28,11 @@ const SKEL={toJson(bytes){
   for(let i=0,n=vi(true);i<n;i++){const c={name:str(),order:vi(true)};if(bool())c.skin=true;c.bones=list(bn);c.target=slots[vi(true)].name;const fl=u8();
     c.positionMode=["fixed","percent"][fl&1];c.spacingMode=["length","fixed","percent","proportional"][(fl>>1)&3];c.rotateMode=["tangent","chain","chainScale"][(fl>>3)&3];if(fl&128)c.rotation=R(f32());
     c.position=R(f32());c.spacing=R(f32());c.mixRotate=R(f32());c.mixX=R(f32());c.mixY=R(f32());path.push(c)}
-  const skipN=()=>{for(let i=0,n=vi(true);i<n;i++)vi(true)};
-  if(is42)for(let i=0,n=vi(true);i<n;i++){str();vi(true);vi(true);let fl=u8();for(const m of [2,4,8,16,32,64])if(fl&m)f32();u8();f32();f32();f32();if(fl&128)f32();f32();f32();fl=u8();if(fl&128)f32()}
+  const physics=[];
+  if(is42)for(let i=0,n=vi(true);i<n;i++){const c={name:str(),order:vi(true),bone:bn(vi(true))};let fl=u8();if(fl&1)c.skin=true;
+    for(const [m,k] of [[2,"x"],[4,"y"],[8,"rotate"],[16,"scaleX"],[32,"shearX"]])if(fl&m)c[k]=R(f32());if(fl&64)c.limit=R(f32());c.fps=u8();
+    c.inertia=R(f32());c.strength=R(f32());c.damping=R(f32());const mi=fl&128?f32():1;if(mi!==1)c.mass=1/mi;c.wind=R(f32());c.gravity=R(f32());fl=u8();
+    for(const [m,k] of [[1,"inertiaGlobal"],[2,"strengthGlobal"],[4,"dampingGlobal"],[8,"massGlobal"],[16,"windGlobal"],[32,"gravityGlobal"],[64,"mixGlobal"]])if(fl&m)c[k]=true;if(fl&128)c.mix=R(f32());physics.push(c)}
   // skins
   const verts=weighted=>{const n=vi(true);if(!weighted){const a=[];for(let i=0;i<n*2;i++)a.push(R(f32()));return{n,v:a}}const a=[];for(let i=0;i<n;i++){const bc=vi(true);a.push(bc);for(let k=0;k<bc;k++){a.push(vi(true),R(f32()),R(f32()),R(f32()))}}return{n,v:a}};
   const seq=()=>({count:vi(true),start:vi(true),digits:vi(true),setup:vi(true)});
@@ -44,7 +47,7 @@ const SKEL={toJson(bytes){
     else if(type===6){a.type="clipping";a.end=slots[vi(true)].name;const v=verts(!!(fl&16));a.vertexCount=v.n;a.vertices=v.v;if(non)i32()}
     else throw new Error("неизвестный тип вложения "+type);return a};
   const links=[],skins=[],skin=(def)=>{let name="default",cnt,meta=null;if(def){cnt=vi(true);if(!cnt)return null}else{name=str();if(non)i32();
-      meta={bones:list(bn),ik:list(i=>ik[i].name),transform:list(i=>transform[i].name),path:list(i=>path[i].name)};if(is42)skipN();cnt=vi(true)}
+      meta={bones:list(bn),ik:list(i=>ik[i].name),transform:list(i=>transform[i].name),path:list(i=>path[i].name)};if(is42)meta.physics=list(i=>physics[i].name);cnt=vi(true)}
     const at={};for(let i=0;i<cnt;i++){const si=vi(true),o={};for(let k=0,n=vi(true);k<n;k++){const nm=sref();o[nm]=attachment(nm)}at[slots[si].name]=o}
     const r={name};if(meta)for(const k in meta)if(meta[k].length)r[k]=meta[k];r.attachments=at;return r};
   const d=skin(true);if(d)skins.push(d);for(let i=0,n=vi(true);i<n;i++)skins.push(skin(false));
@@ -78,7 +81,9 @@ const SKEL={toJson(bytes){
     for(let i=0,n=vi(true);i<n;i++){const c=path[vi(true)],T={};for(let k=0,m=vi(true);k<m;k++){const type=i8(),fc=vi(true);vi(true);
         if(type===2)T.mix=tlN(fc,["mixRotate","mixX","mixY"]);else T[type?"spacing":"position"]=tl1(fc,"value",0)}
       (A.path=A.path||{})[c.name]=T}
-    if(is42)for(let i=0,n=vi(true);i<n;i++){vi(true);for(let k=0,m=vi(true);k<m;k++){const type=i8(),fc=vi(true);if(type===8){for(let f=0;f<fc;f++)f32();continue}vi(true);tl1(fc,"value",0)}}
+    if(is42)for(let i=0,n=vi(true);i<n;i++){const ci=vi(true)-1,T={};for(let k=0,m=vi(true);k<m;k++){const type=i8(),fc=vi(true);if(type===8){const o=[];for(let f=0;f<fc;f++){const time=f32();o.push(time?{time:R(time)}:{})}T.reset=o;continue}vi(true);
+        const nm=["inertia","strength","damping",null,"mass","wind","gravity","mix"][type],o=tl1(fc,"value",0);if(nm)T[nm]=o}
+      (A.physics=A.physics||{})[ci<0?"":physics[ci].name]=T}
     // deform and sequence timelines
     for(let i=0,n=vi(true);i<n;i++){const sk2=skins[vi(true)];for(let k=0,m=vi(true);k<m;k++){const sn=slots[vi(true)].name;for(let q=0,qn=vi(true);q<qn;q++){const an2=sref(),type=i8(),fc=vi(true),out=[];
           if(type===0){vi(true);let time=f32();for(let f=0;;f++){const kk={};if(time)kk.time=R(time);let end=vi(true);if(end){const start=vi(true),v=[];for(let z=0;z<end;z++)v.push(R(f32()));if(start)kk.offset=start;kk.vertices=v}out.push(kk);if(f===fc-1)break;time=f32();curve(kk,1)}
@@ -92,7 +97,7 @@ const SKEL={toJson(bytes){
     for(let i=0,n=vi(true);i<n;i++){const time=f32(),e=events[vi(true)],k={name:e?e.name:"?"};if(time)k.time=R(time);const iv=vi(false),fv=f32(),sv=str();if(e&&iv!==e.int)k.int=iv;if(e&&fv!==e.float)k.float=R(fv);if(sv!=null)k.string=sv;if(e&&e.audio!=null){k.volume=R(f32());k.balance=R(f32())}(A.events=A.events||[]).push(k)}
     animations[name]=A}
   if(p!==bytes.length)console.warn("skel: прочитано "+p+" из "+bytes.length+" байт");
-  const out={skeleton:sk,bones,slots};if(ik.length)out.ik=ik;if(transform.length)out.transform=transform;if(path.length)out.path=path;
+  const out={skeleton:sk,bones,slots};if(ik.length)out.ik=ik;if(transform.length)out.transform=transform;if(path.length)out.path=path;if(physics.length)out.physics=physics;
   if(events.length){out.events={};for(const e of events){const o={};if(e.int)o.int=e.int;if(e.float)o.float=e.float;if(e.string)o.string=e.string;if(e.audio!=null){o.audio=e.audio;if(e.volume!==1)o.volume=e.volume;if(e.balance)o.balance=e.balance}out.events[e.name]=o}}
   Object.assign(out,{skins,animations});Object.defineProperties(out,{_read:{value:p},_size:{value:bytes.length}});return out}};
 if(typeof module!=="undefined")module.exports=SKEL;
