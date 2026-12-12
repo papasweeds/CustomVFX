@@ -581,9 +581,9 @@ const nextFrame=()=>new Promise(r=>setTimeout(r,0));
 async function run(fn,label){if(busy)return;busy=true;document.querySelectorAll(".exports button").forEach(b=>b.disabled=true);say("Собираю "+label+"…");await new Promise(r=>setTimeout(r,30));
   try{const r=await fn();say("Готово: "+label+(typeof r==="string"?" — "+r:""))}catch(e){say(e.message)}finally{busy=false;use(cur);document.querySelectorAll(".exports button:not(.soon)").forEach(b=>b.disabled=false)}}
 $("pack").addEventListener("change",()=>stats());
-$("ex_sheet").onclick=()=>run(async()=>{const b=buildSheet(),n=outName(),L0=sheetLayout();if(b.sheets){const files=[];for(const q of b.sheets)files.push({name:q.name+".png",data:await pngBytes(q.sheet)},{name:q.name+".json",data:txt(JSON.stringify(q.json))});
+$("ex_sheet").onclick=()=>run(async()=>{const b=buildSheet(),n=outName(),L0=sheetLayout();if(b.sheets){const files=[];for(const q of b.sheets)files.push({name:q.name+".png",data:await outPng(q.sheet)},{name:q.name+".json",data:txt(JSON.stringify(q.json))});
     await save(zip(files),n+"_spritesheet.zip");return "листов: "+b.sheets.length+" — "+b.sheets.map(q=>q.sheet.width+"×"+q.sheet.height).join(", ")+" (одним листом было бы больше 8192 px)"}const info=b.sheet.width+"×"+b.sheet.height+(b.sheet.width*b.sheet.height<L0.w*L0.h?" вместо "+L0.w+"×"+L0.h:"");
-  await save(zip([{name:n+"_sheet.png",data:await pngBytes(b.sheet)},{name:n+"_sheet.json",data:txt(JSON.stringify(b.json))}]),n+"_spritesheet.zip");return info},"спрайт-лист");
+  await save(zip([{name:n+"_sheet.png",data:await outPng(b.sheet)},{name:n+"_sheet.json",data:txt(JSON.stringify(b.json))}]),n+"_spritesheet.zip");return info},"спрайт-лист");
 // Spine, frame by frame: works for every effect. Each part becomes a slot whose attachment keys are the trimmed frames, so in Spine
 // the animation opens as it looks here and every part can be retimed, recoloured or removed. A VFX preset is split into its layers and the symbol.
 async function buildSpineSeq(){use(cur);const L=sheetLayout(),fps=P.fps,sc=P.scale,nm=(IMG.name+"_"+P.fx).replace(/[^\w\-]+/g,"_");

@@ -39,6 +39,7 @@ function devReadme(I,pk){const b=pk.base,sp=pk.spine,sh=pk.sheet,mb=v=>v<1048576
     "- Размер кадра: "+I.frameSize.w+"×"+I.frameSize.h+" px. Символ в центре кадра, прямоугольник символа: x "+I.symbolRect.x+", y "+I.symbolRect.y+", "+I.symbolRect.w+"×"+I.symbolRect.h+" px.",
     "- Точка привязки: центр кадра совпадает с центром символа (0.5, 0.5).",
     "- Режим наложения: "+blendRu+".",
+    png8On()?"- PNG спрайт-листа и атласа сжаты до 256 цветов с прозрачностью (индексированные).":null,
     "- Выгружено в масштабе "+I.scale+"; чтобы эффект совпал по размеру с исходным символом ("+I.symbolSource.w+"×"+I.symbolSource.h+" px), масштаб в игре "+I.recommendedScale+".",
     I.layers.length?"- Слои таймлайна ("+I.layers.map(l=>l.name).join(", ")+") есть в спрайт-листе и превью, в Spine их нет.":null,
     "","## Как подключить","",
@@ -57,6 +58,7 @@ function devReadme(I,pk){const b=pk.base,sp=pk.spine,sh=pk.sheet,mb=v=>v<1048576
     "- Frame size: "+I.frameSize.w+"×"+I.frameSize.h+" px. The symbol is centred in the frame; symbol rectangle: x "+I.symbolRect.x+", y "+I.symbolRect.y+", "+I.symbolRect.w+"×"+I.symbolRect.h+" px.",
     "- Anchor: the frame centre is the symbol centre (0.5, 0.5).",
     "- Blend mode: "+blendEn+".",
+    png8On()?"- Sprite sheet and atlas PNGs are reduced to 256 colours with alpha (indexed).":null,
     "- Exported at scale "+I.scale+"; to match the original symbol ("+I.symbolSource.w+"×"+I.symbolSource.h+" px) use scale "+I.recommendedScale+" in the game.",
     I.layers.length?"- Timeline layers ("+I.layers.map(l=>l.id).join(", ")+") are in the sprite sheet and the preview, not in Spine.":null,
     "","## How to use","",
@@ -80,8 +82,8 @@ async function devPack(){const base=devBase(),files=[],I=devInfo(),pk={base,file
   say("Для разработчика: спрайт-лист…");await nextFrame();
   const b=buildSheet();if(b.sheets){for(const q of b.sheets){const n=q.name.replace(outName(),base);q.json.meta.image=q.json.meta.image.replace(outName(),base);
       if(q.json.meta.related_multi_packs)q.json.meta.related_multi_packs=q.json.meta.related_multi_packs.map(r=>r.replace(outName(),base));
-      files.push({name:"sheet/"+n+".png",data:await pngBytes(q.sheet)},{name:"sheet/"+n+".json",data:txt(JSON.stringify(q.json))})}pk.sheet={multi:true,count:b.sheets.length}}
-  else{b.json.meta.image=base+"_sheet.png";files.push({name:"sheet/"+base+"_sheet.png",data:await pngBytes(b.sheet)},{name:"sheet/"+base+"_sheet.json",data:txt(JSON.stringify(b.json))});
+      files.push({name:"sheet/"+n+".png",data:await outPng(q.sheet)},{name:"sheet/"+n+".json",data:txt(JSON.stringify(q.json))})}pk.sheet={multi:true,count:b.sheets.length}}
+  else{b.json.meta.image=base+"_sheet.png";files.push({name:"sheet/"+base+"_sheet.png",data:await outPng(b.sheet)},{name:"sheet/"+base+"_sheet.json",data:txt(JSON.stringify(b.json))});
     pk.sheet={multi:false,anim:Object.keys(b.json.animations)[0],packed:b.json.meta.packed,cols:b.json.meta.columns,rows:b.json.meta.rows}}
   // spine for the engine
   try{say("Для разработчика: Spine…");const m=Object.assign(await spModel(),{name:base}),o=spPrefs(),e=await spEngineFiles(m,o,s=>say("Для разработчика: Spine — "+s));
@@ -91,7 +93,7 @@ async function devPack(){const base=devBase(),files=[],I=devInfo(),pk={base,file
   // preview
   const g=await devGif();files.push({name:"preview.gif",data:g.data});
   // effect.json and README.md come last: they describe the files above
-  const ej=Object.assign({format:"customvfx-effect",version:1,file:base},I,{
+  const ej=Object.assign({format:"customvfx-effect",version:1,file:base},I,{png:png8On()?"indexed-256":"rgba",
     preview:{file:"preview.gif",w:g.w,h:g.h,fps:g.fps},
     sheet:pk.sheet.multi?{files:files.filter(f=>/^sheet\/.*\.json$/.test(f.name)).map(f=>f.name),multipack:true}:{image:"sheet/"+base+"_sheet.png",data:"sheet/"+base+"_sheet.json",animation:pk.sheet.anim,packed:!!pk.sheet.packed},
     spine:pk.spine?{skeleton:"spine/"+pk.spine.name+".json",atlas:"spine/"+pk.spine.name+".atlas",version:pk.spine.ver,animations:Object.keys(pk.spine.json.animations||{}),slots:pk.spine.slots,pages:pk.spine.pages,regions:pk.spine.regions,pma:pk.spine.pma}:{error:pk.spineErr}});

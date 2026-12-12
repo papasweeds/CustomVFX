@@ -3,7 +3,7 @@
 // saved as PNG the same way the sprite sheet is, and their average size is multiplied by the frame count.
 // For the frame-by-frame Spine export only the most images it can have is shown: repeated frames and parts that move as one image are dropped at export.
 const WGT={tok:0,timer:0,last:"",cache:new Map()};
-function wgtKey(){const L=sheetLayout();return P.fx+"|"+L.fw+"x"+L.fh+"|"+L.n+"|"+(P.reverse?1:0)+"|"+$("pack").checked+"|"+IMG.name+"|"+S.W+"x"+S.H+"|"+JSON.stringify(P)}
+function wgtKey(){const L=sheetLayout();return P.fx+"|"+L.fw+"x"+L.fh+"|"+L.n+"|"+(P.reverse?1:0)+"|"+$("pack").checked+"|"+IMG.name+"|"+S.W+"x"+S.H+"|"+png8On()+"|"+JSON.stringify(P)}
 function wgtTracks(){const f=FX[P.fx];if(!f.kit||layParse(P.lay).length)return 1;const K=KIT[P.kit];return K.L.filter(l=>l.y!=="sym").length+(P.kOnly?0:1)}
 const mbTxt=b=>b>=1048576?(b/1048576).toFixed(b>=10485760?0:1).replace(".",",")+" МБ":Math.max(1,Math.round(b/1024))+" КБ";
 // frames that follow each other sit side by side in the sheet, and PNG packs their similar rows together, so the sample is
@@ -15,7 +15,7 @@ async function wgtSample(groups,run,tok){const L=sheetLayout(),fr=mk(L.fw,L.fh),
       let x0=0,y0=0,x1=L.fw-1,y1=L.fh-1;if(pack){const d=fc.getImageData(0,0,L.fw,L.fh).data;x0=L.fw;y0=L.fh;x1=y1=-1;for(let y=0,p=3;y<L.fh;y++)for(let x=0;x<L.fw;x++,p+=4)if(d[p]>0){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}if(x1<0)x0=y0=x1=y1=0}
       const c=mk(x1-x0+1,y1-y0+1);c.getContext("2d").drawImage(fr,-x0,-y0);cuts.push(c)}
     const sw=cuts.reduce((a,c)=>a+c.width+2,0),sh=Math.max(...cuts.map(c=>c.height)),st=mk(sw,sh),sx=st.getContext("2d");let x=0;for(const c of cuts){sx.drawImage(c,x,0);x+=c.width+2}
-    bytes+=(await pngBytes(st)).length;cnt+=cuts.length;await new Promise(r=>setTimeout(r,0))}
+    bytes+=(await outPng(st)).length;cnt+=cuts.length;await new Promise(r=>setTimeout(r,0))}
   return{bytes:bytes/cnt,n:cnt}}
 async function wgtRun(){const el=$("wgt");if(!el||!IMG.src)return;const tok=++WGT.tok,key=wgtKey();
   let r=WGT.cache.get(key);if(!r){el.textContent="Оценка веса: считаю…";const s=await wgtSample(6,3,tok);if(!s)return;const L=sheetLayout();
@@ -26,4 +26,4 @@ async function wgtRun(){const el=$("wgt");if(!el||!IMG.src)return;const tok=++WG
   t+=". Сколько весит готовый архив, видно после выгрузки.";el.textContent=t;WGT.last=t}
 function wgtSoon(){clearTimeout(WGT.timer);WGT.tok++;const el=$("wgt");if(el&&!el.textContent)el.textContent="Оценка веса: считаю…";WGT.timer=setTimeout(()=>{if(!busy)wgtRun().catch(()=>{})},900)}
 (()=>{if(typeof stats!=="function"||!$("wgt"))return;const base=stats;stats=function(){const r=base.apply(this,arguments);wgtSoon();return r};
-  for(const id of ["spSeq","pack"])$(id).addEventListener("change",wgtSoon);wgtSoon()})();
+  for(const id of ["spSeq","pack","png8"])$(id).addEventListener("change",wgtSoon);wgtSoon()})();

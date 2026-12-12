@@ -108,6 +108,35 @@ async function pngEncode(w,h,px){const st=w*4,raw=new Uint8Array((st+1)*h),pr=ne
   const parts=[new Uint8Array([137,80,78,71,13,10,26,10])],chunk=(type,data)=>{const b=new Uint8Array(12+data.length),dv=new DataView(b.buffer);dv.setUint32(0,data.length);for(let i=0;i<4;i++)b[4+i]=type.charCodeAt(i);b.set(data,8);dv.setUint32(8+data.length,crc32(b.subarray(4,8+data.length)));parts.push(b)};
   const ih=new Uint8Array(13),dv=new DataView(ih.buffer);dv.setUint32(0,w);dv.setUint32(4,h);ih[8]=8;ih[9]=6;chunk("IHDR",ih);chunk("IDAT",z);chunk("IEND",new Uint8Array(0));
   let n=0;for(const p of parts)n+=p.length;const out=new Uint8Array(n);n=0;for(const p of parts){out.set(p,n);n+=p.length}return out}
+// 256-colour PNG (palette + per-entry alpha), for the sprite sheet and engine atlas pages when «Сжатие PNG» is on.
+// Colours are binned 5 bits a channel in premultiplied space (so faint pixels take few palette entries), split by median cut
+// into 255 boxes, and every bin maps to its nearest palette entry; entry 0 is fully transparent. No dithering.
+function png8Quant(px){const n=px.length>>2,idx=new Int32Array(1<<20).fill(-1),cnt=[],sr=[],sg=[],sb=[],sa=[],keyOf=new Int32Array(n);
+  for(let i=0,p=0;i<n;i++,p+=4){const a=px[p+3];if(!a){keyOf[i]=-1;continue}const r=px[p]*a/255,g=px[p+1]*a/255,b=px[p+2]*a/255,k=((r>>3)<<15)|((g>>3)<<10)|((b>>3)<<5)|(a>>3);
+    let j=idx[k];if(j<0){j=idx[k]=cnt.length;cnt.push(0);sr.push(0);sg.push(0);sb.push(0);sa.push(0)}cnt[j]++;sr[j]+=r;sg[j]+=g;sb[j]+=b;sa[j]+=a;keyOf[i]=j}
+  const B=cnt.length,mr=new Float32Array(B),mg=new Float32Array(B),mb=new Float32Array(B),ma=new Float32Array(B);for(let j=0;j<B;j++){mr[j]=sr[j]/cnt[j];mg[j]=sg[j]/cnt[j];mb[j]=sb[j]/cnt[j];ma[j]=sa[j]/cnt[j]}
+  const ch=[mr,mg,mb,ma],stat=ids=>{let w=0;const m=[0,0,0,0],v=[0,0,0,0];for(const j of ids){const c=cnt[j];w+=c;for(let q=0;q<4;q++)m[q]+=ch[q][j]*c}for(let q=0;q<4;q++)m[q]/=w||1;
+      for(const j of ids){const c=cnt[j];for(let q=0;q<4;q++){const d=ch[q][j]-m[q];v[q]+=d*d*c}}let best=0;for(let q=1;q<4;q++)if(v[q]>v[best])best=q;return{w,m,score:v[0]+v[1]+v[2]+v[3],axis:best}};
+  let boxes=B?[Object.assign({ids:Array.from({length:B},(_,j)=>j)},stat(Array.from({length:B},(_,j)=>j)))]:[];
+  while(boxes.length<255){let bi=-1,bs=0;boxes.forEach((b,i)=>{if(b.ids.length>1&&b.score>bs){bs=b.score;bi=i}});if(bi<0)break;
+    const b=boxes[bi],ax=ch[b.axis],ids=b.ids.slice().sort((x,y)=>ax[x]-ax[y]);let acc=0,cut=1;for(let i=0;i<ids.length-1;i++){acc+=cnt[ids[i]];if(acc>=b.w/2){cut=i+1;break}}
+    const L=ids.slice(0,cut),R=ids.slice(cut);boxes.splice(bi,1,Object.assign({ids:L},stat(L)),Object.assign({ids:R},stat(R)))}
+  const pal=[[0,0,0,0]].concat(boxes.map(b=>b.m)),P2=pal.length,map=new Uint8Array(B),near=()=>{for(let j=0;j<B;j++){let best=1,bd=Infinity;for(let k=1;k<P2;k++){const c=pal[k],d=(c[0]-mr[j])**2+(c[1]-mg[j])**2+(c[2]-mb[j])**2+(c[3]-ma[j])**2;if(d<bd){bd=d;best=k}}map[j]=best}};
+  // two k-means passes over the bins pull every palette entry to the mean of the bins that use it
+  for(let it=0;it<2;it++){near();const acc=pal.map(()=>[0,0,0,0,0]);for(let j=0;j<B;j++){const a=acc[map[j]],c=cnt[j];a[0]+=mr[j]*c;a[1]+=mg[j]*c;a[2]+=mb[j]*c;a[3]+=ma[j]*c;a[4]+=c}
+    for(let k=1;k<P2;k++)if(acc[k][4])pal[k]=[acc[k][0]/acc[k][4],acc[k][1]/acc[k][4],acc[k][2]/acc[k][4],acc[k][3]/acc[k][4]]}near();
+  const out=new Uint8Array(n);for(let i=0;i<n;i++)out[i]=keyOf[i]<0?0:map[keyOf[i]];
+  // back to straight colour for PLTE / tRNS
+  const plte=new Uint8Array(P2*3),trns=new Uint8Array(P2);pal.forEach((c,k)=>{const a=Math.round(c[3]);trns[k]=a;if(a){for(let q=0;q<3;q++)plte[k*3+q]=Math.max(0,Math.min(255,Math.round(c[q]*255/c[3])))}});
+  return{out,plte,trns}}
+async function png8Encode(w,h,px){const{out,plte,trns}=png8Quant(px),raw=new Uint8Array((w+1)*h);for(let y=0;y<h;y++)raw.set(out.subarray(y*w,(y+1)*w),y*(w+1)+1);
+  const z=new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream("deflate"))).arrayBuffer());
+  const parts=[new Uint8Array([137,80,78,71,13,10,26,10])],chunk=(type,data)=>{const b=new Uint8Array(12+data.length),dv=new DataView(b.buffer);dv.setUint32(0,data.length);for(let i=0;i<4;i++)b[4+i]=type.charCodeAt(i);b.set(data,8);dv.setUint32(8+data.length,crc32(b.subarray(4,8+data.length)));parts.push(b)};
+  const ih=new Uint8Array(13),dv=new DataView(ih.buffer);dv.setUint32(0,w);dv.setUint32(4,h);ih[8]=8;ih[9]=3;chunk("IHDR",ih);chunk("PLTE",plte);chunk("tRNS",trns);chunk("IDAT",z);chunk("IEND",new Uint8Array(0));
+  let n=0;for(const p of parts)n+=p.length;const o=new Uint8Array(n);n=0;for(const p of parts){o.set(p,n);n+=p.length}return o}
+const png8On=()=>{const e=document.getElementById("png8");return!!(e&&e.checked)};
+// a canvas as PNG bytes for the game: 256 colours when «Сжатие PNG» is on, otherwise the browser's own PNG
+async function outPng(c){if(!png8On())return pngBytes(c);const d=c.getContext("2d",{willReadFrequently:true}).getImageData(0,0,c.width,c.height).data;await nextFrame();return png8Encode(c.width,c.height,new Uint8Array(d.buffer,d.byteOffset,d.length))}
 // MaxRects, best short side fit, no rotation: rectangles already include the padding
 function mrBin(W,H){let free=[{x:0,y:0,w:W,h:H}];
   return{insert(w,h){let best=null,bs=Infinity,bl=Infinity;for(const f of free)if(w<=f.w&&h<=f.h){const a=f.w-w,b=f.h-h,s=Math.min(a,b),l=Math.max(a,b);if(s<bs||(s===bs&&l<bl)){best={x:f.x,y:f.y,w,h};bs=s;bl=l}}
@@ -126,7 +155,7 @@ function packPages(items,max,pad){const pages=[],ord=items.slice().sort((a,b)=>M
 function trimImg(src){const c0=spCanvas(src),w=c0.width,h=c0.height,d=c0.getContext("2d",{willReadFrequently:true}).getImageData(0,0,w,h).data;let x0=w,y0=h,x1=-1,y1=-1;
   for(let y=0,p=3;y<h;y++)for(let x=0;x<w;x++,p+=4)if(d[p]){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
   if(x1<0){x0=y0=0;x1=y1=0}const tw=x1-x0+1,th=y1-y0+1;let c=c0;if(tw!==w||th!==h){c=mk(tw,th);c.getContext("2d").drawImage(c0,-x0,-y0)}return{c,ox:x0,oy:h-y1-1,ow:w,oh:h,w:tw,h:th}}
-const spPrefs=()=>{const v=k=>{const e=document.getElementById(k);return e?e:null};return{mode:(v("spmode")||{}).value||"edit",page:+((v("sppage")||{}).value||2048),pma:!!(v("sppma")||{}).checked}};
+const spPrefs=()=>{const v=k=>{const e=document.getElementById(k);return e?e:null};return{mode:(v("spmode")||{}).value||"edit",page:+((v("sppage")||{}).value||2048),pma:!!(v("sppma")||{}).checked,png8:png8On()}};
 // "for the engine": skeleton .json + .atlas + PNG pages (name.png, name_2.png, …), the layout every Spine runtime loads
 async function spEngineFiles(m,o,onp){o=Object.assign(spPrefs(),o||{});const pad=2,items=[];let i=0;
   for(const im of m.imgs){const t=trimImg(im.src);items.push(Object.assign(t,{name:im.name}));if(++i%16===0){onp&&onp("обрезаю картинки "+i+" из "+m.imgs.length);await nextFrame()}}
@@ -134,13 +163,13 @@ async function spEngineFiles(m,o,onp){o=Object.assign(spPrefs(),o||{});const pad
   for(let pi=0;pi<pages.length;pi++){const pg=pages[pi],fn=m.name+(pi?"_"+(pi+1):"")+".png",c=mk(pg.w,pg.h),g=c.getContext("2d",{willReadFrequently:true});
     for(const it of pg.items)g.drawImage(it.c,it.x,it.y);const id=g.getImageData(0,0,pg.w,pg.h),px=id.data;
     if(o.pma)for(let q=0;q<px.length;q+=4){const a=px[q+3];if(a<255){px[q]=Math.round(px[q]*a/255);px[q+1]=Math.round(px[q+1]*a/255);px[q+2]=Math.round(px[q+2]*a/255)}}
-    onp&&onp("страница атласа "+(pi+1)+" из "+pages.length);files.push({name:fn,data:await pngEncode(pg.w,pg.h,new Uint8Array(px.buffer,px.byteOffset,px.length))});area+=pg.w*pg.h;
+    onp&&onp("страница атласа "+(pi+1)+" из "+pages.length);files.push({name:fn,data:await (o.png8?png8Encode:pngEncode)(pg.w,pg.h,new Uint8Array(px.buffer,px.byteOffset,px.length))});area+=pg.w*pg.h;
     atlas+=(pi?"\n":"")+fn+"\nsize:"+pg.w+","+pg.h+"\nfilter:"+f+","+f+(o.pma?"\npma:true":"")+"\n";
     for(const it of pg.items.slice().sort((a,b)=>a.name<b.name?-1:1)){atlas+=it.name+"\nbounds:"+it.x+","+it.y+","+it.w+","+it.h+"\n";if(it.ox||it.oy||it.ow!==it.w||it.oh!==it.h)atlas+="offsets:"+it.ox+","+it.oy+","+it.ow+","+it.oh+"\n"}}
   files.splice(1,0,{name:m.name+".atlas",data:txt(atlas)});
   const sum=items.reduce((s,t)=>s+t.ow*t.oh,0);
   files.push({name:"КАК ПОДКЛЮЧИТЬ.txt",data:txt("Spine для движка: "+m.name+".json (скелет), "+m.name+".atlas и "+pages.length+" PNG-страниц(ы) атласа. Положите все файлы в одну папку и загрузите скелет вместе с атласом средствами рантайма Spine.\n"+
-    "Атлас: страница до "+o.page+" px, отступ "+pad+" px, картинки обрезаны по прозрачности (offsets), без поворота, "+(o.pma?"premultiplied alpha — включите PMA в рантайме.":"обычная (straight) альфа, без premultiplied alpha.")+"\n"+
+    "Атлас: страница до "+o.page+" px, отступ "+pad+" px, картинки обрезаны по прозрачности (offsets), без поворота, "+(o.pma?"premultiplied alpha — включите PMA в рантайме.":"обычная (straight) альфа, без premultiplied alpha.")+(o.png8?" PNG сжаты до 256 цветов с прозрачностью (индексированные).":"")+"\n"+
     "Регионов "+items.length+", площадь страниц "+area+" px² вместо "+sum+" px² у исходных картинок.\nВерсия данных "+((m.json.skeleton&&m.json.skeleton.spine)||"не указана")+". Чтобы править эффект в самом Spine, выгрузите его в режиме «Для правки в Spine» (JSON + images).\n")});
   return{files,pages:pages.map(p=>({w:p.w,h:p.h,n:p.items.length})),regions:items.length,area,src:sum}}
 async function viewerFiles(){const m=await spModel(),e=await spEngineFiles(m,{pma:false},s=>say("Проверка: "+s));return{name:m.name,files:e.files}}
@@ -149,7 +178,7 @@ $("ex_spine").onclick=()=>run(async()=>{const m=await spModel(),o=spPrefs();
   const files=await spEditFiles(m,(i,t)=>say("Spine: картинка "+i+" из "+t));await save(zip(files),m.file+".zip");
   return m.kind==="seq"?m.slots+" слот(ов): "+m.rigid+" костями, "+(m.slots-m.rigid)+" кадрами; "+m.imgs.length+" картинок":m.slots+" слот(ов), "+m.imgs.length+" картинок"},"Spine");
 (()=>{const mo=$("spmode"),pg=$("sppage"),pm=$("sppma"),card=$("ex_spine");if(!mo)return;
-  const load=()=>{try{const s=JSON.parse(localStorage.getItem("cvfx.spout.v1")||"{}");if(s.mode)mo.value=s.mode;if(s.page)pg.value=String(s.page);pm.checked=!!s.pma}catch(e){}},
+  const p8=$("png8"),load=()=>{try{const s=JSON.parse(localStorage.getItem("cvfx.spout.v1")||"{}");if(s.mode)mo.value=s.mode;if(s.page)pg.value=String(s.page);pm.checked=!!s.pma;if(p8)p8.checked=!!s.png8}catch(e){}},
     sync=()=>{const en=mo.value==="engine";$("spatl").hidden=!en;card.querySelector("small").textContent=en?"JSON + атлас":"JSON + images";card.title=en?"Spine для движка: skeleton .json, .atlas и упакованные PNG-страницы":"Spine для правки: skeleton .json и папка images — открывается через Import Data";
-      try{localStorage.setItem("cvfx.spout.v1",JSON.stringify({mode:mo.value,page:+pg.value,pma:pm.checked}))}catch(e){}};
-  load();sync();mo.onchange=pg.onchange=pm.onchange=sync})();
+      try{localStorage.setItem("cvfx.spout.v1",JSON.stringify({mode:mo.value,page:+pg.value,pma:pm.checked,png8:!!(p8&&p8.checked)}))}catch(e){}};
+  load();sync();mo.onchange=pg.onchange=pm.onchange=sync;if(p8)p8.addEventListener("change",sync)})();
