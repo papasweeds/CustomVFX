@@ -6,7 +6,7 @@ const SKEL={toJson(bytes){
   const vi=pos=>{let b=u8(),r=b&0x7f;if(b&0x80){b=u8();r|=(b&0x7f)<<7;if(b&0x80){b=u8();r|=(b&0x7f)<<14;if(b&0x80){b=u8();r|=(b&0x7f)<<21;if(b&0x80){b=u8();r|=(b&0x7f)<<28}}}}return pos?r>>>0:((r>>>1)^-(r&1))};
   const str=()=>{const n=vi(true);if(n===0)return null;if(n===1)return"";const s=td.decode(bytes.subarray(p,p+n-1));p+=n-1;return s};
   const R=v=>{for(let q=1;q<9;q++){const r=+v.toPrecision(q);if(Math.fround(r)===v)return r}return v},hex=(v,n)=>(v>>>0).toString(16).padStart(8,"0").slice(0,n||8),cb=n=>{let s="";for(let i=0;i<n;i++)s+=u8().toString(16).padStart(2,"0");return s};
-  p=8;const ver=str();if(!ver||!/^4\.[12]/.test(ver))throw new Error("бинарный .skel версии "+(ver||"?")+" — поддерживается 4.2");const is42=/^4\.2/.test(ver);
+  p=8;const ver=str();if(!ver||!/^4\.2/.test(ver))throw new Error("бинарный .skel версии "+(ver||"?")+" — поддерживается только 4.2. Откройте проект в Spine и выгрузите JSON или .skel 4.2");const is42=/^4\.2/.test(ver);
   const sk={hash:"skel",spine:ver,x:R(f32()),y:R(f32()),width:R(f32()),height:R(f32())};if(is42){const rs=f32();if(rs!==100)sk.referenceScale=R(rs)}const non=bool();if(non){sk.fps=f32();sk.images=str();sk.audio=str()}
   const strings=[];for(let i=0,n=vi(true);i<n;i++)strings.push(str());const sref=()=>{const i=vi(true);return i===0?null:strings[i-1]};
   // bones

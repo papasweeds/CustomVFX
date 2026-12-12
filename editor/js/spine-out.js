@@ -11,9 +11,9 @@ function spPadEnd(j,T){if(!T)return j;let mx=0;const walk=v=>{if(Array.isArray(v
 // kind: "seq" (frames + rigid parts on bones), "bones" (built-in effect as bones), "sp" (a loaded Spine file with the panel edits)
 async function spModel(kind){use(cur);const f=FX[P.fx];
   kind=kind||(f.sp?"sp":spSeqOn()?"seq":"bones");
-  if(kind==="sp"){const E=SPFX[f.sp],K=E&&E.K;if(!K||!K.raw)throw new Error("Эффект ещё загружается");const nm=clean(f.name)||"effect",imgs=[];
-    for(const p in K.img){const im=K.img[p];if(im&&!im._ph)imgs.push({name:p,src:im})}
-    return{kind,name:nm,file:nm+"_spine",json:(j=>{if(j.skeleton)j.skeleton.images="./images/";return j})(spBake(E)),imgs,T:null,slots:K.names?K.names.length:0,rigid:0}}
+  if(kind==="sp"){const E=SPFX[f.sp],K=E&&E.K;if(!K||!K.raw)throw new Error("Эффект ещё загружается");const nm=clean(f.name)||"effect",imgs=[],ph=[];
+    for(const p in K.img){const im=K.img[p];if(im)(im._ph?ph:imgs).push({name:p,src:im})}
+    return{kind,name:nm,file:nm+"_spine",json:(j=>{if(j.skeleton)j.skeleton.images="./images/";return j})(spBake(E)),imgs,ph,missing:ph.map(i=>i.name),T:null,slots:K.names?K.names.length:0,rigid:0}}
   if(kind==="seq"){const q=await buildSpineSeq();return{kind,name:q.name,file:q.name+"_spine",json:spPadEnd(q.json,q.T),imgs:q.imgs.map(i=>({name:i.name,src:i.canvas})),T:q.T,slots:q.slots,rigid:q.rigid}}
   if(!f.spine||P.reverse)throw new Error("У этого эффекта нет выгрузки костями — только покадровая");
   const b=buildSpine(),nm=IMG.name,imgs=[{name:nm,src:scaledImage(S.src)}];if(b.round)imgs.push({name:nm+"_round",src:scaledImage(S.srcR)});for(const e of b.extra||[])imgs.push({name:e.name,src:e.canvas});
@@ -47,8 +47,8 @@ function spCheck(j,imgs,T){const out=[],err=m=>{if(out.length<60)out.push({lvl:"
   for(const sk of skins)for(const sn in sk.attachments||{}){if(!si.has(sn))err("скин «"+sk.name+"»: слот «"+sn+"» не найден");const A=sk.attachments[sn];(inSkin[sn]=inSkin[sn]||new Set());
     for(const an in A){inSkin[sn].add(an);const a=A[an]||{},ty=a.type||"region";if(NOIMG.has(ty)){if(ty==="clipping"&&a.end&&!si.has(a.end))err("клиппинг «"+an+"»: конечный слот «"+a.end+"» не найден");continue}
       if(ty==="linkedmesh"){if(!a.parent)err("linkedmesh «"+an+"» без parent");}
-      if(a.sequence){const c=a.sequence.count||0,st=a.sequence.start??1,dg=a.sequence.digits||0,base=a.path||an;for(let q=0;q<c;q++){const nm=base+String(st+q).padStart(dg,"0");if(!have.has(nm)){err("нет картинки «"+nm+"» для секвенции «"+an+"»");break}}continue}
-      const p=a.path||an;if(!have.has(p))err("нет картинки «"+p+"» у вложения «"+an+"» слота «"+sn+"»");
+      if(a.sequence){const c=a.sequence.count||0,st=a.sequence.start??1,dg=a.sequence.digits||0,base=a.path||a.name||an;for(let q=0;q<c;q++){const nm=base+String(st+q).padStart(dg,"0");if(!have.has(nm)){err("нет картинки «"+nm+"» для секвенции «"+an+"»");break}}continue}
+      const p=a.path||a.name||an;if(!have.has(p))err("нет картинки «"+p+"» у вложения «"+an+"» слота «"+sn+"»");
       if(ty==="mesh"){const uv=a.uvs||[],vs=a.vertices||[],n=uv.length/2;if(uv.length%2)err("меш «"+an+"»: нечётное число uvs");
         if(vs.length!==uv.length){let k=0,cnt=0;while(k<vs.length){const bc=vs[k];k+=1+bc*4;cnt++}if(k!==vs.length||cnt!==n)err("меш «"+an+"»: вершин "+(vs.length===uv.length?n:cnt)+" при "+n+" uv")}
         for(const t of a.triangles||[])if(t<0||t>=n){err("меш «"+an+"»: треугольник ссылается на вершину "+t+" из "+n);break}
@@ -157,8 +157,12 @@ function trimImg(src){const c0=spCanvas(src),w=c0.width,h=c0.height,d=c0.getCont
   if(x1<0){x0=y0=0;x1=y1=0}const tw=x1-x0+1,th=y1-y0+1;let c=c0;if(tw!==w||th!==h){c=mk(tw,th);c.getContext("2d").drawImage(c0,-x0,-y0)}return{c,ox:x0,oy:h-y1-1,ow:w,oh:h,w:tw,h:th}}
 const spPrefs=()=>{const v=k=>{const e=document.getElementById(k);return e?e:null};return{mode:(v("spmode")||{}).value||"edit",page:+((v("sppage")||{}).value||2048),pma:!!(v("sppma")||{}).checked,png8:png8On()}};
 // "for the engine": skeleton .json + .atlas + PNG pages (name.png, name_2.png, …), the layout every Spine runtime loads
+// pictures that never loaded: a runtime refuses an atlas without their regions, so the engine export stops; the viewer check draws the pink stand-ins
+function spMissText(m){const l=m.missing||[];return l.slice(0,5).map(n=>"«"+n+"»").join(", ")+(l.length>5?" и ещё "+(l.length-5):"")}
 async function spEngineFiles(m,o,onp){o=Object.assign(spPrefs(),o||{});const pad=2,items=[];let i=0;
-  for(const im of m.imgs){const t=trimImg(im.src);items.push(Object.assign(t,{name:im.name}));if(++i%16===0){onp&&onp("обрезаю картинки "+i+" из "+m.imgs.length);await nextFrame()}}
+  if(m.missing&&m.missing.length&&!o.placeholders)throw new Error("Нет картинок: "+spMissText(m)+". Без них эффект не загрузится в движке. Добавьте эти PNG вместе с файлом эффекта и повторите.");
+  const src=o.placeholders?m.imgs.concat(m.ph||[]):m.imgs;
+  for(const im of src){const t=trimImg(im.src);items.push(Object.assign(t,{name:im.name}));if(++i%16===0){onp&&onp("обрезаю картинки "+i+" из "+src.length);await nextFrame()}}
   const pages=packPages(items,o.page,pad),files=[{name:m.name+".json",data:txt(JSON.stringify(m.json))}],f=P.smooth===false?"Nearest":"Linear";let atlas="",area=0;
   for(let pi=0;pi<pages.length;pi++){const pg=pages[pi],fn=m.name+(pi?"_"+(pi+1):"")+".png",c=mk(pg.w,pg.h),g=c.getContext("2d",{willReadFrequently:true});
     for(const it of pg.items)g.drawImage(it.c,it.x,it.y);const id=g.getImageData(0,0,pg.w,pg.h),px=id.data;
@@ -172,11 +176,11 @@ async function spEngineFiles(m,o,onp){o=Object.assign(spPrefs(),o||{});const pad
     "Атлас: страница до "+o.page+" px, отступ "+pad+" px, картинки обрезаны по прозрачности (offsets), без поворота, "+(o.pma?"premultiplied alpha — включите PMA в рантайме.":"обычная (straight) альфа, без premultiplied alpha.")+(o.png8?" PNG сжаты до 256 цветов с прозрачностью (индексированные).":"")+"\n"+
     "Регионов "+items.length+", площадь страниц "+area+" px² вместо "+sum+" px² у исходных картинок.\nВерсия данных "+((m.json.skeleton&&m.json.skeleton.spine)||"не указана")+". Чтобы править эффект в самом Spine, выгрузите его в режиме «Для правки в Spine» (JSON + images).\n")});
   return{files,pages:pages.map(p=>({w:p.w,h:p.h,n:p.items.length})),regions:items.length,area,src:sum}}
-async function viewerFiles(){const m=await spModel(),e=await spEngineFiles(m,{pma:false},s=>say("Проверка: "+s));return{name:m.name,files:e.files}}
+async function viewerFiles(){const m=await spModel(),e=await spEngineFiles(m,{pma:false,placeholders:true},s=>say("Проверка: "+s));return{name:m.name,files:e.files}}
 $("ex_spine").onclick=()=>run(async()=>{const m=await spModel(),o=spPrefs();
   if(o.mode==="engine"){const e=await spEngineFiles(m,o,s=>say("Spine: "+s));await save(zip(e.files),m.file+"_engine.zip");return e.regions+" регионов на "+e.pages.length+" стр. атласа ("+e.pages.map(p=>p.w+"×"+p.h).join(", ")+")"}
   const files=await spEditFiles(m,(i,t)=>say("Spine: картинка "+i+" из "+t));await save(zip(files),m.file+".zip");
-  return m.kind==="seq"?m.slots+" слот(ов): "+m.rigid+" костями, "+(m.slots-m.rigid)+" кадрами; "+m.imgs.length+" картинок":m.slots+" слот(ов), "+m.imgs.length+" картинок"},"Spine");
+  return (m.kind==="seq"?m.slots+" слот(ов): "+m.rigid+" костями, "+(m.slots-m.rigid)+" кадрами; "+m.imgs.length+" картинок":m.slots+" слот(ов), "+m.imgs.length+" картинок")+(m.missing&&m.missing.length?"; нет картинок: "+spMissText(m):"")},"Spine");
 (()=>{const mo=$("spmode"),pg=$("sppage"),pm=$("sppma"),card=$("ex_spine");if(!mo)return;
   const p8=$("png8"),load=()=>{try{const s=JSON.parse(localStorage.getItem("cvfx.spout.v1")||"{}");if(s.mode)mo.value=s.mode;if(s.page)pg.value=String(s.page);pm.checked=!!s.pma;if(p8)p8.checked=!!s.png8}catch(e){}},
     sync=()=>{const en=mo.value==="engine";$("spatl").hidden=!en;card.querySelector("small").textContent=en?"JSON + атлас":"JSON + images";card.title=en?"Spine для движка: skeleton .json, .atlas и упакованные PNG-страницы":"Spine для правки: skeleton .json и папка images — открывается через Import Data";

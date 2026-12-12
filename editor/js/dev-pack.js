@@ -73,7 +73,7 @@ function devReadme(I,pk){const b=pk.base,sp=pk.spine,sh=pk.sheet,mb=v=>v<1048576
 
 /* ---------- preview.gif at most 320 px wide ---------- */
 async function devGif(){const keep=P.scale,fw=FW();P.scale=Math.min(keep,Math.max(0.05,320/Math.max(1,fw)));
-  try{const fps=Math.min(P.fps,25),kf=P.fps;P.fps=fps;try{const{L,frames}=await renderFrames("Превью"),g=await gifWork(frames,L.fw,L.fh,Math.max(2,Math.round(100/fps)),64,i=>say("Превью: сжатие "+Math.round(i/L.n*100)+"%"));return{data:g,w:L.fw,h:L.fh,fps}}finally{P.fps=kf}}
+  try{const r=gifRate(Math.min(P.fps,25)),kf=P.fps;P.fps=r.fps;try{const{L,frames}=await renderFrames("Превью"),g=await gifWork(frames,L.fw,L.fh,r.d,64,i=>say("Превью: сжатие "+Math.round(i/L.n*100)+"%"));return{data:g,w:L.fw,h:L.fh,fps:Math.round(r.fps*100)/100}}finally{P.fps=kf}}
   finally{P.scale=keep;use(cur)}}
 
 /* ---------- the archive ---------- */

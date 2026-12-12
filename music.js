@@ -34,7 +34,8 @@ const MOOD={
     if(i===0)[0,3,7].forEach(k=>tone(t,hz(root+12+k),2.2,"square",0.012,900,0.3));if(sr(sec,5+i)<0.12)tone(t,hz(root+24+pick([0,3,7,10],sec,i)),0.25,"square",0.02,3000)}},
   focus:{dt:60/60/2,per:8,run(t,s,sec){const root=pick(FOC,sec,1)[bar%4],i=s%8;if(i%2===0)kick(t,0.22);if(i===0){tone(t,hz(root),4.2,"sawtooth",0.05,260,0.8);tone(t,hz(root+7),4.2,"sawtooth",0.035,320,1.2);if(sec%2===1)tone(t,hz(root+12),4.2,"triangle",0.025,600,1.4)}
     if(i===4)tone(t,hz(root+12),3,"triangle",0.03,700,1);if(i%2===0&&sr(sec,10+i)<0.4)tone(t,hz(root+pick([19,22,24,26],sec,30+i)),2.2,"sine",0.03,1500,0.4);if(sec%3===2&&i===6)noise(t,0.5,0.01,5000)}}};
-function tick(){const M=MOOD[cur];while(next<AC.currentTime+0.25){M.run(next,step,Math.floor(bar/8));step++;if(step%M.per===0)bar++;next+=M.dt}}
+// after the browser held the timer back (background tab, sleep) notes are not all played at once: the music picks up from now
+function tick(){const M=MOOD[cur];if(next<AC.currentTime-0.1)next=AC.currentTime+0.05;while(next<AC.currentTime+0.25){M.run(next,step,Math.floor(bar/8));step++;if(step%M.per===0)bar++;next+=M.dt}}
 function vol(){if(master)master.gain.setTargetAtTime(playing?Math.pow(+$("mpVol").value/100,1.6)*0.9:0,AC.currentTime,0.25)}
 // phones: iOS mutes Web Audio while the ring switch is on silent unless the page is in "playback" mode
 function unlock(){if(unlocked)return;unlocked=true;try{if(navigator.audioSession)navigator.audioSession.type="playback"}catch(e){}
@@ -95,10 +96,12 @@ function glyph(k,r){wx.beginPath();const poly=(n,rr,a0)=>{for(let i=0;i<=n;i++){
   else if(k===5){for(let i=0;i<3;i++){const a=i/3*6.283-1.571;wx.moveTo(Math.cos(a)*r*0.35,Math.sin(a)*r*0.35);wx.lineTo(Math.cos(a)*r,Math.sin(a)*r)}wx.moveTo(r*0.35,0);wx.arc(0,0,r*0.35,0,6.283)}
   else{poly(4,r,0);poly(4,r*0.5,0.785)}
   wx.stroke()}
-function frame(){requestAnimationFrame(frame);if(pop.hidden)return;const W=wv.width,H=wv.height,cx=W/2,cy=H*0.47;
+// beats that passed while the popup was closed are dropped, so reopening it does not replay an hour of them in one frame
+function due(){if(typeof AC==="undefined"||!AC)return 0;let k=0;while(k<beats.length&&beats[k]<=AC.currentTime)k++;if(k)beats.splice(0,k);return k}
+function frame(){requestAnimationFrame(frame);if(pop.hidden){due();return}const W=wv.width,H=wv.height,cx=W/2,cy=H*0.47;
   if(an&&playing){an.getByteFrequencyData(fd);const band=(a,b)=>{let s=0;for(let i=a;i<b;i++)s+=fd[i];return s/(b-a)/255};[band(1,6),band(6,24),band(24,80)].forEach((v,i)=>{lev[i]+=(Math.min(1,Math.pow(v,0.7)*(1.6+i*0.9))-lev[i])*0.3});
     for(let i=0;i<16;i++){let m=0;for(let k=0;k<4;k++)m=Math.max(m,fd[1+i*4+k]);const v=Math.min(1,Math.pow(m/255,0.7)*(1.25+i*0.09)+bp*0.12);sm[i]+=(v-sm[i])*0.4;pk[i]=Math.max(pk[i]-0.012,sm[i])}
-    while(beats.length&&beats[0]<=AC.currentTime){beats.shift();bp=1;rings.push(0);onBeat()}}
+    if(due()){bp=1;if(rings.length<12)rings.push(0);onBeat()}}
   else{for(let i=0;i<3;i++)lev[i]+=(0.08-lev[i])*0.06;for(let i=0;i<16;i++){sm[i]+=(0.06+0.04*Math.sin(ph*2+i)-sm[i])*0.08;pk[i]=Math.max(pk[i]-0.01,sm[i])}}
   bp*=0.9;ph+=playing?0.035:0.01;rings=rings.map(r=>r+0.016).filter(r=>r<1);wx.globalCompositeOperation="source-over";wx.globalAlpha=1;noGlow();wx.fillStyle="#fff";wx.fillRect(0,0,W,H);
   fc++;

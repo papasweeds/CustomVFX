@@ -693,7 +693,10 @@ function gifWork(frames,w,h,delay,ncol,onp){return new Promise((res,rej)=>{let w
 async function renderFrames(what,each){const L=sheetLayout(),c=mk(L.fw,L.fh),x=c.getContext("2d",{willReadFrequently:true}),frames=[];
   if(L.fw*L.fh*L.n>90e6)throw new Error("Слишком много пикселей — уменьшите Scale или FPS");
   for(let i=0;i<L.n;i++){use(cur);x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,L.fw,L.fh);render(x,rt(Math.min(S.duration,i/P.fps)),P.scale);frames.push(each?await each(c):x.getImageData(0,0,L.fw,L.fh).data);say(what+": кадр "+(i+1)+" из "+L.n);await nextFrame()}return{L,frames}}
-$("ex_gif").onclick=()=>run(async()=>{const fps=P.fps,ncol=parseInt(P.gifColors)||128,{L,frames}=await renderFrames("GIF"),g=await gifWork(frames,L.fw,L.fh,Math.max(2,Math.round(100/fps)),ncol,i=>say("GIF: сжатие "+Math.round(i/L.n*100)+"%"));
+// a GIF frame lasts a whole number of hundredths of a second, so frames are drawn at the rate the GIF really plays (24 fps → 25, 15 fps → 14.3) to keep the length right
+function gifRate(fps){const d=Math.max(2,Math.round(100/fps));return{d,fps:100/d}}
+$("ex_gif").onclick=()=>run(async()=>{const ncol=parseInt(P.gifColors)||128,kf=P.fps,r=gifRate(kf);P.fps=r.fps;let L,frames;try{({L,frames}=await renderFrames("GIF"))}finally{P.fps=kf}
+  const g=await gifWork(frames,L.fw,L.fh,r.d,ncol,i=>say("GIF: сжатие "+Math.round(i/L.n*100)+"%"));
   await save(new Blob([g],{type:"image/gif"}),outName()+".gif")},"GIF");
 // video: frames are drawn first, then played into the browser's own encoder at the right speed (MP4 where it can, otherwise WebM)
 $("ex_video").onclick=()=>run(async()=>{const types=["video/mp4;codecs=avc1.42E01E","video/mp4","video/webm;codecs=vp9","video/webm"],mime=window.MediaRecorder?types.find(t=>MediaRecorder.isTypeSupported(t)):null;
