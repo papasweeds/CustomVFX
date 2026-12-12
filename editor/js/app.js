@@ -303,10 +303,8 @@ function spPanel(host){const E=SPFX[FX[P.fx].sp],K=E&&E.K;if(!K||!K.names)return
   const Sx=sec("Слоты файла",K.names.length);Sx.insertAdjacentHTML("beforeend","<div class='edrow edhead sl'><span></span><span>Слот</span><span>Цвет</span><span>Непрозр.</span></div>");
   K.names.forEach(n=>{const o=()=>ed.sl[n]||(ed.sl[n]={}),c=ed.sl[n]||{},r=document.createElement("div");r.className="edrow sl";const nm=document.createElement("span");nm.textContent=n;nm.title=n;const col=document.createElement("input");col.type="color";col.value=c.c||"#ffffff";col.title="Оттенок слота (белый — без изменений)";col.setAttribute("aria-label","Оттенок слота");col.oninput=()=>{o().c=col.value.toLowerCase()==="#ffffff"?null:col.value;commit()};
     r.append(chk(!c.hide,"Показывать слот",v=>{o().hide=!v;commit()}),nm,col,num(c.a==null?1:c.a,0,1,0.05,"Непрозрачность",v=>{o().a=v;commit()}));Sx.appendChild(r)})}
-async function spExport(zipIt){const E=SPFX[FX[P.fx].sp],K=E.K;if(!K||!K.raw)throw new Error("Эффект ещё загружается");const j=spBake(E),nm=FX[P.fx].name.replace(/[^\w\-]+/g,"_").replace(/^_+|_+$/g,"")||"effect";
-  if(!zipIt)return save(new Blob([JSON.stringify(j)],{type:"application/json"}),nm+".json");const files=[{name:nm+".json",data:txt(JSON.stringify(j))}];
-  for(const p in K.img){const im=K.img[p];if(im._ph)continue;const c=mk(im.naturalWidth||im.width,im.naturalHeight||im.height);c.getContext("2d").drawImage(im,0,0);files.push({name:"images/"+p+".png",data:await pngBytes(c)})}
-  await save(zip(files),nm+"_spine.zip")}
+async function spExport(){const E=SPFX[FX[P.fx].sp],K=E.K;if(!K||!K.raw)throw new Error("Эффект ещё загружается");const j=spBake(E),nm=FX[P.fx].name.replace(/[^\w\-]+/g,"_").replace(/^_+|_+$/g,"")||"effect";
+  return save(new Blob([JSON.stringify(j)],{type:"application/json"}),nm+".json")}
 // a link that opens this effect with the current settings
 $("plink").onclick=async()=>{const b=btoa(unescape(encodeURIComponent(JSON.stringify(snap())))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""),inShell=parent!==window;
   const url=inShell?new URL("../",location.href).href+"?fx="+encodeURIComponent(cur)+"&p="+b:location.href.split("#")[0]+"#"+encodeURIComponent(cur)+"~"+b;
@@ -633,17 +631,13 @@ async function viewerFiles(){const out=[];
   const b=buildSpine(),nm=IMG.name;out.push({name:nm+".json",data:txt(JSON.stringify(b.json))},{name:nm+".atlas",data:txt(b.atlas)},{name:nm+".png",data:await pngBytes(scaledImage(S.src))});
   if(b.round)out.push({name:nm+"_round.png",data:await pngBytes(scaledImage(S.srcR))});for(const e of b.extra||[])out.push({name:e.name+".png",data:await pngBytes(e.canvas)});return{name:nm,files:out}}
 // "Check": the Spine export of the current effect is built and opened straight away by our own Spine player, from the very files that would be saved
-$("slotBtn").onclick=()=>run(async()=>{use(cur);const src=FX[cur].name,v=await viewerFiles(),files={};v.files.forEach(f=>{files[f.name]=f.data});const sp=await spRead(files,v.name);if(!sp)throw new Error("выгрузка не прочиталась как скелет Spine");
-  const K=await spBuild(sp.j,sp.bytes),id=registerSp({id:"chk_"+Date.now().toString(36),name:"Проверка · "+src,duration:K.dur,group:"user"},K);CTX[id].P.kOnly=true;addLocalTile(id);
-  return "выгрузка открыта нашим Spine-плеером — "+sp.anims+" аним., слотов "+sp.slots+", картинок "+Object.keys(sp.bytes).length+" из "+sp.total+(sp.lost.length?" (не хватает: "+sp.lost.slice(0,3).join(", ")+")":"")},"проверка Spine");
-$("ex_spine").onclick=()=>run(async()=>{if(FX[P.fx].sp)return spExport(true);
-  if(spSeqOn()){const q=await buildSpineSeq(),files=[{name:q.name+".json",data:txt(JSON.stringify(q.json))}];let n=0;for(const im of q.imgs){files.push({name:"images/"+im.name+".png",data:await pngBytes(im.canvas)});if(++n%8===0){say("Spine: картинка "+n+" из "+q.imgs.length);await nextFrame()}}
-    files.push({name:"КАК ОТКРЫТЬ В SPINE.txt",data:txt("1. Распакуйте архив целиком: файл "+q.name+".json и папка images должны лежать рядом.\n2. В Spine: меню Spine → Import Data… → выберите "+q.name+".json → New project → Import.\n3. Если картинки не появились: в дереве выберите узел Images и укажите путь к папке images из архива.\n\nВнутри: "+q.slots+" слот(ов). "+q.rigid+" из них — одна картинка на своей кости с ключами Translate / Scale / Color (процедурная анимация), остальные — покадровые ключи Attachment; кадры лежат в images/<слот>/<слот>_N.png, как в обычном проекте с секвенциями. Их можно сдвигать по времени, красить, скрывать и удалять.\nДлительность "+q.T+" с, "+P.fps+" к/с, версия данных "+q.json.skeleton.spine+".\n")});
-    await save(zip(files),q.name+"_spine.zip");return q.slots+" слот(ов): "+q.rigid+" костями, "+(q.slots-q.rigid)+" кадрами; "+q.imgs.length+" картинок"}const b=buildSpine(),png=await pngBytes(scaledImage(S.src)),nm=IMG.name;
-  const files=[{name:nm+".json",data:txt(JSON.stringify(b.json))},{name:"images/"+nm+".png",data:png},{name:nm+".png",data:png},{name:nm+".atlas",data:txt(b.atlas)}];
-  if(b.round){const pr=await pngBytes(scaledImage(S.srcR));files.push({name:"images/"+nm+"_round.png",data:pr},{name:nm+"_round.png",data:pr})}
-  for(const e of b.extra||[]){const pe=await pngBytes(e.canvas);files.push({name:"images/"+e.name+".png",data:pe},{name:e.name+".png",data:pe})}
-  await save(zip(files),outName()+"_spine.zip")},"Spine");
+$("slotBtn").onclick=()=>run(async()=>{use(cur);const src=FX[cur].name,from=cur,t0=PL.t,v=await viewerFiles(),files={};v.files.forEach(f=>{files[f.name]=f.data});const sp=await spRead(files,v.name);if(!sp)throw new Error("выгрузка не прочиталась как скелет Spine");
+  const K=await spBuild(sp.j,sp.bytes),id=registerSp({id:"chk_"+Date.now().toString(36),name:"Проверка · "+src,duration:K.dur,group:"user"},K);CTX[id].P.kOnly=true;addLocalTile(id);CHK={src:from,id};PL.t=Math.min(t0,S.duration);
+  return "выгрузка открыта нашим Spine-плеером — "+sp.anims+" аним., слотов "+sp.slots+", картинок "+Object.keys(sp.bytes).length+" из "+sp.total+(sp.lost.length?" (не хватает: "+sp.lost.slice(0,3).join(", ")+")":"")+". Клавиша B — переключиться на эффект и обратно в тот же момент"},"проверка Spine");
+// B flips between the effect and its export check at the same moment of time, so the two can be compared frame by frame
+let CHK=null;
+document.addEventListener("keydown",e=>{if(e.code!=="KeyB"||e.metaKey||e.ctrlKey||e.altKey||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)||!CHK||!FX[CHK.src]||!FX[CHK.id])return;const to=cur===CHK.id?CHK.src:cur===CHK.src?CHK.id:null;if(!to)return;const t=PL.t,pl=PL.playing;selectFx(to);PL.t=Math.min(t,S.duration);if(PL.playing!==pl)$("play").onclick()});
+// the Spine card ($("ex_spine")) is wired in spine-out.js: one archive layout for all three kinds of Spine export
 // GIF89a writer: one palette for the whole animation (median cut), transparent background, LZW
 function gifEncode(frames,w,h,delayCs,ncol,onp){
   const samp=[],tot=frames.length*w*h,skip=Math.max(1,Math.floor(tot/40000));let c=0;
@@ -685,7 +679,7 @@ $("ex_video").onclick=()=>run(async()=>{const types=["video/mp4;codecs=avc1.42E0
   for(let i=0;i<L.n;i++){put(i);say("Видео: запись "+Math.round((i+1)/L.n*100)+"%");const w=t0+(i+1)*1000/fps-performance.now();if(w>0)await new Promise(r=>setTimeout(r,w))}
   await new Promise(r=>setTimeout(r,150));rec.stop();await done;frames.forEach(f=>f.close&&f.close());
   await save(new Blob(chunks,{type:mime.split(";")[0]}),outName()+(mime.includes("mp4")?".mp4":".webm"))},"видео");
-$("ex_json").onclick=()=>run(async()=>{if(FX[P.fx].sp)return spExport(false);await save(new Blob([JSON.stringify(buildRaw())],{type:"application/json"}),outName()+"_particles.json")},"JSON частиц");
+$("ex_json").onclick=()=>run(async()=>{if(FX[P.fx].sp)return spExport();await save(new Blob([JSON.stringify(buildRaw())],{type:"application/json"}),outName()+"_particles.json")},"JSON частиц");
 
 loadImage(DEFAULT_IMG,"scarab").then(()=>{const raw=decodeURIComponent(location.hash.slice(1)),cut=raw.indexOf("~"),h=cut<0?raw:raw.slice(0,cut);if(FX[h]&&h!==cur)selectFx(h);
   if(cut>=0&&FX[h]){try{const o=JSON.parse(decodeURIComponent(escape(atob(raw.slice(cut+1).replace(/-/g,"+").replace(/_/g,"/")))));if(o&&typeof o==="object"){applySnap(o);toast("Настройки из ссылки применены")}}catch(e){toast("Ссылка с настройками повреждена",1)}}requestAnimationFrame(t=>{last=t;tick(t)})});
