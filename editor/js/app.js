@@ -727,13 +727,14 @@ function buildSpine(){
     bslots.push({name:id+"o",bone:id,attachment:a2,color:"ffffff00",blend:"additive"},{name:id+"i",bone:id,attachment:a1,color:"ffffff00",blend:"additive"});
     att[id+"o"]={[a2]:{width:64,height:64,scaleX:R(sz/64,4),scaleY:R(sz/64,4)}};att[id+"i"]={[a1]:{width:64,height:64,scaleX:R(sz/128,4),scaleY:R(sz/128,4)}};
     // a spark born before 0 (a very small delay) starts at time 0 already part-way through its life: keys from that point, its path sampled
-    const u0=Math.max(0,-q.t0);if(u0>=L-1e-3)return;
-    let us=[0,0.1*L];for(let u=1/15;u<L-0.02;u+=1/15)if(u>0.1*L+0.02)us.push(u);us.push(L);us.sort((x,y)=>x-y);if(u0>0)us=[u0].concat(us.filter(u=>u>u0+1e-3));
+    // one that outlives the animation (a short hold) stops at its end, as in the preview
+    const u0=Math.max(0,-q.t0),u1=Math.min(L,R(S.duration,4)-q.t0);if(u0>=u1-1e-3)return;
+    let us=[0,0.1*L];for(let u=1/15;u<L-0.02;u+=1/15)if(u>0.1*L+0.02)us.push(u);us.push(L);us.sort((x,y)=>x-y);if(u0>0)us=[u0].concat(us.filter(u=>u>u0+1e-3));if(u1<L)us=us.filter(u=>u<u1-1e-3).concat([u1]);
     const ao=[],ai=[];
     for(const u of us){const f=u/L,[x,y]=pos(u),al=(1-f)*Math.min(1,f*10)*edgeA(x,y,x,y),tm=R(q.t0+u,4);ao.push({time:tm,value:R(al*0.7,3)});ai.push({time:tm,value:R(al,3)})}
     as[id+"o"]={alpha:ao};as[id+"i"]={alpha:ai};
-    const v0=R(1-0.5*u0/L,4),b={scale:[u0>0?{time:R(q.t0+u0,4),x:v0,y:v0}:{time:t0},{time:t1,x:0.5,y:0.5}]};
-    if(q.wob||u0>0){b.translate=us.map(u=>{const [x,y]=pos(u);return{time:R(q.t0+u,4),x:R((x-q.x)*s),y:R((q.y-y)*s)}})}
+    const v0=R(1-0.5*u0/L,4),v1=R(1-0.5*u1/L,4),b={scale:[u0>0?{time:R(q.t0+u0,4),x:v0,y:v0}:{time:t0},{time:R(q.t0+u1,4),x:v1,y:v1}]};
+    if(q.wob||u0>0||u1<L){b.translate=us.map(u=>{const [x,y]=pos(u);return{time:R(q.t0+u,4),x:R((x-q.x)*s),y:R((q.y-y)*s)}})}
     else{const dx=q.vx*L*s,y1=-(q.vy*L+0.5*q.g*L*L)*s,va=-q.vy*s,vb=-(q.vy+q.g*L)*s,ta=R(q.t0+L/3,4),tb=R(q.t0+2*L/3,4);
       b.translate=[{time:t0,curve:[ta,R(dx/3),tb,R(2*dx/3),ta,R(va*L/3),tb,R(y1-vb*L/3)]},{time:t1,x:R(dx),y:R(y1)}]}
     ab[id]=b});
@@ -768,8 +769,8 @@ function buildSpine(){
         const T=ovTrim(c),an=nm+"_cracks_"+j;if(!T){ak.push({time:R(ta,4),name:null});continue}extra.push({name:an,canvas:T.c});ba[an]=ovAtt(T);ak.push({time:R(ta,4),name:an})}
       if(ak.some(k=>k.name)){ak.push({time:R(tA,4),name:null});bones.push({name:"cracks",parent:"shake"});kslots.push({name:"cracks",bone:"cracks"});att.cracks=ba;as.cracks={attachment:ak}}}
     // the light behind the picture: each ray a picture on its own bone at the impact point that turns and grows like the preview's; the soft disc over them
-    if(gk){const X=(cg.ix-W/2)*s,Y=(H/2-cg.iy)*s,tS=S.ant,tE=S.t0max+0.45,Lm=Math.max(W,H)/2+pad,rc=rgb(P.crGlowCol),col=a=>"rgba("+rc[0]+","+rc[1]+","+rc[2]+","+a+")";
-      if(P.crRays>0){const g0=S.ant+P.crackTime*0.4,gs=[];for(let j=0;j<=12;j++){const t=g0+0.35*j/12,v=R(crackGrow(t),4);gs.push({time:R(t,4),x:v,y:v})}if(gs[0].time>0)gs.unshift({time:0,x:0,y:0,curve:"stepped"});
+    if(gk){const X=(cg.ix-W/2)*s,Y=(H/2-cg.iy)*s,tS=S.ant,tE=Math.min(S.t0max+0.45,S.duration),Lm=Math.max(W,H)/2+pad,rc=rgb(P.crGlowCol),col=a=>"rgba("+rc[0]+","+rc[1]+","+rc[2]+","+a+")";
+      if(P.crRays>0){const g0=S.ant+P.crackTime*0.4,gs=[];for(let j=0;j<=12;j++){const t=Math.min(g0+0.35*j/12,S.duration),v=R(crackGrow(t),4);if(!gs.length||R(t,4)>gs[gs.length-1].time)gs.push({time:R(t,4),x:v,y:v})}if(gs[0].time>0)gs.unshift({time:0,x:0,y:0,curve:"stepped"});
         for(let i=0;i<P.crRays;i++){const r=crackRay(i,0,s),cw=Math.max(2,Math.ceil(r.l)+2),hh=Math.max(1,Math.ceil(r.l*Math.sin(r.hw))+1),ch=2*hh,c=mk(cw,ch),x=c.getContext("2d"),g=x.createRadialGradient(0,hh,0,0,hh,r.L);
           g.addColorStop(0,col(1));g.addColorStop(0.45,col(0.8/1.2));g.addColorStop(1,col(0));x.beginPath();x.moveTo(0,hh);x.lineTo(Math.cos(-r.hw)*r.l,hh+Math.sin(-r.hw)*r.l);x.lineTo(Math.cos(r.hw)*r.l,hh+Math.sin(r.hw)*r.l);x.closePath();x.fillStyle=g;x.fill();
           const id="crray"+i,an=nm+"_ray"+i,deg=t=>R(-crackRay(i,t,s).a*180/Math.PI,3);extra.push({name:an,canvas:c});bones.push({name:id,parent:"root",x:R(X,2),y:R(Y,2)});
