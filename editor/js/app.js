@@ -62,8 +62,8 @@ function drawTile(k,t){
   const b=tbuf.getContext("2d");b.setTransform(1,0,0,1,0,0);b.clearRect(0,0,fw,fh);render(b,rt(t),ts);
   x.clearRect(0,0,TILE,TILE);x.drawImage(tbuf,(TILE-fw)>>1,(TILE-fh)>>1);
 }
-function selectFx(k){if(!own(FX,k))return;tick.err=0;edit=null;cur=k;ensure(k);PL.t=0;PL.hold=0;$("fx").value=k;$("fxname").textContent=FX[k].name;fitScale();buildPanel();stats();fit();for(const f in tiles)tiles[f].el.classList.toggle("on",f===k);pList();
-  try{history.replaceState(null,"","#"+k);if(parent!==window)parent.postMessage({cvfx:"fx",id:k},location.origin)}catch(e){}}
+function selectFx(k){if(!own(FX,k))return;if(typeof histRec==="function"&&histT)histRec();tick.err=0;edit=null;cur=k;ensure(k);PL.t=0;PL.hold=0;$("fx").value=k;$("fxname").textContent=FX[k].name;fitScale();buildPanel();stats();fit();for(const f in tiles)tiles[f].el.classList.toggle("on",f===k);pList();
+  try{history.replaceState(null,"","#"+k);if(parent!==window)parent.postMessage({cvfx:"fx",id:k},location.origin)}catch(e){}if(typeof histRec==="function")histRec()}
 const GALG=[["Основные","Основные эффекты"],["Огонь","Мультяшный огонь"],["Движение","Движение символа"],["3D","Псевдо-3D"],["Боевые","Боевые VFX — вихри, молния, руны, удары"],["Орбы","Магические орбы — циклы"],["UI и удары","UI и удары — взрывы, дым, баффы, рамки"],["Загруженные","Загруженные из файла"]];
 const galGroup=k=>FX[k].kit||FX[k].sp?({combat:4,orb:5,ui:6}[FX[k].grp]??7):FX[k].toon?1:FX[k].tf?(FX[k].name[0]==="3"?3:2):0;
 const galSec=[];let galCat=-1,galKind=null;const fxKind=k=>FX[k].sp?"spine":FX[k].kit?"json":"code";const FAV=new Set();try{const v=JSON.parse(localStorage.getItem("cvfx.fav.v1")||"[]");if(Array.isArray(v))v.forEach(k=>FAV.add(k))}catch(e){}
@@ -136,7 +136,7 @@ function stats(){
 
 /* ---------- controls ---------- */
 let dirty=false;
-function changed(){CTX[cur].dirty=true;CTX[cur].poster=true;if(typeof edit!=="undefined"&&edit&&CTX[edit]){CTX[edit].dirty=true;CTX[edit].poster=true}if(dirty)return;dirty=true;requestAnimationFrame(()=>{dirty=false;ensure(cur);stats();fit();if(typeof tlBuild==="function")tlBuild()})}
+function changed(){if(typeof histMark==="function")histMark();CTX[cur].dirty=true;CTX[cur].poster=true;if(typeof edit!=="undefined"&&edit&&CTX[edit]){CTX[edit].dirty=true;CTX[edit].poster=true}if(dirty)return;dirty=true;requestAnimationFrame(()=>{dirty=false;ensure(cur);stats();fit();if(typeof tlBuild==="function")tlBuild()})}
 const nice=v=>Math.abs(v)>=10?Math.round(v):Math.round(v*10)/10;
 function fitScale(){let g=0;while(P.scale>0.25&&g++<40){const L=sheetLayout();if(L.w<=8192&&L.h<=8192)break;P.scale-=0.25}}
 function applyFx(fx){
@@ -264,6 +264,16 @@ function applyVals(p,o){for(const k in o){if(!own(o,k)||!own(p,k)||PSKIP.include
 function snapDiff(fx,o){const d=snapOf(defaultsOf(fx)),out={_d:1};for(const k in o)if(k==="layP"||!(k in d)||d[k]!==o[k])out[k]=o[k];return out}
 function linkSnap(){const o=snapDiff(cur,snap());if(typeof o.layP==="string"){const lp=JSON.parse(o.layP),ld={};for(const fx in lp)ld[fx]=snapDiff(fx,lp[fx]);o.layP=JSON.stringify(ld)}return o}
 function applySnap(o){const p=CTX[cur].P;if(o._d===1)applyFx(cur);applyVals(p,o);if(typeof o.layP==="string"){let lp={};try{lp=JSON.parse(o.layP)||{}}catch(e){}for(const fx in lp)if(own(lp,fx)&&own(CTX,fx)&&CTX[fx].P!==p&&lp[fx]&&typeof lp[fx]==="object"){if(lp[fx]._d===1)applyFx(fx);applyVals(CTX[fx].P,lp[fx]);CTX[fx].dirty=true;CTX[fx].poster=true}}use(cur);buildPanel();changed()}
+// undo / redo of the effect's settings: one snapshot per effect after each pause in editing (0.4 s), up to 100 steps; Ctrl/⌘+Z back, Ctrl/⌘+Shift+Z or Ctrl+Y forward.
+// A change of picture or effect is not a step: each effect keeps its own history for this visit
+const HIST=Object.create(null);let histT=0,histOff=false;
+function histRec(){clearTimeout(histT);histT=0;if(histOff||!cur||!CTX[cur])return;const h=HIST[cur]||(HIST[cur]={s:[],i:-1}),j=JSON.stringify(snap());if(h.s[h.i]===j)return;h.s.length=h.i+1;h.s.push(j);if(h.s.length>100)h.s.shift();h.i=h.s.length-1}
+function histMark(){if(histOff)return;clearTimeout(histT);histT=setTimeout(histRec,400)}
+function histGo(d){if(histT)histRec();const h=HIST[cur];if(!h||h.i+d<0||h.i+d>=h.s.length){toast(d<0?"Отменять больше нечего":"Повторять больше нечего");return false}
+  h.i+=d;histOff=true;try{applySnap(JSON.parse(h.s[h.i]))}finally{histOff=false}toast(d<0?"Отменено":"Повторено");return true}
+document.addEventListener("keydown",e=>{if(busy||!(e.metaKey||e.ctrlKey)||e.altKey||(e.code!=="KeyZ"&&e.code!=="KeyY"))return;const t=e.target,tag=t.tagName;
+  if(tag==="TEXTAREA"||t.isContentEditable||(tag==="INPUT"&&!/^(range|checkbox|radio|color|button|submit|file)$/.test(t.type))||(t.closest&&t.closest("dialog"))||(()=>{try{return!!document.querySelector("dialog:modal")}catch(x){return false}})())return; // typing keeps the browser's own undo
+  e.preventDefault();histGo(e.code==="KeyY"||e.shiftKey?1:-1)});
 function pList(sel){const s=$("upre"),mine=UP.filter(p=>p.fx===cur);s.innerHTML="";const o0=document.createElement("option");o0.value="";o0.textContent=mine.length?"Выбрать пресет ("+mine.length+")":"Для этого эффекта пресетов нет";s.appendChild(o0);
   mine.forEach(p=>{const o=document.createElement("option");o.value=p.id;o.textContent=p.name;s.appendChild(o)});s.value=sel&&mine.some(p=>p.id===sel)?sel:"";$("pdel").disabled=!s.value;$("pcount").textContent=mine.length||""}
 $("upre").onchange=e=>{const p=UP.find(p=>p.id===e.target.value);$("pdel").disabled=!p;if(p){applySnap(p.params);$("pname").value=p.name}};
