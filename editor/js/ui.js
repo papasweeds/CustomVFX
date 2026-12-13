@@ -91,7 +91,13 @@ function openPrefs(first,right){
     mk("Скачать файл",()=>{const o={type:"cvfx-settings",version:1,data:{},raw:{}};KEYS.forEach(k=>{let v=null;try{v=localStorage.getItem(k)}catch(e){}if(v==null)return;try{o.data[k]=JSON.parse(v)}catch(e){o.raw[k]=v}});
       const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(o,null,2)],{type:"application/json"}));a.download="customvfx-settings.json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)});
     const fi=document.createElement("input");fi.type="file";fi.accept=".json,application/json";fi.hidden=true;io.appendChild(fi);mk("Загрузить файл",()=>fi.click());
-    fi.onchange=async()=>{const f0=fi.files[0];if(!f0)return;try{const o=JSON.parse(await f0.text());if(!o||o.type!=="cvfx-settings"||!o.data)throw 0;KEYS.forEach(k=>{if(k in o.data)localStorage.setItem(k,JSON.stringify(o.data[k]));else if(o.raw&&typeof o.raw[k]==="string")localStorage.setItem(k,o.raw[k])});location.reload()}catch(e){if(typeof toast==="function")toast("Это не файл настроек CustomVFX",1)}};
+    // a file that is not ours, or a browser that runs out of room halfway, leaves the old settings as they were
+    fi.onchange=async()=>{const f0=fi.files[0];fi.value="";if(!f0)return;const say=t=>{if(typeof toast==="function")toast(t,1)};let o;try{o=JSON.parse(await f0.text())}catch(e){o=null}
+      if(!o||o.type!=="cvfx-settings"||!o.data||typeof o.data!=="object")return say("Это не файл настроек CustomVFX");
+      const old={};KEYS.forEach(k=>{try{old[k]=localStorage.getItem(k)}catch(e){old[k]=null}});
+      try{KEYS.forEach(k=>{if(k in o.data)localStorage.setItem(k,JSON.stringify(o.data[k]));else if(o.raw&&typeof o.raw[k]==="string")localStorage.setItem(k,o.raw[k])})}
+      catch(e){KEYS.forEach(k=>{try{localStorage.removeItem(k)}catch(e2){}});KEYS.forEach(k=>{try{if(old[k]!=null)localStorage.setItem(k,old[k])}catch(e2){}});return say("Браузер не дал сохранить настройки: не хватило места. Старые настройки остались")}
+      location.reload()};
     body.appendChild(row("Мои настройки",io))}
   const foot=document.createElement("div");foot.className="pf-foot";const btn=(t,cls,fn)=>{const b=document.createElement("button");b.type="button";b.textContent=tr(t);if(cls)b.className=cls;b.onclick=fn;foot.appendChild(b);return b};
   if(first){btn("Пропустить","grow",()=>{PR.set({setup:1,tour:1});dlg.close()});btn("Начать тур","pri",()=>{PR.set({setup:1});dlg.close();sfx("up");startTour()})}
