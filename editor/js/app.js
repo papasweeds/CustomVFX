@@ -482,8 +482,8 @@ const hx=v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,"0")
 const outName=()=>IMG.name+"_"+P.fx+(P.reverse&&!S.loop?"_rev":"");
 
 /* ---------- sprite sheet ---------- */
-function buildSheet(){
-  const L=sheetLayout(),nm=outName(),pack=$("pack").checked;
+function buildSheet(nmo){ // nmo: the developer pack passes its template name, so frame keys and the animation match its files
+  const L=sheetLayout(),nm=nmo||outName(),pack=$("pack").checked;
   if(!pack&&(L.w>8192||L.h>8192))throw new Error("Лист "+L.w+"×"+L.h+" больше 8192 px — уменьши Scale или FPS или включи плотную упаковку");
   const fr=mk(L.fw,L.fh),fc=fr.getContext("2d",{willReadFrequently:true}),frames={},names=[];let sheet,sc;
   if(!pack){sheet=mk(L.w,L.h);sc=sheet.getContext("2d")}const cut=[];

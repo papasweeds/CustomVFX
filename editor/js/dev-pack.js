@@ -82,8 +82,7 @@ async function devGif(){const keep=P.scale,fw=FW();P.scale=Math.min(keep,Math.ma
 async function devPack(){const base=devBase(),files=[],I=devInfo(),pk={base,files};
   // sprite sheet
   say("Для разработчика: спрайт-лист…");await nextFrame();
-  const b=buildSheet();if(b.sheets){for(const q of b.sheets){const n=q.name.replace(outName(),base);q.json.meta.image=q.json.meta.image.replace(outName(),base);
-      if(q.json.meta.related_multi_packs)q.json.meta.related_multi_packs=q.json.meta.related_multi_packs.map(r=>r.replace(outName(),base));
+  const b=buildSheet(base);if(b.sheets){for(const q of b.sheets){const n=q.name;
       files.push({name:"sheet/"+n+".png",data:await outPng(q.sheet)},{name:"sheet/"+n+".json",data:txt(JSON.stringify(q.json))})}pk.sheet={multi:true,count:b.sheets.length}}
   else{b.json.meta.image=base+"_sheet.png";files.push({name:"sheet/"+base+"_sheet.png",data:await outPng(b.sheet)},{name:"sheet/"+base+"_sheet.json",data:txt(JSON.stringify(b.json))});
     pk.sheet={multi:false,anim:Object.keys(b.json.animations)[0],packed:b.json.meta.packed,cols:b.json.meta.columns,rows:b.json.meta.rows}}
