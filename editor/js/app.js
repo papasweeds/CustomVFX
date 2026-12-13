@@ -1,7 +1,7 @@
 "use strict";
 // UI: playback, gallery, panel, export
 const cv=$("cv"),cx2=cv.getContext("2d");let vs=1;
-const rt=t=>P.reverse&&!S.loop?Math.max(0,S.duration-(S.tail||0)-t):t;
+const rt=t=>P.reverse&&!S.loop?Math.max(0,S.duration-Math.max(0,(S.tail||0)-(S.lover||0))-t):t;
 // PQ is the preview quality: the canvas is rendered smaller and stretched by CSS when frames get slow
 let PQ=1,pqE=16,pqT=0,pqHold=0,edit=null;
 // preview zoom and pan: VZ.auto is a share of "fits the window" (follows resizing), otherwise VZ.z is screen px per image px
@@ -60,7 +60,7 @@ function drawTile(k,t){
   const b=tbuf.getContext("2d");b.setTransform(1,0,0,1,0,0);b.clearRect(0,0,fw,fh);render(b,rt(t),ts);
   x.clearRect(0,0,TILE,TILE);x.drawImage(tbuf,(TILE-fw)>>1,(TILE-fh)>>1);
 }
-function selectFx(k){edit=null;cur=k;ensure(k);PL.t=0;PL.hold=0;$("fx").value=k;$("fxname").textContent=FX[k].name;fitScale();buildPanel();stats();fit();for(const f in tiles)tiles[f].el.classList.toggle("on",f===k);pList();
+function selectFx(k){if(!own(FX,k))return;edit=null;cur=k;ensure(k);PL.t=0;PL.hold=0;$("fx").value=k;$("fxname").textContent=FX[k].name;fitScale();buildPanel();stats();fit();for(const f in tiles)tiles[f].el.classList.toggle("on",f===k);pList();
   try{history.replaceState(null,"","#"+k);if(parent!==window)parent.postMessage({cvfx:"fx",id:k},location.origin)}catch(e){}}
 const GALG=[["Основные","Основные эффекты"],["Огонь","Мультяшный огонь"],["Движение","Движение символа"],["3D","Псевдо-3D"],["Боевые","Боевые VFX — вихри, молния, руны, удары"],["Орбы","Магические орбы — циклы"],["UI и удары","UI и удары — взрывы, дым, баффы, рамки"],["Загруженные","Загруженные из файла"]];
 const galGroup=k=>FX[k].kit||FX[k].sp?({combat:4,orb:5,ui:6}[FX[k].grp]??7):FX[k].toon?1:FX[k].tf?(FX[k].name[0]==="3"?3:2):0;
@@ -242,8 +242,8 @@ const pStore=()=>{try{localStorage.setItem(PKEY,JSON.stringify(UP))}catch(e){toa
 // presets and settings links: the main effect's values, plus each timeline layer's own values (in layP), so the layers come back as tuned
 function snapOf(p){const o={};for(const k in p){const v=p[k],t=typeof v;if(PSKIP.includes(k)||(t!=="number"&&t!=="string"&&t!=="boolean"))continue;o[k]=pxKey(k)&&t==="number"?+(v/IMG.K).toFixed(3):v}return o}
 function snap(){const p=CTX[cur].P,o=snapOf(p),lp={};for(const l of layParse(p.lay))if(CTX[l.fx]&&CTX[l.fx].P!==p)lp[l.fx]=snapOf(CTX[l.fx].P);if(Object.keys(lp).length)o.layP=JSON.stringify(lp);return o}
-function applyVals(p,o){for(const k in o){if(!(k in p)||PSKIP.includes(k)||typeof o[k]!==typeof p[k])continue;p[k]=pxKey(k)?nice(o[k]*IMG.K):o[k]}if("pad" in o&&!("padX" in o))p.padX=p.padY=p.pad}
-function applySnap(o){const p=CTX[cur].P;applyVals(p,o);if(typeof o.layP==="string"){let lp={};try{lp=JSON.parse(o.layP)||{}}catch(e){}for(const fx in lp)if(CTX[fx]&&CTX[fx].P!==p&&lp[fx]&&typeof lp[fx]==="object"){applyVals(CTX[fx].P,lp[fx]);CTX[fx].dirty=true;CTX[fx].poster=true}}use(cur);buildPanel();changed()}
+function applyVals(p,o){for(const k in o){if(!own(o,k)||!own(p,k)||PSKIP.includes(k)||typeof o[k]!==typeof p[k]||(typeof o[k]==="number"&&!isFinite(o[k])))continue;p[k]=pxKey(k)?nice(o[k]*IMG.K):o[k]}if("pad" in o&&!("padX" in o))p.padX=p.padY=p.pad}
+function applySnap(o){const p=CTX[cur].P;applyVals(p,o);if(typeof o.layP==="string"){let lp={};try{lp=JSON.parse(o.layP)||{}}catch(e){}for(const fx in lp)if(own(lp,fx)&&own(CTX,fx)&&CTX[fx].P!==p&&lp[fx]&&typeof lp[fx]==="object"){applyVals(CTX[fx].P,lp[fx]);CTX[fx].dirty=true;CTX[fx].poster=true}}use(cur);buildPanel();changed()}
 function pList(sel){const s=$("upre"),mine=UP.filter(p=>p.fx===cur);s.innerHTML="";const o0=document.createElement("option");o0.value="";o0.textContent=mine.length?"Выбрать пресет ("+mine.length+")":"Для этого эффекта пресетов нет";s.appendChild(o0);
   mine.forEach(p=>{const o=document.createElement("option");o.value=p.id;o.textContent=p.name;s.appendChild(o)});s.value=sel&&mine.some(p=>p.id===sel)?sel:"";$("pdel").disabled=!s.value;$("pcount").textContent=mine.length||""}
 $("upre").onchange=e=>{const p=UP.find(p=>p.id===e.target.value);$("pdel").disabled=!p;if(p){applySnap(p.params);$("pname").value=p.name}};
@@ -265,11 +265,11 @@ function addLocalTile(id){applyFx(id);addTile(id);tiles[id].g=7;galSec[7].lastCh
 const UDB={open(){return this.p||(this.p=new Promise((res,rej)=>{const r=indexedDB.open("cvfx",1);r.onupgradeneeded=()=>r.result.createObjectStore("fx",{keyPath:"id"});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}))},
   async tx(mode,fn){const db=await this.open();return new Promise((res,rej)=>{const t=db.transaction("fx",mode),q=fn(t.objectStore("fx"));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error)})},
   put(o){return this.tx("readwrite",s=>s.put(o))},del(id){return this.tx("readwrite",s=>s.delete(id))},all(){return this.tx("readonly",s=>s.getAll())}};
-function askAdd(title,info){return new Promise(res=>{const d=$("fxdlg");$("fxh").textContent=title;$("fxtxt").textContent=info;d.returnValue="";d.onclose=()=>res(d.returnValue==="add"||d.returnValue==="once"?d.returnValue:null);d.showModal()})}
+function askAdd(title,info){return new Promise(res=>{const d=$("fxdlg");if(d.open){toast("Сначала ответьте на открытый вопрос",1);return res(null)}$("fxh").textContent=title;$("fxtxt").textContent=info;d.returnValue="";d.onclose=()=>res(d.returnValue==="add"||d.returnValue==="once"?d.returnValue:null);d.showModal()})}
 async function userSpine(rec,sel){const K=await spBuild(rec.json,rec.imgs),id=registerSp({id:rec.id,name:rec.name,duration:K.dur,group:"user"},K);
   if(K.anims.length>3&&!K.anims.some(a=>a.loop)){const first=(K.anims.find(a=>/^idle$/i.test(a.name))||K.anims[0]).name,v=JSON.stringify({solo:first});FX[id].preset.spEd=v;CTX[id].P.spEd=v;CTX[id].dirty=true}FX[id].user=rec.id;if(sel)addLocalTile(id);else{applyFx(id);addTile(id);tiles[id].g=7;galSec[7].lastChild.appendChild(tiles[id].el)}return id}
 // a loaded preset never takes the place of an effect that is already there: its id gets a number
-function userKit(rec,sel){const base=String(rec.json&&rec.json.id||"").replace(/[^a-zA-Z0-9_]/g,"_");if(base&&KIT[base]){let n=2;while(KIT[base+"_"+n])n++;rec.json=Object.assign({},rec.json,{id:base+"_"+n})}const r=addKit(Object.assign({},rec.json,{group:"user"})),id=registerKit(r.id);FX[id].user=rec.id;if(sel)addLocalTile(id);else{applyFx(id);addTile(id);tiles[id].g=7;galSec[7].lastChild.appendChild(tiles[id].el)}return r}
+function userKit(rec,sel){let base=String(rec.json&&rec.json.id||"").replace(/[^a-zA-Z0-9_]/g,"_");if(!base){base="kit_"+String(rec.id||Date.now().toString(36)).replace(/[^a-zA-Z0-9_]/g,"_");rec.json=Object.assign({},rec.json,{id:base})}if(KIT[base]){let n=2;while(KIT[base+"_"+n])n++;rec.json=Object.assign({},rec.json,{id:base+"_"+n})}const r=addKit(Object.assign({},rec.json,{group:"user"})),id=registerKit(r.id);FX[id].user=rec.id;if(sel)addLocalTile(id);else{applyFx(id);addTile(id);tiles[id].g=7;galSec[7].lastChild.appendChild(tiles[id].el)}return r}
 async function intakeFiles(files,hint){
   const names=Object.keys(files),proj=names.some(n=>/\.(spine|skel)$/i.test(n)),plural=(n,a,b,c)=>n+" "+(n%10===1&&n%100!==11?a:n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?b:c);
   let sp=await spRead(files,hint);if(!sp&&names.some(n=>/\.png$/i.test(n))&&(proj||names.filter(n=>/\.png$/i.test(n)).length>1||!names.some(n=>/\.json$/i.test(n))))sp=await seqRead(files,hint);
@@ -281,8 +281,8 @@ async function intakeFiles(files,hint){
     if(SPFX[rec.id])rec.id+="_"+Date.now().toString(36);await userSpine(rec,true);if(how==="add"){try{await UDB.put(rec);toast("Эффект «"+rec.name+"» добавлен в ваши эффекты")}catch(e){toast("Эффект открыт, но браузер не дал его сохранить",1)}}else{FX["s_"+rec.id].user=null;toast("Эффект открыт до перезагрузки страницы")}return}
   const jn=Object.keys(files).filter(n=>/\.json$/i.test(n));if(!jn.length)throw new Error("не нашёл ни скелета Spine, ни JSON-пресета");
   let o;try{o=JSON.parse(new TextDecoder().decode(files[jn[0]]))}catch(e){throw new Error("это не JSON-файл")}const fname=jn[0].split("/").pop().replace(/\.json$/i,"");
-  if(o&&o.type==="cvfx-preset"){if(!FX[o.fx])throw new Error("В библиотеке нет эффекта «"+o.fx+"»");if(!o.params||typeof o.params!=="object")throw new Error("В файле нет настроек");
-    const p={id:"p"+Date.now().toString(36),fx:o.fx,name:String(o.name||fname),params:o.params};UP.push(p);pStore();selectFx(o.fx);applySnap(p.params);pList(p.id);$("pname").value=p.name;return toast("Пресет «"+p.name+"» загружен")}
+  if(o&&o.type==="cvfx-preset"){if(!own(FX,o.fx))throw new Error("В библиотеке нет эффекта «"+o.fx+"»");if(!o.params||typeof o.params!=="object")throw new Error("В файле нет настроек");
+    const p={id:"p"+Date.now().toString(36),fx:o.fx,name:String(o.name||fname),params:o.params};selectFx(o.fx);applySnap(p.params);UP.push(p);pStore();pList(p.id);$("pname").value=p.name;return toast("Пресет «"+p.name+"» загружен")}
   if(!o||!Array.isArray(o.layers))throw new Error("в JSON нет ни скелета Spine, ни слоёв пресета (layers)");
   const how=await askAdd("Добавить «"+(o.name||fname)+"» в ваши эффекты?","JSON-пресет · "+plural(o.layers.length,"слой","слоя","слоёв")+". Правятся общие настройки пресета: время, размер, цвета, свечение.");if(!how)return;
   const rec={id:"k_"+Date.now().toString(36),kind:"kit",name:o.name||fname,json:o},r=userKit(rec,true);
@@ -385,7 +385,7 @@ function tlBuild(){const host=$("tlrows");if(tlDrag||!host)return;use(cur);const
         ...[0.5,1,1.5,2].map(v=>["Скорость ×"+v,()=>upd({sp:v}),sp===v]),"-",...[1,2,3].map(v=>["Spine покадрово: "+(v===1?"все кадры":"каждый "+v+"-й кадр"),()=>upd({ef:v}),(l.ef||1)===v]),...[1,0.75,0.5].map(v=>["Spine покадрово: картинки "+v*100+"%",()=>upd({es:v}),(l.es||1)===v]),"-",...Object.keys(BL).map(k=>["Наложение: "+BL[k],()=>upd({bl:k}),bl===k]),"-",...[1,0.75,0.5,0.25].map(v=>["Непрозрачность "+v*100+"%",()=>upd({op:v}),op===v]),"-",
         ["Выше (рисовать позже)",()=>{const L=layGet();if(i<L.length-1){[L[i],L[i+1]]=[L[i+1],L[i]];laySet(L)}}],["Ниже (рисовать раньше)",()=>{const L=layGet();if(i>0){[L[i],L[i-1]]=[L[i-1],L[i]];laySet(L)}}],["Дублировать",()=>{const L=layGet();if(L.length<6){L.splice(i+1,0,Object.assign({},l,{st:Math.round(((l.st||0)+0.2)*100)/100}));laySet(L)}}],"-",[l.off?"Включить":"Выключить",()=>upd({off:!l.off})],["Убрать слой",()=>{const L=layGet();L.splice(i,1);if(edit===l.fx)edit=null;laySet(L);buildPanel()}]]})});
   // ruler
-  const ru=$("tlruler");ru.innerHTML="";const step=[0.1,0.2,0.25,0.5,1,2,5,10].find(v=>T/v<=10)||20;for(let v=0;v<=T+1e-6;v+=step){const m=document.createElement("i");m.style.left=pc(v);m.textContent=(Math.round(v*100)/100)+"";ru.appendChild(m)}
+  const ru=$("tlruler");ru.innerHTML="";const step=isFinite(T)&&T>0?[0.1,0.2,0.25,0.5,1,2,5,10,20,30,60,120,300].find(v=>T/v<=10)||T/10:1;for(let v=0,n=0;v<=T+1e-6&&n<40;v+=step,n++){const m=document.createElement("i");m.style.left=pc(v);m.textContent=(Math.round(v*100)/100)+"";ru.appendChild(m)}
   $("tlcount").textContent=layGet().length||"";use(cur)}
 const tf=v=>String(Math.round(v*100)/100);
 // right-click menu: items are [label, action, checked], [title] or "-"
@@ -436,7 +436,7 @@ function loadImage(url,name,max){
   }catch(e){rej(e)}};im.onerror=()=>rej(new Error("не удалось прочитать картинку"));im.src=url})
 }
 const IMG_MAX=640,IMG_FIT=512;
-function takeFile(f){if(!f||!/^image\//.test(f.type))return toast("Это не картинка",1);
+function takeFile(f){if(busy)return toast("Дождитесь конца выгрузки",1);if($("bigdlg").open)return toast("Сначала ответьте на открытый вопрос",1);if(!f||!/^image\//.test(f.type))return toast("Это не картинка",1);
   const u=URL.createObjectURL(f),done=()=>URL.revokeObjectURL(u),go=max=>loadImage(u,f.name,max).then(()=>{if(max)toast("Картинка уменьшена до "+IMG.W+"×"+IMG.H)}).catch(e=>toast(e.message,1)).finally(done);
   const im=new Image();im.onerror=()=>{done();toast("Не удалось прочитать картинку",1)};
   im.onload=()=>{const w=im.naturalWidth,h=im.naturalHeight;if(Math.max(w,h)<=IMG_MAX)return go(0);
@@ -725,5 +725,5 @@ $("ex_video").onclick=()=>run(async()=>{const types=["video/mp4;codecs=avc1.42E0
 $("ex_json").onclick=()=>run(async()=>{if(FX[P.fx].sp)return spExport();await save(new Blob([JSON.stringify(buildRaw())],{type:"application/json"}),outName()+"_particles.json")},"JSON частиц");
 
 // the link may name one of the person's own effects, which come from the browser's database a moment later, so the link waits for them (5 s at most)
-loadImage(DEFAULT_IMG,"scarab").then(()=>{requestAnimationFrame(t=>{last=t;tick(t)});return Promise.race([USERS,new Promise(r=>setTimeout(r,5000))])}).then(()=>{const raw=decodeURIComponent(location.hash.slice(1)),cut=raw.indexOf("~"),h=cut<0?raw:raw.slice(0,cut);if(FX[h]&&h!==cur)selectFx(h);
-  if(cut>=0&&FX[h]){try{const o=JSON.parse(decodeURIComponent(escape(atob(raw.slice(cut+1).replace(/-/g,"+").replace(/_/g,"/")))));if(o&&typeof o==="object"){applySnap(o);toast("Настройки из ссылки применены")}}catch(e){toast("Ссылка с настройками повреждена",1)}}});
+loadImage(DEFAULT_IMG,"scarab").then(()=>{requestAnimationFrame(t=>{last=t;tick(t)});return Promise.race([USERS,new Promise(r=>setTimeout(r,5000))])}).then(()=>{const raw=decodeURIComponent(location.hash.slice(1)),cut=raw.indexOf("~"),h=cut<0?raw:raw.slice(0,cut);if(own(FX,h)&&h!==cur)selectFx(h);
+  if(cut>=0&&own(FX,h)){try{const o=JSON.parse(decodeURIComponent(escape(atob(raw.slice(cut+1).replace(/-/g,"+").replace(/_/g,"/")))));if(o&&typeof o==="object"){applySnap(o);toast("Настройки из ссылки применены")}}catch(e){toast("Ссылка с настройками повреждена",1)}}});

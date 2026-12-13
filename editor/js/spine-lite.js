@@ -24,7 +24,7 @@ SPL.parse=function(j){
     if(type==="path"){const n=a.vertexCount||0;if(!n||!a.vertices)return null;return{type,closed:!!a.closed,cs:a.constantSpeed!==false,len:a.lengths||[],v:a.vertices,nv:n,wt:a.vertices.length>n*2,def:an,c:[1,1,1,1]}}
     if(type!=="region"&&type!=="mesh"&&type!=="linkedmesh")return null;
     const path=a.path||a.name||an,o={type:type==="region"?"region":"mesh",path,x:a.x||0,y:a.y||0,r:(a.rotation||0)*Math.PI/180,sx:a.scaleX??1,sy:a.scaleY??1,w:a.width||0,h:a.height||0,c:SPL.hex(a.color),def:an,nm:a.name||an,seq:null};
-    if(a.sequence){const s=a.sequence;o.seq={n:Math.max(1,s.count||1),start:s.start??1,digits:s.digits||0,setup:s.setup||0}}
+    if(a.sequence){const s=a.sequence;o.seq={n:Math.max(1,Math.min(1000,Math.round(+s.count)||1)),start:Math.round(+(s.start??1))||0,digits:Math.max(0,Math.min(8,Math.round(+s.digits)||0)),setup:Math.max(0,Math.round(+s.setup)||0)}}
     if(type==="linkedmesh"){o.link={parent:a.parent,skin:a.skin||"default",tl:a.timelines??a.deform??true};return o}
     if(type==="mesh"){if(!a.uvs||!a.vertices||!a.triangles)return null;o.uv=a.uvs;o.v=a.vertices;o.tri=a.triangles;o.nv=a.uvs.length>>1;o.wt=a.vertices.length!==a.uvs.length}
     return o};
@@ -61,24 +61,24 @@ SPL.parse=function(j){
   const skinNames=skl.map(s=>s.name).filter(n=>n!=="default"),skinName=skinNames[0]||"default";setSkin(skinName);
   const K={bones,slots,atts,paths,img:{},anims:[],dur:0,ref:(j.skeleton&&j.skeleton.referenceScale)??100,ph:PH.length?cons.map(c=>c.kind===3?SPL.phNew():null):null,tint:new Map(),tintPx:0,skinNames,skin:skinName,cons,act,cact,unsup,seqPath,
     setSkin:n=>{if(n&&n!==K.skin&&(rawSkins[n]||n==="default")){K.skin=n;setSkin(n)}}};
-  const key=(k,v)=>({t:k.time||0,c:k.curve,v});
+  const key=(k,v)=>({t:Math.min(3600,Math.max(0,+k.time||0)),c:k.curve,v});
   const BT={rotate:[0,k=>[k.value??k.angle??0]],translate:[1,k=>[k.x||0,k.y||0]],translatex:[2,k=>[k.value||0]],translatey:[3,k=>[k.value||0]],scale:[4,k=>[k.x??1,k.y??1]],scalex:[5,k=>[k.value??1]],scaley:[6,k=>[k.value??1]],
     shear:[7,k=>[k.x||0,k.y||0]],shearx:[8,k=>[k.value||0]],sheary:[9,k=>[k.value||0]]};
   const SEQ={hold:0,once:1,loop:2,pingpong:3,onceReverse:4,loopReverse:5,pingpongReverse:6};
   for(const name in j.animations||{}){const A=j.animations[name],o={name,dur:0,loop:/^loop/i.test(name),bones:[],slots:[],deform:[],seq:[],ik:[],tf:[],pc:[],ph:[],phr:[],order:null,ev:[]},end=q=>{if(q&&q.length)o.dur=Math.max(o.dur,q[q.length-1].t)};
     for(const bn in A.bones||{}){const i=bi[bn];if(i==null)continue;const T=A.bones[bn],e={i,tl:[]};
       for(const tn in T){const keys=T[tn];if(!Array.isArray(keys)||!keys.length)continue;
-        if(tn==="inherit"){e.tl.push({k:10,keys:keys.map(k=>({t:k.time||0,c:"stepped",v:[SPL.INH[k.inherit]||0]}))});end(e.tl[e.tl.length-1].keys);continue}
+        if(tn==="inherit"){e.tl.push({k:10,keys:keys.map(k=>({t:Math.min(3600,Math.max(0,+k.time||0)),c:"stepped",v:[SPL.INH[k.inherit]||0]}))});end(e.tl[e.tl.length-1].keys);continue}
         const d=BT[tn];if(!d)continue;e.tl.push({k:d[0],keys:keys.map(k=>key(k,d[1](k)))});end(e.tl[e.tl.length-1].keys)}
       if(e.tl.length)o.bones.push(e)}
     for(const sn in A.slots||{}){const i=si[sn];if(i==null)continue;const T=A.slots[sn],e={i};
-      if(T.attachment)e.at=T.attachment.map(k=>({t:k.time||0,n:k.name??null}));
+      if(T.attachment)e.at=T.attachment.map(k=>({t:Math.min(3600,Math.max(0,+k.time||0)),n:k.name??null}));
       const rgba=T.rgba||(T.rgba2&&T.rgba2.map(k=>Object.assign({},k,{color:k.light}))),rgb=T.rgb||(T.rgb2&&T.rgb2.map(k=>Object.assign({},k,{color:k.light})));
       if(rgba)e.co=rgba.map(k=>key(k,SPL.hex(k.color)));
       else if(rgb)e.c3=rgb.map(k=>key(k,SPL.hex((k.color||"ffffff")+"ff").slice(0,3)));
       if(T.alpha)e.al=T.alpha.map(k=>key(k,[k.value??1]));
       // the dark colour of two-colour tint; its curves follow the light ones (4 channels in rgba2, 3 in rgb2)
-      const dk=T.rgba2?[T.rgba2,16]:T.rgb2?[T.rgb2,12]:null;if(dk&&slots[i].d)e.dk=dk[0].map(k=>({t:k.time||0,c:Array.isArray(k.curve)?k.curve.slice(dk[1]):k.curve,v:SPL.hex((k.dark||"000000")+"ff").slice(0,3)}));
+      const dk=T.rgba2?[T.rgba2,16]:T.rgb2?[T.rgb2,12]:null;if(dk&&slots[i].d)e.dk=dk[0].map(k=>({t:Math.min(3600,Math.max(0,+k.time||0)),c:Array.isArray(k.curve)?k.curve.slice(dk[1]):k.curve,v:SPL.hex((k.dark||"000000")+"ff").slice(0,3)}));
       end(e.at);end(e.co);end(e.c3);end(e.al);end(e.dk);o.slots.push(e)}
     for(const cn in A.ik||{}){const c=ci["i:"+cn],keys=A.ik[cn];if(c==null||!keys||!keys.length)continue;
       const e={c,keys:keys.map(k=>Object.assign(key(k,[k.mix??1,k.softness||0]),{bend:k.bendPositive===false?-1:1,comp:!!k.compress,str:!!k.stretch}))};end(e.keys);o.ik.push(e)}
@@ -90,14 +90,14 @@ SPL.parse=function(j){
     // physics timelines: inertia, strength, damping, mass, wind, gravity, mix (an empty constraint name is the global one) and reset keys
     for(const cn in A.physics||{}){const c=cn===""?-1:ci["ph:"+cn],T=A.physics[cn];if(c==null||!T)continue;
       for(const tn in T){const keys=T[tn];if(!Array.isArray(keys)||!keys.length)continue;
-        if(tn==="reset"){const r=keys.map(k=>Math.fround(k.time||0));o.phr.push({c,r});o.dur=Math.max(o.dur,r[r.length-1]);continue}
+        if(tn==="reset"){const r=keys.map(k=>Math.fround(Math.min(3600,Math.max(0,+k.time||0))));o.phr.push({c,r});o.dur=Math.max(o.dur,r[r.length-1]);continue}
         const q=SPL.PHK[tn];if(q==null)continue;const e={c,q,keys:keys.map(k=>key(k,[k.value||0]))};end(e.keys);o.ph.push(e)}}
     const DA=A.attachments||A.deform||{};for(const dsk in DA){const D=DA[dsk]||{};
       for(const sn in D){const i=si[sn];if(i==null)continue;for(const an in D[sn]){const d=D[sn][an],keys=Array.isArray(d)?d:d.deform;
         if(keys&&keys.length){const e={i,an,keys:keys.map(k=>Object.assign(key(k,k.vertices||[]),{off:k.offset||0}))};end(e.keys);o.deform.push(e)}
-        if(!Array.isArray(d)&&d.sequence&&d.sequence.length){const e={i,an,keys:d.sequence.map(k=>({t:k.time||0,m:SEQ[k.mode]||0,idx:k.index||0,dl:k.delay||0}))};end(e.keys);o.seq.push(e)}}}}
-    if(A.drawOrder||A.draworder){o.order=(A.drawOrder||A.draworder).map(k=>({t:k.time||0,offs:(k.offsets||[]).map(f=>[si[f.slot],f.offset]).filter(f=>f[0]!=null)}));end(o.order)}
-    if(A.events){o.ev=A.events.map(k=>({t:k.time||0,name:k.name,i:k.int,f:k.float,s:k.string}));end(o.ev)}
+        if(!Array.isArray(d)&&d.sequence&&d.sequence.length){const e={i,an,keys:d.sequence.map(k=>({t:Math.min(3600,Math.max(0,+k.time||0)),m:SEQ[k.mode]||0,idx:k.index||0,dl:k.delay||0}))};end(e.keys);o.seq.push(e)}}}}
+    if(A.drawOrder||A.draworder){o.order=(A.drawOrder||A.draworder).map(k=>({t:Math.min(3600,Math.max(0,+k.time||0)),offs:(k.offsets||[]).map(f=>[si[f.slot],f.offset]).filter(f=>f[0]!=null)}));end(o.order)}
+    if(A.events){o.ev=A.events.map(k=>({t:Math.min(3600,Math.max(0,+k.time||0)),name:k.name,i:k.int,f:k.float,s:k.string}));end(o.ev)}
     K.dur=Math.max(K.dur,o.dur);K.anims.push(o)}
   const nb=bones.length,F=()=>new Float64Array(nb),ns=slots.length;
   K.st={lx:F(),ly:F(),lr:F(),lsx:F(),lsy:F(),lshx:F(),lshy:F(),inh:new Uint8Array(nb),ax:F(),ay:F(),ar:F(),asx:F(),asy:F(),ashx:F(),ashy:F(),w:new Float64Array(nb*6),act,

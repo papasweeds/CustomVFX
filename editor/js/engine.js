@@ -48,7 +48,7 @@ function prepImage(){
   IMG.area=Math.max(1,area);
 }
 function build(){
-  if(!IMG.src)return;Object.assign(S,blankS(),{src:IMG.src,srcR:IMG.src,data:IMG.data,W:IMG.W,H:IMG.H,rowExt:IMG.rowExt,colExt:IMG.colExt,tail:0});
+  if(!IMG.src)return;Object.assign(S,blankS(),{src:IMG.src,srcR:IMG.src,data:IMG.data,W:IMG.W,H:IMG.H,rowExt:IMG.rowExt,colExt:IMG.colExt,tail:0,lover:0});
   if(P.fx==="glint")buildGlint();
   else if(FX[P.fx].kit)buildKit();
   else if(FX[P.fx].sp)buildSp();
@@ -310,15 +310,15 @@ function compose(masks,fw,fh,s,glow,gr){ // flat cartoon layers + outline + opti
 }
 // Layers: other effects (VFX presets and Spine) drawn over this one, each from its own start time. P.lay is JSON [{fx,st,off}].
 const LAYP=new Map(),LAYC=[];let LAYDEPTH=0;
-function layParse(str){if(!str)return LAYP.none||(LAYP.none=[]);let v=LAYP.get(str);if(!v){try{v=JSON.parse(str)}catch(e){v=[]}if(!Array.isArray(v))v=[];v=v.filter(l=>l&&typeof l.fx==="string");if(LAYP.size>200)LAYP.clear();LAYP.set(str,v)}return v}
+function layParse(str){if(!str)return LAYP.none||(LAYP.none=[]);let v=LAYP.get(str);if(!v){try{v=JSON.parse(str)}catch(e){v=[]}if(!Array.isArray(v))v=[];const cl=(x,a,b,d)=>{x=+x;return isFinite(x)?Math.max(a,Math.min(b,x)):d};v=v.filter(l=>l&&typeof l.fx==="string").map(l=>{const o=Object.assign({},l,{st:cl(l.st,0,600,0),sp:cl(l.sp,0.1,8,1),off:!!l.off});if("op" in l)o.op=cl(l.op,0,1,1);for(const k of ["ef","es"])if(k in l)o[k]=cl(l[k],0,600,0);return o});if(LAYP.size>200)LAYP.clear();LAYP.set(str,v)}return v}
 function layBuild(k){const C=CTX[k],bP=P,bS=S;if(C.dirty){P=C.P;S=C.S;try{padNorm();build();C.dirty=false;S.baseDur=S.duration}finally{P=bP;S=bS}}return C.S.baseDur||C.S.duration||0}
-function layDur(){const L=layParse(P.lay);if(!L.length||LAYDEPTH)return;const b=S.baseDur||S.duration;let d=b;for(const l of L){if(l.off||!CTX[l.fx]||CTX[l.fx].P===P)continue;d=Math.max(d,(l.st||0)+layBuild(l.fx)/(l.sp||1))}if(S.tail)S.tail=Math.max(0,S.tail-(d-b));S.duration=d}
+function layDur(){const L=layParse(P.lay);if(!L.length||LAYDEPTH)return;const b=S.baseDur||S.duration;let d=b;for(const l of L){if(l.off||!CTX[l.fx]||CTX[l.fx].P===P)continue;d=Math.max(d,(l.st||0)+layBuild(l.fx)/(l.sp||1))}S.lover=d-b;S.duration=d}
 function render(ctx,t,s){
   const L=LAYDEPTH?[]:layParse(P.lay);if(!L.length)return renderOne(ctx,t,s);
   const bP=P,bS=S,bd=S.baseDur||S.duration,fw=Math.round(FW()*s),fh=Math.round(FH()*s);
   renderOne(ctx,S.loop?t%bd:Math.min(t,bd),s);LAYDEPTH++;let i=0;
   // the effect's own P and S always come back, even when a layer fails to draw
-  try{for(const l of L){const C=CTX[l.fx];i++;if(l.off||!C||C.P===bP||!FX[l.fx])continue;if(FX[l.fx].sp&&typeof SPFX!=="undefined"&&SPFX[FX[l.fx].sp].state===0)loadSp(FX[l.fx].sp);
+  try{for(const l of L){const C=CTX[l.fx];i++;if(l.off||!C||C.P===bP||!FX[l.fx])continue;if(FX[l.fx].sp&&typeof SPFX!=="undefined"&&(SPFX[FX[l.fx].sp].state===0||SPFX[FX[l.fx].sp].state===3))loadSp(FX[l.fx].sp);
     const d=layBuild(l.fx);P=C.P;S=C.S;let te=(t-(l.st||0))*(l.sp||1);
     if(te>=0&&(S.loop||te<=d+1e-6)){if(S.loop)te%=d;const w=Math.round(FW()*s),h=Math.round(FH()*s),c=LAYC[i]||(LAYC[i]=document.createElement("canvas"));if(c.width!==w||c.height!==h){c.width=w;c.height=h}
       const g=c.getContext("2d"),was=P.kOnly;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);P.kOnly=true;try{renderOne(g,te,s)}finally{P.kOnly=was}ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=l.op==null?1:l.op;ctx.globalCompositeOperation=l.bl==="add"?"lighter":l.bl==="screen"?"screen":l.bl==="multiply"?"multiply":"source-over";ctx.drawImage(c,Math.round((fw-w)/2),Math.round((fh-h)/2));ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over"}}}
