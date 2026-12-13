@@ -213,7 +213,7 @@ function buildPanel(){
     blast:"Огненный удар рисуется процедурно и выгружается спрайт-листом. Это цикл с паузой.",
     slash:"В Spine уходят две половины с разлётом и вращением, белая вспышка в момент разреза (копии половин, additive, двухцветная окраска) и искры разреза (additive-слоты). Клинок и раскалённый край — только в спрайт-листе.",
     stars:"В Spine уходит всё: картинка и звёзды отдельными картинками, по кости на звезду.",
-    aura:"В Spine уходит всё: картинка, контур и волны одной доп. картинкой (несколько костей).",
+    aura:"В Spine уходит всё: картинка, контур, волны и мягкое свечение под ними (две доп. картинки, несколько костей).",
     dissolve0:"",
     dissolve:"В Spine уходят частицы целиком, свечение — additive-слотами с картинкой _glow. Мерцание — только в спрайт-листе."}[P.fx]||
     "В Spine уходят частицы (движение, окраска, размер, вращение, скругление), свечение — additive-слотами с картинкой _glow, языки пламени и искры — additive-слотами (кость на каждый). Окраска двухцветная (tint black); без неё в движке частицы будут темнее. Молнии и мерцание — только в спрайт-листе.");
@@ -579,14 +579,20 @@ function buildSpine(){
   }
   if(P.fx==="aura"){
     const m=S.silM,halo=mk(Math.round((W+2*m)*s),Math.round((H+2*m)*s)),hx2=halo.getContext("2d");hx2.imageSmoothingEnabled=true;
-    if(P.auGlow>0){const k=Math.max(2,P.auW*s*0.9),g=mk(Math.ceil(halo.width/k),Math.ceil(halo.height/k)),gx=g.getContext("2d");gx.drawImage(S.sil,0,0,g.width,g.height);hx2.globalAlpha=Math.min(1,P.auGlow);hx2.drawImage(g,0,0,halo.width,halo.height);hx2.globalAlpha=1}
     hx2.drawImage(S.sil,0,0,halo.width,halo.height);
-    const an=nm+"_aura",bones=[{name:"root"}],slots=[],att={},ab={},as={},D=S.duration;
+    const an=nm+"_aura",bones=[{name:"root"}],slots=[],att={},ab={},as={},D=S.duration,imgs=[{name:an,canvas:halo}];
+    // the preview blurs all the waves together once and lays that under them, brighter on the pulse; blur adds up layer by layer,
+    // so each wave gets a blurred twin under the waves with the wave's alpha × the glow's
+    if(P.auGlow>0){const k=Math.max(2,P.auW*s*0.9),g=mk(Math.ceil(halo.width/k),Math.ceil(halo.height/k)),gx=g.getContext("2d");gx.imageSmoothingEnabled=true;gx.imageSmoothingQuality="high";gx.drawImage(S.sil,0,0,g.width,g.height);
+      const gl=mk(halo.width,halo.height),gl2=gl.getContext("2d");gl2.imageSmoothingEnabled=true;gl2.imageSmoothingQuality="high";gl2.drawImage(g,0,0,halo.width,halo.height);const gn=nm+"_aura_glow";imgs.push({name:gn,canvas:gl});
+      for(let k=0;k<=P.auN;k++){const id=(k<P.auN?"echo"+k:"outline")+"_glow";bones.push({name:id,parent:"root"});slots.push({name:id,bone:id,attachment:gn});att[id]={[gn]:{width:halo.width,height:halo.height}};
+        ab[id]={scale:sampleKeys(D,(t,tm)=>{const st=auraState(t),v=k<P.auN?st.ech[k].sc:st.osc;return{time:tm,x:R(v,4),y:R(v,4)}})};
+        as[id]={alpha:sampleKeys(D,(t,tm)=>{const st=auraState(t);return{time:tm,value:R((k<P.auN?st.ech[k].al:st.oal)*Math.min(1,P.auGlow*(0.4+0.6*st.pulse)),3)}})}}}
     for(let k=0;k<=P.auN;k++){const id=k<P.auN?"echo"+k:"outline";bones.push({name:id,parent:"root"});slots.push({name:id,bone:id,attachment:an});att[id]={[an]:{width:halo.width,height:halo.height}};
       ab[id]={scale:sampleKeys(D,(t,tm)=>{const st=auraState(t),v=k<P.auN?st.ech[k].sc:st.osc;return{time:tm,x:R(v,4),y:R(v,4)}})};
       as[id]={alpha:sampleKeys(D,(t,tm)=>{const st=auraState(t);return{time:tm,value:R(k<P.auN?st.ech[k].al:st.oal,3)}})}}
     bones.push({name:"img",parent:"root"});slots.push({name:"img",bone:"img",attachment:nm});att.img={[nm]:{width:iw,height:ih}};
-    return spineWrap(bones,slots,att,{slots:as,bones:ab},iw,ih,false,[{name:an,canvas:halo}]);
+    return spineWrap(bones,slots,att,{slots:as,bones:ab},iw,ih,false,imgs);
   }
   const parts=isParts(),rnd=parts&&P.round>0,tint=parts&&P.tintAmt>0;let C="ffffff";
   const glowOn=parts&&P.glow>0,gstep=Math.max(1,Math.ceil(S.order.length/140)),gslots=[],gname=nm+"_glow",extra=[];
