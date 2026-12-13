@@ -30,9 +30,20 @@ function finish(p){
   for(let u=dt;u<8;u+=dt){const al=alphaOf(p,p.t0+u);if(fade<0&&al<0.999)fade=u-dt;if(al<=0){end=u;break}}
   if(end<0)end=8;if(fade<0)fade=end;
   p.tFade=p.t0+fade;p.tEnd=p.t0+end;
-  const n=(p.part&&P.life>0)?6:4,keys=[];
-  for(let k=0;k<=n;k++){const tt=p.tFade+(p.tEnd-p.tFade)*k/n;keys.push([tt,k===0?1:k===n?0:alphaOf(p,tt)])}
-  p.keys=keys;
+  // only the exports read the fade keys, so they are worked out on first use (with this effect's settings), keeping rebuilds while dragging a slider fast
+  const P0=P,S0=S;let K=null;
+  Object.defineProperty(p,"keys",{configurable:true,enumerable:true,get(){if(!K){const sp=P,ss=S;P=P0;S=S0;try{K=fadeKeys(p)}finally{P=sp;S=ss}}return K}});
+}
+function fadeKeys(p){
+  // the fade as straight pieces for the exports: a 30 Hz grid, each step split in halves (down to 1/480 s) where the curve leaves the straight line by more than 0.015,
+  // then thinned to the fewest points that stay within 0.015 (a piece that brushes the frame's soft edge, or holds and then drops at the end, keeps its shape)
+  const L=p.tEnd-p.tFade,A=t=>t<=p.tFade?1:t>=p.tEnd?0:alphaOf(p,t),sm=[[p.tFade,1]],EPS=0.015,MIN=1/480;
+  const sub=(ta,va,tb,vb)=>{const h=tb-ta;if(h>MIN){const tm=ta+h/2,vm=A(tm),q1=A(ta+h/4),q3=A(ta+h*3/4);
+    if(Math.abs(vm-(va+vb)/2)>EPS||Math.abs(q1-(va*3+vb)/4)>EPS||Math.abs(q3-(va+vb*3)/4)>EPS){sub(ta,va,tm,vm);sub(tm,vm,tb,vb);return}}sm.push([tb,vb])};
+  const n=Math.max(1,Math.ceil(L*30));let tp=p.tFade,vp=1;for(let k=1;k<=n;k++){const tt=p.tFade+L*k/n,vv=k===n?0:A(tt);sub(tp,vp,tt,vv);tp=tt;vp=vv}
+  const m=sm.length-1,keep=new Uint8Array(m+1);keep[0]=keep[m]=1;const st=[[0,m]];
+  while(st.length){const [a,b]=st.pop();let w=-1,e=EPS;for(let k=a+1;k<b;k++){const v=sm[a][1]+(sm[b][1]-sm[a][1])*(sm[k][0]-sm[a][0])/(sm[b][0]-sm[a][0]),d=Math.abs(sm[k][1]-v);if(d>e){e=d;w=k}}if(w>0){keep[w]=1;st.push([a,w],[w,b])}}
+  return sm.filter((q,k)=>keep[k]);
 }
 function waveU(cx,cy){return P.dir==="down"?cy:P.dir==="up"?1-cy:P.dir==="left"?cx:P.dir==="right"?1-cx:0}
 const waveT=(cx,cy,j)=>Math.max(0,P.delay+P.sweep*ezInv(waveU(cx,cy))+(j-0.5)*P.jitter*Math.max(P.sweep,0.4));
