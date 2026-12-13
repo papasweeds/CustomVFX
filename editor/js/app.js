@@ -136,6 +136,7 @@ function applyFx(fx){
   const c=CTX[fx],p=c.P,pr=FX[fx].preset,keep={scale:p.scale,fps:p.fps,smooth:p.smooth};Object.assign(p,BASE,pr,keep);if(FX[fx].toon||fx==="blast")Object.assign(p,PAL[p.toonPal]);
   for(const k of PXKEYS)p[k]=nice(p[k]*IMG.K);if("pad" in pr){p.pad=Math.round(pr.pad*IMG.K);p.soft=Math.round(pr.soft*IMG.K)}p.padX=p.padY=p.pad;c.dirty=true;c.poster=true;
 }
+function rescaleFx(fx,r){const c=CTX[fx],p=c.P;for(const k in p)if(pxKey(k)&&typeof p[k]==="number")p[k]=k==="pad"||k==="padX"||k==="padY"||k==="soft"?Math.round(p[k]*r):nice(p[k]*r);c.dirty=true;c.poster=true}
 // eyedropper: the browser's screen picker where it exists, otherwise one click on the stage
 async function pickColor(set){
   if(window.EyeDropper){try{const r=await new EyeDropper().open(),m=/^#[0-9a-f]{6}/i.exec(r.sRGBHex||"");if(m){set(m[0].toLowerCase());return}}catch(e){if(e&&e.name==="AbortError")return}}
@@ -171,7 +172,7 @@ function addRow(host,it){
   }else{
     d.className="line";
     if(it.type==="color"){d.className="line col";d.innerHTML="<label for='c_"+it.k+"'>"+it.l+"</label><span class='colbox'><input type='color' id='c_"+it.k+"' value='"+P[it.k]+"'><code></code><button type='button' class='ic pip' aria-label='Пипетка' title='Пипетка: взять цвет с экрана'><svg viewBox='0 0 20 20' aria-hidden='true'><path d='M12.5 4.5l3 3M11 6l3 3-6.8 6.8-3.4.6.6-3.4z'/><path d='M13.2 3.8a1.6 1.6 0 0 1 2.3 0l.7.7a1.6 1.6 0 0 1 0 2.3L14.5 8.5l-3-3z'/></svg></button></span>";
-      const ci=d.querySelector("input"),code=d.querySelector("code"),setC=v=>{P[it.k]=v;ci.value=v;code.textContent=v.toUpperCase();changed()};code.textContent=String(P[it.k]).toUpperCase();ci.oninput=()=>setC(ci.value);d.querySelector(".pip").onclick=()=>pickColor(setC);host.appendChild(d);return}
+      const ci=d.querySelector("input"),code=d.querySelector("code"),tgt=P,setC=v=>{tgt[it.k]=v;ci.value=v;code.textContent=v.toUpperCase();changed()};code.textContent=String(P[it.k]).toUpperCase();ci.oninput=()=>setC(ci.value);d.querySelector(".pip").onclick=()=>pickColor(setC);host.appendChild(d);return}
     d.innerHTML="<label for='c_"+it.k+"'>"+it.l+"</label>"+(it.type==="color"?"<input type='color' id='c_"+it.k+"' value='"+P[it.k]+"'>":"<select id='c_"+it.k+"'>"+it.opts.map(o=>"<option value='"+o[0]+"'"+(P[it.k]===o[0]?" selected":"")+">"+o[1]+"</option>").join("")+"</select>");
     d.children[1].oninput=e=>{P[it.k]=e.target.value;if(it.pal){Object.assign(P,PAL[P.toonPal]);P.toonLineW=nice(P.toonLineW*IMG.K);buildPanel()}if(it.mode){P.toonBehind=["perim","ignite"].includes(P.toonMode);buildPanel()}changed()};
   }
@@ -214,7 +215,8 @@ function buildPanel(){
 for(const k in FX){const o=document.createElement("option");o.value=k;o.textContent=FX[k].name;$("fx").appendChild(o)}
 $("fx").onchange=e=>selectFx(e.target.value);$("fxname").textContent=FX[cur].name;
 $("sq").oninput=setFilter;
-$("reset").onclick=()=>{applyFx(cur);use(cur);ensure(cur);fitScale();buildPanel();changed()};
+// resets the effect being edited (a layer in layer mode); the timeline layers of the main effect stay
+$("reset").onclick=()=>{const tg=edit&&CTX[edit]?edit:cur,lay=CTX[cur].P.lay;applyFx(tg);if(tg===cur)CTX[cur].P.lay=lay;use(cur);ensure(cur);fitScale();buildPanel();changed()};
 $("fold").onclick=()=>{const ds=[...document.querySelectorAll("#ctrls .acc")],open=ds.some(d=>d.open);ds.forEach(d=>{d.open=!open})};
 /* ---------- resizable panels ---------- */
 {const LS="cvfx.layout.v1",app=$("app"),root=document.documentElement,lim={lw:[180,520,264],rw:[240,560,320],vh:[20,70,38]};let L={};try{L=JSON.parse(localStorage.getItem(LS)||"{}")||{}}catch(e){}
@@ -235,8 +237,11 @@ const PKEY="cvfx.presets.v1",PSKIP=["fx","scale","fps","smooth","kit","sp"],pxKe
 try{const v=JSON.parse(localStorage.getItem(PKEY)||"[]");if(Array.isArray(v))UP=v}catch(e){}
 const pStore=()=>{try{localStorage.setItem(PKEY,JSON.stringify(UP))}catch(e){toast("Браузер не дал сохранить пресет",1)}};
 // pixel values are stored relative to the reference image size so a preset fits any picture
-function snap(){const o={};for(const k in P){const v=P[k],t=typeof v;if(PSKIP.includes(k)||(t!=="number"&&t!=="string"&&t!=="boolean"))continue;o[k]=pxKey(k)&&t==="number"?+(v/IMG.K).toFixed(3):v}return o}
-function applySnap(o){for(const k in o){if(!(k in P)||PSKIP.includes(k)||typeof o[k]!==typeof P[k])continue;P[k]=pxKey(k)?nice(o[k]*IMG.K):o[k]}if("pad" in o&&!("padX" in o))P.padX=P.padY=P.pad;buildPanel();changed()}
+// presets and settings links: the main effect's values, plus each timeline layer's own values (in layP), so the layers come back as tuned
+function snapOf(p){const o={};for(const k in p){const v=p[k],t=typeof v;if(PSKIP.includes(k)||(t!=="number"&&t!=="string"&&t!=="boolean"))continue;o[k]=pxKey(k)&&t==="number"?+(v/IMG.K).toFixed(3):v}return o}
+function snap(){const p=CTX[cur].P,o=snapOf(p),lp={};for(const l of layParse(p.lay))if(CTX[l.fx]&&CTX[l.fx].P!==p)lp[l.fx]=snapOf(CTX[l.fx].P);if(Object.keys(lp).length)o.layP=JSON.stringify(lp);return o}
+function applyVals(p,o){for(const k in o){if(!(k in p)||PSKIP.includes(k)||typeof o[k]!==typeof p[k])continue;p[k]=pxKey(k)?nice(o[k]*IMG.K):o[k]}if("pad" in o&&!("padX" in o))p.padX=p.padY=p.pad}
+function applySnap(o){const p=CTX[cur].P;applyVals(p,o);if(typeof o.layP==="string"){let lp={};try{lp=JSON.parse(o.layP)||{}}catch(e){}for(const fx in lp)if(CTX[fx]&&CTX[fx].P!==p&&lp[fx]&&typeof lp[fx]==="object"){applyVals(CTX[fx].P,lp[fx]);CTX[fx].dirty=true;CTX[fx].poster=true}}use(cur);buildPanel();changed()}
 function pList(sel){const s=$("upre"),mine=UP.filter(p=>p.fx===cur);s.innerHTML="";const o0=document.createElement("option");o0.value="";o0.textContent=mine.length?"Выбрать пресет ("+mine.length+")":"Для этого эффекта пресетов нет";s.appendChild(o0);
   mine.forEach(p=>{const o=document.createElement("option");o.value=p.id;o.textContent=p.name;s.appendChild(o)});s.value=sel&&mine.some(p=>p.id===sel)?sel:"";$("pdel").disabled=!s.value;$("pcount").textContent=mine.length||""}
 $("upre").onchange=e=>{const p=UP.find(p=>p.id===e.target.value);$("pdel").disabled=!p;if(p){applySnap(p.params);$("pname").value=p.name}};
@@ -246,7 +251,10 @@ $("pdl").onclick=()=>{const name=$("pname").value.trim()||FX[cur].name,o={type:"
   save(new Blob([JSON.stringify(o,null,2)],{type:"application/json"}),(clean(name)||clean(cur))+".preset.json").then(()=>toast("Файл пресета скачан")).catch(e=>toast(e.message,1))};
 async function unzip(buf){const dv=new DataView(buf),u8=new Uint8Array(buf),out={};let p=buf.byteLength-22;while(p>=0&&dv.getUint32(p,true)!==0x06054b50)p--;if(p<0)throw new Error("это не zip-архив");
   const n=dv.getUint16(p+10,true);let o=dv.getUint32(p+16,true);const dec=new TextDecoder();
-  for(let i=0;i<n;i++){if(dv.getUint32(o,true)!==0x02014b50)break;const method=dv.getUint16(o+10,true),cs=dv.getUint32(o+20,true),nl=dv.getUint16(o+28,true),el=dv.getUint16(o+30,true),cl=dv.getUint16(o+32,true),lo=dv.getUint32(o+42,true),name=dec.decode(u8.subarray(o+46,o+46+nl));o+=46+nl+el+cl;
+  // names without the UTF-8 flag: macOS writes UTF-8 anyway, Windows' own zip writes Cyrillic in code page 866
+  const utf=new TextDecoder("utf-8",{fatal:true});let dos=null;try{dos=new TextDecoder("ibm866")}catch(e){}
+  const nameOf=(b,fl)=>{if(fl&0x800||!dos)return dec.decode(b);try{return utf.decode(b)}catch(e){return dos.decode(b)}};
+  for(let i=0;i<n;i++){if(dv.getUint32(o,true)!==0x02014b50)break;const method=dv.getUint16(o+10,true),cs=dv.getUint32(o+20,true),nl=dv.getUint16(o+28,true),el=dv.getUint16(o+30,true),cl=dv.getUint16(o+32,true),lo=dv.getUint32(o+42,true),name=nameOf(u8.subarray(o+46,o+46+nl),dv.getUint16(o+8,true));o+=46+nl+el+cl;
     if(name.endsWith("/")||name.startsWith("__MACOSX/"))continue;const ds=lo+30+dv.getUint16(lo+26,true)+dv.getUint16(lo+28,true),raw=u8.subarray(ds,ds+cs);
     if(method===0)out[name]=raw;else if(method===8)out[name]=new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer())}
   return out}
@@ -284,7 +292,7 @@ async function intake(list){list=list.filter(x=>x.file&&!/(^|\/)(\.|__MACOSX)/.t
   try{const files={},packs=[],nm=p=>p.split("/").pop().replace(/\.(zip|json|spine)$/i,"");
     for(const x of list){const buf=await x.file.arrayBuffer();if(/\.zip$/i.test(x.path)){const z=await unzip(buf),inner=Object.keys(z).filter(n=>/\.zip$/i.test(n)&&!/(^|\/)(\.|__MACOSX)/.test(n));
         if(inner.length&&!Object.keys(z).some(n=>/\.(json|png|spine)$/i.test(n)&&!/(^|\/)(\.|__MACOSX)/.test(n))){for(const n of inner){try{packs.push([await unzip(z[n].buffer.slice(z[n].byteOffset,z[n].byteOffset+z[n].byteLength)),nm(n)])}catch(e){}}}
-        else if(list.length>1)for(const n in z)files[nm(x.path)+"/"+n]=z[n];else Object.assign(files,z)}else files[x.path]=new Uint8Array(buf)}
+        else if(list.filter(y=>/\.zip$/i.test(y.path)).length>1)packs.push([z,nm(x.path)]);else if(list.length>1)for(const n in z)files[nm(x.path)+"/"+n]=z[n];else Object.assign(files,z)}else files[x.path]=new Uint8Array(buf)}
     for(const n of Object.keys(files))if(/(^|\/)(\.|__MACOSX)/.test(n))delete files[n];
     if(Object.keys(files).length)await intakeFiles(files,nm(list[0].path.split("/")[0]||"effect"));
     for(const [f,n] of packs){for(const k of Object.keys(f))if(/(^|\/)(\.|__MACOSX)/.test(k))delete f[k];try{await intakeFiles(f,n)}catch(err){toast("«"+n+"»: "+err.message,1)}}}catch(err){toast("Не удалось загрузить: "+err.message,1)}}
@@ -292,12 +300,13 @@ async function importFile(f){if(f)return intake([{path:f.name,file:f}])}
 function gather(dt){const out=[],ents=dt.items?[...dt.items].map(i=>i.kind==="file"&&i.webkitGetAsEntry?i.webkitGetAsEntry():null):[],flat=[...dt.files];
   const walk=async(en,path)=>{if(en.isFile)out.push({path:path+en.name,file:await new Promise((r,j)=>en.file(r,j))});else if(en.isDirectory){const rd=en.createReader();for(;;){const part=await new Promise((r,j)=>rd.readEntries(r,j));if(!part.length)break;for(const e of part)await walk(e,path+en.name+"/")}}};
   return (async()=>{if(ents.some(Boolean)){for(const en of ents)if(en)await walk(en,"")}else flat.forEach(f=>out.push({path:f.name,file:f}));return out})()}
-function userDelete(k){const uid=FX[k].user;if(uid)UDB.del(uid).catch(()=>{});if(tiles[k]){if(tileIO)tileIO.unobserve(tiles[k].el);tiles[k].el.remove();delete tiles[k]}TABS.forEach(t=>{t.fx=t.fx.filter(x=>x!==k)});tabsSave();FAV.delete(k);
+function userDelete(k){if(typeof hov!=="undefined"&&hov===k)hov=null;const uid=FX[k].user;if(uid)UDB.del(uid).catch(()=>{});if(tiles[k]){if(tileIO)tileIO.unobserve(tiles[k].el);tiles[k].el.remove();delete tiles[k]}TABS.forEach(t=>{t.fx=t.fx.filter(x=>x!==k)});tabsSave();FAV.delete(k);
   const was=cur===k;if(was)selectFx(Object.keys(FX).find(x=>x!==k));delete FX[k];delete CTX[k];galFilter();toast("Эффект удалён из ваших")}
-UDB.all().then(async list=>{for(const rec of list||[]){try{if(rec.kind==="spine")await userSpine(rec,false);else userKit(rec,false)}catch(e){}}if(list&&list.length)galFilter()}).catch(()=>{});
+const USERS=UDB.all().then(async list=>{for(const rec of list||[]){try{if(rec.kind==="spine")await userSpine(rec,false);else userKit(rec,false)}catch(e){}}if(list&&list.length)galFilter()}).catch(()=>{});
 // editing what the dropped Spine file contains: its animations and slots
 function spPanel(host){const E=SPFX[FX[P.fx].sp],K=E&&E.K;if(!K||!K.names)return;const ed=JSON.parse(JSON.stringify(spEdits(E)||{}));ed.an=ed.an||{};ed.sl=ed.sl||{};
-  const commit=()=>{for(const n in ed.an){const o=ed.an[n];if(!o.off&&(o.sp||1)===1&&!o.sh)delete ed.an[n]}for(const n in ed.sl){const o=ed.sl[n];if(!o.hide&&!o.c&&(o.a==null||o.a===1))delete ed.sl[n]}
+  // animation edits live on the timeline and may have changed since the panel was built: take them fresh, the panel owns only skin and slots
+  const commit=()=>{let now={};try{now=JSON.parse(P.spEd||"{}")||{}}catch(e){}ed.an=now.an||{};if(now.solo)ed.solo=now.solo;else delete ed.solo;for(const n in ed.an){const o=ed.an[n];if(!o.off&&(o.sp||1)===1&&!o.sh)delete ed.an[n]}for(const n in ed.sl){const o=ed.sl[n];if(!o.hide&&!o.c&&(o.a==null||o.a===1))delete ed.sl[n]}
     if(!Object.keys(ed.an).length)delete ed.an;if(!Object.keys(ed.sl).length)delete ed.sl;P.spEd=Object.keys(ed).length?JSON.stringify(ed):"";ed.an=ed.an||{};ed.sl=ed.sl||{};changed()};
   const sec=(title,n)=>{const d=document.createElement("details");d.className="acc";d.open=title in ACC?ACC[title]:n<=12;d.innerHTML="<summary></summary><div class='edlist'></div>";d.firstChild.textContent=title;const i=document.createElement("i");i.textContent=n;d.firstChild.appendChild(i);d.ontoggle=()=>{ACC[title]=d.open};host.appendChild(d);return d.lastChild};
   const num=(v,min,max,step,title,fn)=>{const i=document.createElement("input");i.type="number";i.className="num";i.min=min;i.max=max;i.step=step;i.value=v;i.title=title;i.setAttribute("aria-label",title);i.onchange=()=>{const x=Math.max(min,Math.min(max,parseFloat(i.value)||0));i.value=x;fn(x)};return i};
@@ -390,7 +399,7 @@ function tlHook(el,track,T,onMove,onClick){el.addEventListener("pointerdown",e=>
   ru.addEventListener("pointerdown",e=>{ru.setPointerCapture(e.pointerId);seek(e);ru.onpointermove=seek});ru.addEventListener("pointerup",()=>{ru.onpointermove=null});
   // adding a layer: a small searchable list of the effects that can lie on top
   const add=$("tladd"),pop=$("tlpop"),q=$("tlq"),list=$("tllist"),fill=()=>{const s=q.value.trim().toLowerCase();list.innerHTML="";Object.keys(FX).filter(k=>canLayer(k)&&(!s||FX[k].name.toLowerCase().includes(s))).forEach(k=>{const b=document.createElement("button");b.innerHTML="<u class='tag t-"+fxKind(k)+"'></u>";b.appendChild(document.createTextNode(FX[k].name));
-      b.onclick=()=>{pop.hidden=true;const L=layGet();if(L.length>=6)return toast("Не больше 6 слоёв",1);L.push({fx:k,st:Math.round(Math.min(PL.t,Math.max(0,S.duration-0.05))*100)/100});applyFx(k);laySet(L);edit=k;buildPanel()};list.appendChild(b)});if(!list.children.length){const d=document.createElement("div");d.className="menu-h";d.textContent="Ничего не найдено";list.appendChild(d)}};
+      b.onclick=()=>{pop.hidden=true;const L=layGet();if(L.length>=6)return toast("Не больше 6 слоёв",1);L.push({fx:k,st:Math.round(Math.min(PL.t,Math.max(0,S.duration-0.05))*100)/100});CTX[k].dirty=true;laySet(L);edit=k;buildPanel()};list.appendChild(b)});if(!list.children.length){const d=document.createElement("div");d.className="menu-h";d.textContent="Ничего не найдено";list.appendChild(d)}};
   document.body.appendChild(pop);add.onclick=e=>{e.stopPropagation();pop.hidden=!pop.hidden;if(!pop.hidden){q.value="";fill();const r=add.getBoundingClientRect();pop.style.left=Math.max(6,Math.min(r.left,innerWidth-246))+"px";pop.style.bottom=(innerHeight-r.top+6)+"px";setTimeout(()=>q.focus(),30)}};q.oninput=fill;document.addEventListener("pointerdown",e=>{if(!pop.hidden&&!e.target.closest("#tlpop,#tladd"))pop.hidden=true});
   // the settings panel edits the selected layer: its controls work on that layer's parameters
   const c=$("ctrls");["input","change","click","pointerdown","pointermove","pointerup","keydown","dblclick"].forEach(n=>{c.addEventListener(n,()=>{if(edit&&CTX[edit])use(edit)},true);c.addEventListener(n,()=>use(cur))});
@@ -414,8 +423,9 @@ function loadImage(url,name,max){
   return new Promise((res,rej)=>{const im=new Image();im.onload=()=>{try{
     const k=max&&Math.max(im.naturalWidth,im.naturalHeight)>max?max/Math.max(im.naturalWidth,im.naturalHeight):1,c=mk(Math.max(1,Math.round(im.naturalWidth*k)),Math.max(1,Math.round(im.naturalHeight*k))),cx0=c.getContext("2d",{willReadFrequently:true});if(!cx0)throw new Error("картинка слишком большая для браузера ("+im.naturalWidth+"×"+im.naturalHeight+")");
     cx0.imageSmoothingEnabled=true;cx0.imageSmoothingQuality="high";cx0.drawImage(im,0,0,c.width,c.height);
-    IMG.src=c;IMG.W=c.width;IMG.H=c.height;PL.t=0;PL.hold=0;IMG.K=Math.max(0.25,Math.max(c.width,c.height)/366);prepImage();SPRITES={};
-    for(const k in CTX){CTX[k].P.scale=Math.max(c.width,c.height)>1400?0.25:Math.max(c.width,c.height)>700?0.5:1;applyFx(k)}
+    const first=!IMG.src,oldK=IMG.K;IMG.src=c;IMG.W=c.width;IMG.H=c.height;PL.t=0;PL.hold=0;IMG.K=Math.max(0.25,Math.max(c.width,c.height)/366);prepImage();SPRITES={};
+    // a new picture keeps every effect's settings, layers and Spine edits: sizes in pixels follow the picture, like a preset does
+    for(const k in CTX){CTX[k].P.scale=Math.max(c.width,c.height)>1400?0.25:Math.max(c.width,c.height)>700?0.5:1;if(first||!(oldK>0))applyFx(k);else rescaleFx(k,IMG.K/oldK)}
     if(name){IMG.name=clean(name)||"dissolve";$("nm").value=IMG.name}
     ensure(cur);fitScale();buildPanel();stats();fit();res();
   }catch(e){rej(e)}};im.onerror=()=>rej(new Error("не удалось прочитать картинку"));im.src=url})
@@ -709,5 +719,6 @@ $("ex_video").onclick=()=>run(async()=>{const types=["video/mp4;codecs=avc1.42E0
   await save(new Blob(chunks,{type:mime.split(";")[0]}),outName()+(mime.includes("mp4")?".mp4":".webm"))},"видео");
 $("ex_json").onclick=()=>run(async()=>{if(FX[P.fx].sp)return spExport();await save(new Blob([JSON.stringify(buildRaw())],{type:"application/json"}),outName()+"_particles.json")},"JSON частиц");
 
-loadImage(DEFAULT_IMG,"scarab").then(()=>{const raw=decodeURIComponent(location.hash.slice(1)),cut=raw.indexOf("~"),h=cut<0?raw:raw.slice(0,cut);if(FX[h]&&h!==cur)selectFx(h);
-  if(cut>=0&&FX[h]){try{const o=JSON.parse(decodeURIComponent(escape(atob(raw.slice(cut+1).replace(/-/g,"+").replace(/_/g,"/")))));if(o&&typeof o==="object"){applySnap(o);toast("Настройки из ссылки применены")}}catch(e){toast("Ссылка с настройками повреждена",1)}}requestAnimationFrame(t=>{last=t;tick(t)})});
+// the link may name one of the person's own effects, which come from the browser's database a moment later, so the link waits for them (5 s at most)
+loadImage(DEFAULT_IMG,"scarab").then(()=>{requestAnimationFrame(t=>{last=t;tick(t)});return Promise.race([USERS,new Promise(r=>setTimeout(r,5000))])}).then(()=>{const raw=decodeURIComponent(location.hash.slice(1)),cut=raw.indexOf("~"),h=cut<0?raw:raw.slice(0,cut);if(FX[h]&&h!==cur)selectFx(h);
+  if(cut>=0&&FX[h]){try{const o=JSON.parse(decodeURIComponent(escape(atob(raw.slice(cut+1).replace(/-/g,"+").replace(/_/g,"/")))));if(o&&typeof o==="object"){applySnap(o);toast("Настройки из ссылки применены")}}catch(e){toast("Ссылка с настройками повреждена",1)}}});

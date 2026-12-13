@@ -10,12 +10,13 @@ function registerSp(m,local){
   return id;
 }
 function loadSp(id){
-  const E=SPFX[id];if(E.state)return;E.state=1;const base=EFFECTS_BASE+"spine/"+id+"/";
+  // a failed load is tried again a few seconds later, three times at most, and the person hears about it once
+  const E=SPFX[id];if(E.state&&!(E.state===3&&(E.tries||0)<3&&Date.now()-(E.failAt||0)>4000))return;E.state=1;E.tries=(E.tries||0)+1;const base=EFFECTS_BASE+"spine/"+id+"/";
   fetch(base+"skeleton.json").then(r=>{if(!r.ok)throw new Error("skeleton.json: "+r.status);return r.json()}).then(j=>{
     const K=SPL.parse(j);K.raw=j;K.names=j.slots.map(s=>s.name);
     return Promise.all([...K.paths].map(p=>new Promise(res=>{const im=new Image();im.onload=()=>{K.img[p]=im;res()};im.onerror=()=>res();im.src=base+"images/"+p.split("/").map(encodeURIComponent).join("/")+".png"})))
       .then(()=>{K.bounds=SPL.bounds(K,40);E.K=K;E.state=2;for(const k in FX)if(FX[k].sp===id){CTX[k].dirty=true;CTX[k].poster=true}if(typeof cur!=="undefined"&&FX[cur]&&FX[cur].sp===id&&typeof buildPanel==="function")buildPanel()});
-  }).catch(e=>{E.state=3;E.err=e});
+  }).catch(e=>{E.state=3;E.err=e;E.failAt=Date.now();if(!E.told&&typeof cur!=="undefined"&&FX[cur]&&FX[cur].sp===id&&typeof toast==="function"){E.told=1;toast("Не удалось загрузить Spine-эффект «"+FX[cur].name+"». Проверьте сеть, я попробую ещё раз.",1)}});
 }
 // A Spine export from loose files, a folder or a .zip: skeleton .json plus pictures — an images folder, loose PNGs or an atlas (.atlas + its PNG pages)
 const SPCUT=new WeakMap();
@@ -69,7 +70,7 @@ async function seqRead(files,fallbackName){
 
 // the edits made in the panel live in P.spEd as JSON: {an:{name:{off,sp,sh}},sl:{slot:{hide,c,a}}}
 function spEdits(E){if(E.edSrc!==P.spEd||!E.ed){E.edSrc=P.spEd;let ed={};try{ed=JSON.parse(P.spEd||"{}")||{}}catch(e){}E.ed=ed;const K=E.K;
-    if(K){if(ed.skin&&K.setSkin)K.setSkin(ed.skin);const sl=[];for(const n in ed.sl||{}){const i=K.names?K.names.indexOf(n):-1,o=ed.sl[n];if(i>=0)sl[i]={hide:!!o.hide,c:o.c?SPL.hex(o.c.replace("#","")+"ff").slice(0,3):null,a:o.a}}E.ov={an:ed.an||{},sl,solo:ed.solo&&K.anims.some(a=>a.name===ed.solo)?ed.solo:null};K.ov=E.ov;E.bnd=E.ov.solo||ed.skin?SPL.bounds(K,40):null}}
+    if(K){if(K.skin0==null)K.skin0=K.skin;const want=ed.skin||K.skin0;if(K.setSkin&&want&&want!==K.skin)K.setSkin(want);const sl=[];for(const n in ed.sl||{}){const i=K.names?K.names.indexOf(n):-1,o=ed.sl[n];if(i>=0)sl[i]={hide:!!o.hide,c:o.c?SPL.hex(o.c.replace("#","")+"ff").slice(0,3):null,a:o.a}}E.ov={an:ed.an||{},sl,solo:ed.solo&&K.anims.some(a=>a.name===ed.solo)?ed.solo:null};K.ov=E.ov;E.bnd=E.ov.solo||ed.skin?SPL.bounds(K,40):null}}
   return E.ed}
 function spDur(E){const K=E.K;if(!K)return E.m.duration||2;const edd=spEdits(E),an=edd.an||{};if(E.ov&&E.ov.solo){const A=K.anims.find(a=>a.name===E.ov.solo),o=an[A.name];return Math.max(0.05,A.dur/((o&&o.sp)||1))}let d=0,any=false;for(const A of K.anims){const o=an[A.name];if(o&&o.off)continue;any=true;d=Math.max(d,A.dur/((o&&o.sp)||1)+((o&&o.sh)||0))}return any&&d>0?d:K.dur}
 // writes the edits into a copy of the original skeleton JSON
@@ -84,7 +85,7 @@ function spBake(E){const j=JSON.parse(JSON.stringify(E.K.raw)),ed=spEdits(E),r4=
 function buildSp(){const E=SPFX[P.sp];E.dur=spDur(E);const d=E.dur*P.kT;S.loop=!(P.kPause>0);S.duration=Math.max(0.2,d+(P.kPause>0?P.kPause:0))}
 function renderSp(ctx,t,s,fw,fh){
   const E=SPFX[P.sp],pad=P.pad,W=S.W,H=S.H,X=(pad+W/2)*s,Y=(pad+H/2)*s;
-  if(E.state===0&&(P.fx===cur||(typeof hov!=="undefined"&&P.fx===hov)))loadSp(P.sp);
+  if((E.state===0||E.state===3)&&(P.fx===cur||(typeof hov!=="undefined"&&P.fx===hov)))loadSp(P.sp);
   const sym=()=>{if(!P.kOnly){ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over";ctx.drawImage(S.src,pad*s,pad*s,W*s,H*s)}};
   if(E.state!==2){sym();if(E.poster){const m=Math.min(fw,fh)*0.92;ctx.globalAlpha=E.state===1?0.45:1;ctx.drawImage(E.poster,X-m/2,Y-m/2,m,m);ctx.globalAlpha=1}return}
   const K=E.K,b=(E.bnd||K.bounds),bw=Math.max(1,b[2]-b[0]),bh=Math.max(1,b[3]-b[1]),k=Math.min((W+2*pad)/bw,(H+2*pad)/bh)*0.96*P.kSize*s;
