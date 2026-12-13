@@ -260,7 +260,10 @@ const RANGES=Object.create(null),grpKind=fx=>{const f=FX[fx]||{};return f.toon?"
 function applyVals(p,o){for(const k in o){if(!own(o,k)||!own(p,k)||PSKIP.includes(k)||typeof o[k]!==typeof p[k]||(typeof o[k]==="number"&&!isFinite(o[k])))continue;const r=rangeOf(p.fx,k);
   if(r&&r.opts&&typeof o[k]==="string"&&!r.opts.has(o[k]))continue;let v=pxKey(k)&&typeof o[k]==="number"?nice(o[k]*IMG.K):o[k];
   if(r&&r.lo!=null&&typeof v==="number")v=Math.max(r.lo,Math.min(r.hi*(pxKey(k)?16*Math.max(1,IMG.K):2),v));p[k]=v}if("pad" in o&&!("padX" in o))p.padX=p.padY=p.pad}
-function applySnap(o){const p=CTX[cur].P;applyVals(p,o);if(typeof o.layP==="string"){let lp={};try{lp=JSON.parse(o.layP)||{}}catch(e){}for(const fx in lp)if(own(lp,fx)&&own(CTX,fx)&&CTX[fx].P!==p&&lp[fx]&&typeof lp[fx]==="object"){applyVals(CTX[fx].P,lp[fx]);CTX[fx].dirty=true;CTX[fx].poster=true}}use(cur);buildPanel();changed()}
+// a settings link carries only what differs from the effect's defaults (marked _d): the effect is reset first, then those values go on top
+function snapDiff(fx,o){const d=snapOf(defaultsOf(fx)),out={_d:1};for(const k in o)if(k==="layP"||!(k in d)||d[k]!==o[k])out[k]=o[k];return out}
+function linkSnap(){const o=snapDiff(cur,snap());if(typeof o.layP==="string"){const lp=JSON.parse(o.layP),ld={};for(const fx in lp)ld[fx]=snapDiff(fx,lp[fx]);o.layP=JSON.stringify(ld)}return o}
+function applySnap(o){const p=CTX[cur].P;if(o._d===1)applyFx(cur);applyVals(p,o);if(typeof o.layP==="string"){let lp={};try{lp=JSON.parse(o.layP)||{}}catch(e){}for(const fx in lp)if(own(lp,fx)&&own(CTX,fx)&&CTX[fx].P!==p&&lp[fx]&&typeof lp[fx]==="object"){if(lp[fx]._d===1)applyFx(fx);applyVals(CTX[fx].P,lp[fx]);CTX[fx].dirty=true;CTX[fx].poster=true}}use(cur);buildPanel();changed()}
 function pList(sel){const s=$("upre"),mine=UP.filter(p=>p.fx===cur);s.innerHTML="";const o0=document.createElement("option");o0.value="";o0.textContent=mine.length?"Выбрать пресет ("+mine.length+")":"Для этого эффекта пресетов нет";s.appendChild(o0);
   mine.forEach(p=>{const o=document.createElement("option");o.value=p.id;o.textContent=p.name;s.appendChild(o)});s.value=sel&&mine.some(p=>p.id===sel)?sel:"";$("pdel").disabled=!s.value;$("pcount").textContent=mine.length||""}
 $("upre").onchange=e=>{const p=UP.find(p=>p.id===e.target.value);$("pdel").disabled=!p;if(p){applySnap(p.params);$("pname").value=p.name}};
@@ -346,7 +349,7 @@ function spPanel(host){const E=SPFX[FX[P.fx].sp],K=E&&E.K;if(!K||!K.names)return
 async function spExport(){const E=SPFX[FX[P.fx].sp],K=E.K;if(!K||!K.raw)throw new Error("Эффект ещё загружается");const j=spBake(E),nm=clean(FX[P.fx].name)||"effect";
   return save(new Blob([JSON.stringify(j)],{type:"application/json"}),nm+".json")}
 // a link that opens this effect with the current settings
-$("plink").onclick=async()=>{const b=btoa(unescape(encodeURIComponent(JSON.stringify(snap())))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""),inShell=parent!==window;
+$("plink").onclick=async()=>{const b=btoa(unescape(encodeURIComponent(JSON.stringify(linkSnap())))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""),inShell=parent!==window;
   const url=inShell?new URL("../",location.href).href+"?fx="+encodeURIComponent(cur)+"&p="+b:location.href.split("#")[0]+"#"+encodeURIComponent(cur)+"~"+b;
   try{await navigator.clipboard.writeText(url);toast("Ссылка на эффект с настройками скопирована")}catch(e){toast("Не удалось скопировать — браузер запретил доступ к буферу",1)}};
 $("pfile").onchange=e=>{const f=e.target.files[0];e.target.value="";importFile(f)};
