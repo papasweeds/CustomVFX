@@ -208,7 +208,7 @@ function buildPanel(){
     toon:"Мультяшный огонь рисуется процедурно и выгружается спрайт-листом. С галочкой «Только огонь» получается отдельный слой.",
     glint:"Блики выгружаются спрайт-листом. С галочкой «Только блик» получается отдельный слой — накладывай его в режиме Add.",
     crack:"В Spine уходят осколки с падением и вращением. Трещины, свечение, лучи, тряска и оттяжка — только в спрайт-листе.",
-    pop:"В Spine уходит картинка с ключами масштаба и поворота. Кольцо, лучи и вспышка — только в спрайт-листе.",
+    pop:"В Spine уходит картинка с ключами масштаба и поворота и белая вспышка (вторая копия картинки, additive, двухцветная окраска; без tint black она просто высветлит картинку). Кольцо и лучи — только в спрайт-листе.",
     puff:"Пуф рисуется процедурно и выгружается спрайт-листом.",
     blast:"Огненный удар рисуется процедурно и выгружается спрайт-листом. Это цикл с паузой.",
     slash:"В Spine уходят две половины с разлётом и вращением и искры разреза (additive-слоты). Клинок, его след и вспышка — только в спрайт-листе.",
@@ -549,7 +549,10 @@ function buildSpine(){
     const sc=[],ro=[],n=Math.ceil(P.popDur*30);
     for(let i=0;i<=n;i++){const t=Math.min(P.popDur,i/30),st=popState(i===n?P.popDur:t);sc.push({time:R(t,4),x:R(st.sx,4),y:R(st.sy,4)});ro.push({time:R(t,4),value:R(-st.rot,3)})}
     if(P.popPause>0){sc.push({time:R(S.duration,4)});ro.push({time:R(S.duration,4)})}
-    return spineWrap([{name:"root"},{name:"img",parent:"root"}],[{name:"img",bone:"img",attachment:nm}],{img:{[nm]:{width:iw,height:ih}}},{bones:{img:{scale:sc,rotate:ro}}},iw,ih,false);
+    // the white flash at the hit: the same picture once more, additive, painted white by two-colour tint (dark = white), fading over the first quarter of the bounce
+    const ta=R(0.18*P.popDur,4),tb=R((0.18+0.82*0.25)*P.popDur,4);
+    return spineWrap([{name:"root"},{name:"img",parent:"root"}],[{name:"img",bone:"img",attachment:nm},{name:"flash",bone:"img",color:"ffffff00",dark:"ffffff",attachment:nm,blend:"additive"}],{img:{[nm]:{width:iw,height:ih}},flash:{[nm]:{width:iw,height:ih}}},
+      {bones:{img:{scale:sc,rotate:ro}},slots:{flash:{rgba2:[{light:"ffffff00",dark:"ffffff",curve:"stepped"},{time:ta,light:"ffffffbf",dark:"ffffff"},{time:tb,light:"ffffff00",dark:"ffffff"}]}}},iw,ih,false);
   }
   if(FX[P.fx].tf){
     const D=S.duration,tr=[],sc=[],ro=[],shr=[],col=[];
