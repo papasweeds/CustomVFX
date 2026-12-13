@@ -43,7 +43,7 @@
   const SYMS={};let symsP=null;// id -> {blob,at,applied}; given to the editor the first time the effect is drawn
   const syms=()=>symsP||(symsP=DB.all("sym").then(a=>{(a||[]).forEach(o=>{if(o&&o.id&&o.blob)SYMS[o.id]={blob:o.blob,at:o.at||0,applied:false}})}));
   async function symReady(id){await syms();const s=SYMS[id],A=api();if(s&&!s.applied&&A){try{await A.setSym(id,s.blob)}catch(e){}s.applied=true}}
-  const pkey=it=>it.id+"|"+PV+"|"+(SYMS[it.id]?SYMS[it.id].at:0);
+  const pkey=it=>it.id+"|"+PV+"|"+(it.v||"")+"|"+(SYMS[it.id]?SYMS[it.id].at:0);
   // ---- names and categories (a name given here wins over the editor's and library.json's)
   const nameOf=it=>ST.names[it.id]||(lib&&lib.names&&lib.names[it.id])||it.name;
   const cats=()=>{const c=lib.cats.some(c=>c.id==="other")?lib.cats:lib.cats.concat([{id:"other",name:t("Прочее"),group:""}]);return c.map(x=>ST.cats[x.id]?Object.assign({},x,{name:ST.cats[x.id]}):x)};

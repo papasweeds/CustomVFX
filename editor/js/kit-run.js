@@ -1,6 +1,6 @@
 "use strict";
 // VFX-kit build/render and registration into the effect table
-function buildKit(){const K=KIT[P.kit];S.loop=!!K.loop;S.duration=K.d*P.kT+(K.loop?0:P.kPause);
+function buildKit(){const K=KIT[P.kit];S.loop=!!K.loop;S.tail=K.loop?0:Math.max(0,+P.kPause||0);S.duration=K.d*P.kT+(K.loop?0:P.kPause);
   const W=S.W,H=S.H,g=Math.max(2,Math.min(W,H)*0.035),m=Math.ceil(g+2),t=mk(W,H),tx=t.getContext("2d");tx.drawImage(S.src,0,0);tx.globalCompositeOperation="source-in";tx.fillStyle=P.kC1;tx.fillRect(0,0,W,H);
   const f=mk(W+2*m,H+2*m),fx=f.getContext("2d");for(let a=0;a<16;a++)fx.drawImage(t,m+Math.cos(a*Math.PI/8)*g,m+Math.sin(a*Math.PI/8)*g);S.sil=f;S.silM=m}
 let KSOLO=null; // export: a layer index draws only that layer, -2 only the symbol

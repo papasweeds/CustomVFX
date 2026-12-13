@@ -1,7 +1,7 @@
 "use strict";
 // UI: playback, gallery, panel, export
 const cv=$("cv"),cx2=cv.getContext("2d");let vs=1;
-const rt=t=>P.reverse&&!S.loop?Math.max(0,S.duration-t):t;
+const rt=t=>P.reverse&&!S.loop?Math.max(0,S.duration-(S.tail||0)-t):t;
 // PQ is the preview quality: the canvas is rendered smaller and stretched by CSS when frames get slow
 let PQ=1,pqE=16,pqT=0,pqHold=0,edit=null;
 // preview zoom and pan: VZ.auto is a share of "fits the window" (follows resizing), otherwise VZ.z is screen px per image px
@@ -417,7 +417,10 @@ $("nm").onchange=e=>{IMG.name=clean(e.target.value)||"dissolve";e.target.value=I
 window.addEventListener("resize",fit);
 // names in files stay Latin for game engines: Cyrillic is transliterated ("Скарабей" → "Skarabey"), only a real file extension is cut
 const TRL={а:"a",б:"b",в:"v",г:"g",ґ:"g",д:"d",е:"e",ё:"e",є:"ye",ж:"zh",з:"z",и:"i",і:"i",ї:"yi",й:"y",к:"k",л:"l",м:"m",н:"n",о:"o",п:"p",р:"r",с:"s",т:"t",у:"u",ф:"f",х:"kh",ц:"ts",ч:"ch",ш:"sh",щ:"shch",ъ:"",ы:"y",ь:"",э:"e",ю:"yu",я:"ya"};
-function translit(s){return String(s).replace(/[а-яёґєії]/gi,ch=>{const l=ch.toLowerCase(),t=TRL[l];if(t==null)return ch;return ch===l?t:t.charAt(0).toUpperCase()+t.slice(1)})}
+// Belarusian, Kazakh and Armenian letters too, and Latin letters with accents lose the accent, so a name in those languages does not vanish from file names
+Object.assign(TRL,{ў:"w",ә:"a",ғ:"gh",қ:"q",ң:"ng",ө:"o",ұ:"u",ү:"u",һ:"h",
+  ա:"a",բ:"b",գ:"g",դ:"d",ե:"e",զ:"z",է:"e",ը:"y",թ:"t",ժ:"zh",ի:"i",լ:"l",խ:"kh",ծ:"ts",կ:"k",հ:"h",ձ:"dz",ղ:"gh",ճ:"ch",մ:"m",յ:"y",ն:"n",շ:"sh",ո:"o",չ:"ch",պ:"p",ջ:"j",ռ:"r",ս:"s",վ:"v",տ:"t",ր:"r",ց:"ts",ւ:"v",փ:"p",ք:"k",և:"ev",օ:"o",ֆ:"f"});
+function translit(s){return String(s).replace(/ու/g,"u").replace(/Ու|ՈՒ/g,"U").replace(/[^\x00-\x7f]/g,ch=>{const l=ch.toLowerCase(),t=TRL[l];if(t==null){const n=ch.normalize("NFD").replace(/[\u0300-\u036f]/g,"");return /^[\x00-\x7f]+$/.test(n)?n:ch}return ch===l?t:t.charAt(0).toUpperCase()+t.slice(1)})}
 function clean(s){return translit(String(s).replace(/\.(png|jpe?g|webp|gif|bmp|avif|svg|json|skel|atlas|zip|txt)$/i,"")).replace(/[^\w\-]+/g,"_").replace(/^_+|_+$/g,"")}
 
 /* ---------- image loading ---------- */

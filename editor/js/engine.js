@@ -48,7 +48,7 @@ function prepImage(){
   IMG.area=Math.max(1,area);
 }
 function build(){
-  if(!IMG.src)return;Object.assign(S,blankS(),{src:IMG.src,srcR:IMG.src,data:IMG.data,W:IMG.W,H:IMG.H,rowExt:IMG.rowExt,colExt:IMG.colExt});
+  if(!IMG.src)return;Object.assign(S,blankS(),{src:IMG.src,srcR:IMG.src,data:IMG.data,W:IMG.W,H:IMG.H,rowExt:IMG.rowExt,colExt:IMG.colExt,tail:0});
   if(P.fx==="glint")buildGlint();
   else if(FX[P.fx].kit)buildKit();
   else if(FX[P.fx].sp)buildSp();
@@ -312,7 +312,7 @@ function compose(masks,fw,fh,s,glow,gr){ // flat cartoon layers + outline + opti
 const LAYP=new Map(),LAYC=[];let LAYDEPTH=0;
 function layParse(str){if(!str)return LAYP.none||(LAYP.none=[]);let v=LAYP.get(str);if(!v){try{v=JSON.parse(str)}catch(e){v=[]}if(!Array.isArray(v))v=[];v=v.filter(l=>l&&typeof l.fx==="string");if(LAYP.size>200)LAYP.clear();LAYP.set(str,v)}return v}
 function layBuild(k){const C=CTX[k],bP=P,bS=S;if(C.dirty){P=C.P;S=C.S;try{padNorm();build();C.dirty=false;S.baseDur=S.duration}finally{P=bP;S=bS}}return C.S.baseDur||C.S.duration||0}
-function layDur(){const L=layParse(P.lay);if(!L.length||LAYDEPTH)return;let d=S.baseDur||S.duration;for(const l of L){if(l.off||!CTX[l.fx]||CTX[l.fx].P===P)continue;d=Math.max(d,(l.st||0)+layBuild(l.fx)/(l.sp||1))}S.duration=d}
+function layDur(){const L=layParse(P.lay);if(!L.length||LAYDEPTH)return;const b=S.baseDur||S.duration;let d=b;for(const l of L){if(l.off||!CTX[l.fx]||CTX[l.fx].P===P)continue;d=Math.max(d,(l.st||0)+layBuild(l.fx)/(l.sp||1))}if(S.tail)S.tail=Math.max(0,S.tail-(d-b));S.duration=d}
 function render(ctx,t,s){
   const L=LAYDEPTH?[]:layParse(P.lay);if(!L.length)return renderOne(ctx,t,s);
   const bP=P,bS=S,bd=S.baseDur||S.duration,fw=Math.round(FW()*s),fh=Math.round(FH()*s);

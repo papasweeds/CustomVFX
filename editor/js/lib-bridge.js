@@ -33,8 +33,9 @@
     const bm=await createImageBitmap(blob),m=Math.max(bm.width,bm.height),z=Math.min(1,360/m),c=document.createElement("canvas");c.width=Math.max(1,Math.round(bm.width*z));c.height=Math.max(1,Math.round(bm.height*z));
     const x=c.getContext("2d",{willReadFrequently:true});x.imageSmoothingQuality="high";x.drawImage(bm,0,0,c.width,c.height);
     const o={src:c,W:c.width,H:c.height,K:Math.max(0.25,Math.max(c.width,c.height)/366),stamp:performance.now()};prepSym(o);SYM[k]=o;delete LC[k]}
+  const vOf=k=>{let h=2166136261;const s=JSON.stringify([FX[k].preset||null,FX[k].sp||"",FX[k].kit||"",FX[k].kit&&KIT[FX[k].kit]?[KIT[FX[k].kit].d,KIT[FX[k].kit].loop,KIT[FX[k].kit].L]:null]);for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0).toString(36)};
   window.CVFX_LIB={
-    list:()=>Object.keys(FX).map(k=>({id:k,name:FX[k].name,kind:kindOf(k),sp:FX[k].sp||"",poster:FX[k].poster||0.5})),
+    list:()=>Object.keys(FX).map(k=>({id:k,name:FX[k].name,kind:kindOf(k),sp:FX[k].sp||"",poster:FX[k].poster||0.5,v:vOf(k)})),
     load,frame,setSym,
     open(k,pane){if(!FX[k])return;selectFx(k);if(pane&&typeof setTab==="function")setTab(pane)}};
   try{parent.postMessage({cvfx:"libReady"},O)}catch(e){}

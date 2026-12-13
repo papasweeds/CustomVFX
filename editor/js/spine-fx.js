@@ -82,7 +82,7 @@ function spBake(E){const j=JSON.parse(JSON.stringify(E.K.raw)),ed=spEdits(E),r4=
     if(o.c||o.a!=null){s.color=mul(s.color,o.c,o.a);for(const an in j.animations||{}){const T=j.animations[an].slots&&j.animations[an].slots[n];if(!T)continue;
       (T.rgba||[]).forEach(k=>{k.color=mul(k.color,o.c,o.a)});(T.rgb||[]).forEach(k=>{k.color=mul((k.color||"ffffff")+"ff",o.c,1).slice(0,6)});if(o.a!=null)(T.alpha||[]).forEach(k=>{k.value=r4((k.value??1)*o.a)})}}}
   return j}
-function buildSp(){const E=SPFX[P.sp];E.dur=spDur(E);const d=E.dur*P.kT;S.loop=!(P.kPause>0);S.duration=Math.max(0.2,d+(P.kPause>0?P.kPause:0))}
+function buildSp(){const E=SPFX[P.sp];E.dur=spDur(E);const d=E.dur*P.kT;S.loop=!(P.kPause>0);S.tail=P.kPause>0?P.kPause:0;S.duration=Math.max(0.2,d+S.tail)}
 function renderSp(ctx,t,s,fw,fh){
   const E=SPFX[P.sp],pad=P.pad,W=S.W,H=S.H,X=(pad+W/2)*s,Y=(pad+H/2)*s;
   if((E.state===0||E.state===3)&&(P.fx===cur||(typeof hov!=="undefined"&&P.fx===hov)))loadSp(P.sp);
