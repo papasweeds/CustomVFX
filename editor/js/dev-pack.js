@@ -8,13 +8,15 @@ const NAMES=(()=>{const d={tpl:"{символ}_{эффект}",game:"",ver:1};tr
 function nameFrom(tpl,o){const s=String(tpl||"").replace(/\{(игра|game|символ|symbol|эффект|effect|v|N|версия)\}/gi,(m,k)=>{k=k.toLowerCase();
     return k==="игра"||k==="game"?o.game:k==="символ"||k==="symbol"?o.sym:k==="эффект"||k==="effect"?o.fx:String(o.ver)});
   return translit(s).replace(/[^\w\-]+/g,"_").replace(/_{2,}/g,"_").replace(/^[_\-]+|[_\-]+$/g,"")}
-function devBase(){return nameFrom(NAMES.tpl,{game:NAMES.game,sym:IMG.name,fx:P.fx,ver:NAMES.ver})||(IMG.name+"_"+P.fx)}
+function devBase(){return(nameFrom(NAMES.tpl,{game:NAMES.game,sym:IMG.name,fx:P.fx,ver:NAMES.ver})||(IMG.name+"_"+P.fx))+(P.reverse&&!S.loop?"_rev":"")}
 (()=>{const t=$("nmtpl"),g=$("nmgame"),v=$("nmver"),ex=$("nmex");if(!t)return;t.value=NAMES.tpl;g.value=NAMES.game;v.value=NAMES.ver;
   const show=()=>{ex.textContent="Пример: "+devBase()+"_dev.zip"},
     sync=()=>{NAMES.tpl=t.value.trim()||"{символ}_{эффект}";NAMES.game=translit(g.value.trim()).replace(/[^\w\-]+/g,"_");NAMES.ver=Math.max(1,parseInt(v.value)||1);
       try{localStorage.setItem("cvfx.names.v1",JSON.stringify(NAMES))}catch(e){}show()};
   t.oninput=g.oninput=v.oninput=sync;t.onchange=()=>{if(!t.value.trim())t.value=NAMES.tpl};v.onchange=()=>{v.value=NAMES.ver};
-  $("nm").addEventListener("change",show);$("fx").addEventListener("change",()=>setTimeout(show,0));show();window.devNameShow=show})();
+  $("nm").addEventListener("change",show);$("fx").addEventListener("change",()=>setTimeout(show,0));show();window.devNameShow=show;
+  // a gallery click or a new picture sets the effect and the name without a change event
+  if(typeof stats==="function"){const base=stats;stats=function(){const r=base.apply(this,arguments);try{show()}catch(e){}return r}}})();
 
 /* ---------- effect.json ---------- */
 function devBlend(){if(P.fx==="glint"&&P.gOnly)return"add";return"normal"}
@@ -26,7 +28,7 @@ function devInfo(){const L=sheetLayout(),f=FX[P.fx],s=P.scale,px=padX(),py=padY(
     symbolRect:{x:Math.round(px*s),y:Math.round(py*s),w:Math.round(S.W*s),h:Math.round(S.H*s)},
     symbolSource:{w:S.W,h:S.H},
     scale:s,recommendedScale:R(1/s,4),blend:devBlend(),smoothing:P.smooth!==false,
-    layers:layParse(P.lay).filter(l=>FX[l.fx]).map(l=>({id:l.fx,name:FX[l.fx].name,start:R(l.st||0,3),speed:l.sp||1,opacity:l.op==null?1:l.op,blend:l.bl||"normal",spineFrameStep:l.ef||1,spineImageScale:l.es||1}))}}
+    layers:layParse(P.lay).filter(l=>!l.off&&FX[l.fx]&&CTX[l.fx]&&CTX[l.fx].P!==P).map(l=>({id:l.fx,name:FX[l.fx].name,start:R(l.st||0,3),speed:l.sp||1,opacity:l.op==null?1:l.op,blend:l.bl||"normal",spineFrameStep:l.ef||1,spineImageScale:l.es||1}))}}
 
 /* ---------- README ---------- */
 function devReadme(I,pk){const b=pk.base,sp=pk.spine,sh=pk.sheet,mb=v=>v<1048576?Math.max(1,Math.round(v/1024))+" KB":(v/1048576).toFixed(2)+" MB",lst=pk.files.map(f=>"- `"+f.name+"` — "+mb(f.data.length)).join("\n"),

@@ -3,7 +3,7 @@
 // saved as PNG the same way the sprite sheet is, and their average size is multiplied by the frame count.
 // For the frame-by-frame Spine export only the most images it can have is shown: repeated frames and parts that move as one image are dropped at export.
 const WGT={tok:0,timer:0,last:"",cache:new Map()};
-function wgtKey(){const L=sheetLayout();return P.fx+"|"+L.fw+"x"+L.fh+"|"+L.n+"|"+(P.reverse?1:0)+"|"+$("pack").checked+"|"+IMG.name+"|"+S.W+"x"+S.H+"|"+png8On()+"|"+JSON.stringify(P)+layParse(P.lay).map(l=>l.off||!CTX[l.fx]?"":"|"+JSON.stringify(CTX[l.fx].P)).join("")}
+function wgtKey(){const L=sheetLayout();return P.fx+"|"+L.fw+"x"+L.fh+"|"+L.n+"|"+(P.reverse?1:0)+"|"+$("pack").checked+"|"+IMG.name+"|"+(IMG.gen||0)+"|"+S.W+"x"+S.H+"|"+png8On()+"|"+JSON.stringify(P)+layParse(P.lay).map(l=>l.off||!CTX[l.fx]?"":"|"+JSON.stringify(CTX[l.fx].P)).join("")}
 // images the frame-by-frame Spine export can have at most, in frames' worth: one per frame for every slot, fewer for a timeline layer that keeps every 2nd or 3rd frame
 function wgtTracks(){const f=FX[P.fx],K=f.kit?KIT[P.kit]:null,main=K?K.L.filter(l=>l.y!=="sym").length+(P.kOnly?0:1):1,LAY=layParse(P.lay).filter(l=>!l.off&&CTX[l.fx]&&CTX[l.fx].P!==P&&FX[l.fx]);
   if(!LAY.length)return main;return main+LAY.reduce((a,l)=>a+1/Math.max(1,Math.round(l.ef||1)),0)}
@@ -24,9 +24,9 @@ async function wgtRun(){const el=$("wgt");if(!el||!IMG.src)return;const tok=++WG
     // the JSON adds about 0.26 KB a frame
     r={sheet:s.bytes*L.n+L.n*260,frames:L.n};if(WGT.cache.size>40)WGT.cache.clear();WGT.cache.set(key,r)}
   if(tok!==WGT.tok)return;const f=FX[P.fx],L=sheetLayout();let t="Оценка веса: спрайт-лист ≈ "+mbTxt(r.sheet)+" ("+r.frames+" кадр."+")";
-  if(f.sp)t+=", Spine — картинки эффекта как есть";else if(spSeqOn())t+=", Spine покадрово — до "+Math.ceil(wgtTracks()*L.n)+" картинок";else t+=", Spine костями — "+(1+((S.srcR&&P.round>0)?1:0))+" картинка и JSON";
+  if(f.sp)t+=", Spine — картинки эффекта как есть";else if(spSeqOn())t+=", Spine покадрово — до "+Math.ceil(wgtTracks()*L.n)+" картинок";else{const n=1+((S.srcR&&P.round>0)?1:0);t+=", Spine костями — "+n+(n>1?" картинки":" картинка")+" и JSON"}
   t+=". Сколько весит готовый архив, видно после выгрузки.";el.textContent=t;WGT.last=t}finally{if(WGT.run===key)WGT.run=null}}
 // the same settings while an estimate is running (the preview quality changing under load) do not restart it
-function wgtSoon(){try{if(WGT.run&&WGT.run===wgtKey())return}catch(e){}clearTimeout(WGT.timer);WGT.tok++;const el=$("wgt");if(el&&!el.textContent)el.textContent="Оценка веса: считаю…";WGT.timer=setTimeout(()=>{if(!busy)wgtRun().catch(()=>{})},900)}
+function wgtSoon(){try{if(WGT.run&&WGT.run===wgtKey())return}catch(e){}clearTimeout(WGT.timer);WGT.tok++;const el=$("wgt");if(el&&!el.textContent)el.textContent="Оценка веса: считаю…";WGT.timer=setTimeout(function f(){if(busy){WGT.timer=setTimeout(f,900);return}wgtRun().catch(()=>{})},900)}
 (()=>{if(typeof stats!=="function"||!$("wgt"))return;const base=stats;stats=function(){const r=base.apply(this,arguments);wgtSoon();return r};
   for(const id of ["spSeq","pack","png8"])$(id).addEventListener("change",wgtSoon);wgtSoon()})();

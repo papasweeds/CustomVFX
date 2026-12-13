@@ -22,7 +22,7 @@ function kshape(c,sh,R){c.beginPath();
   else if(sh==="sq"){c.rect(-R*0.7,-R*0.7,R*1.4,R*1.4)}
   else c.arc(0,0,R,0,6.2832)}
 const KP={
-  ring(c,f,L,t,li){const e=KE[L.e||"out"](f),r=lerp(L.r0,L.r1,e),w=lerp(L.w0??0.08,L.w1??0.01,e);c.globalAlpha=kfade(f,L.fi??0.05,L.fo??0.4)*(L.al??1);c.strokeStyle=kcol(L.c);c.lineWidth=Math.max(0.004,w);c.lineJoin="round";c.beginPath();
+  ring(c,f,L,t,li){const e=KE[L.e||"out"](f),r=Math.max(0,lerp(L.r0,L.r1,e)),w=lerp(L.w0??0.08,L.w1??0.01,e);c.globalAlpha=kfade(f,L.fi??0.05,L.fo??0.4)*(L.al??1);c.strokeStyle=kcol(L.c);c.lineWidth=Math.max(0.004,w);c.lineJoin="round";c.beginPath();
     if(L.sp){const tk=Math.floor(t*24);for(let k=0;k<=L.sp*2;k++){const a=k/(L.sp*2)*6.2832+(L.rot||0)*f,rr=r*(1+(k%2?1:-0.4)*L.sa*(0.4+KH(k%(L.sp*2)+tk*3,li)));k?c.lineTo(Math.cos(a)*rr,Math.sin(a)*rr*(L.sy||1)):c.moveTo(Math.cos(a)*rr,Math.sin(a)*rr*(L.sy||1))}c.closePath()}
     else c.ellipse(L.x||0,L.py||0,r,r*(L.sy||1),0,0,6.2832);
     if(L.fill){c.fillStyle=kcol(L.fill);const ga=c.globalAlpha;c.globalAlpha=ga*(L.fa??0.35);c.fill();c.globalAlpha=ga}c.stroke()},
