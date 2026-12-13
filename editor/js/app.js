@@ -208,7 +208,7 @@ function buildPanel(){
     toon:"Мультяшный огонь рисуется процедурно и выгружается спрайт-листом. С галочкой «Только огонь» получается отдельный слой.",
     glint:"Блики выгружаются спрайт-листом. С галочкой «Только блик» получается отдельный слой — накладывай его в режиме Add.",
     crack:"В Spine уходят осколки с падением и вращением. Трещины, свечение, лучи, тряска и оттяжка — только в спрайт-листе.",
-    pop:"В Spine уходит картинка с ключами масштаба и поворота и белая вспышка (вторая копия картинки, additive, двухцветная окраска; без tint black она просто высветлит картинку). Кольцо и лучи — только в спрайт-листе.",
+    pop:"В Spine уходит картинка с ключами масштаба и поворота и белая вспышка (вторая копия картинки, additive, двухцветная окраска; без tint black она просто высветлит картинку). Кольцо и лучи — костями: кольцо из коротких полосок на кости радиуса, лучи — капсулы, обводка — тёмная копия под ними.",
     puff:"Пуф рисуется процедурно и выгружается спрайт-листом.",
     blast:"Огненный удар рисуется процедурно и выгружается спрайт-листом. Это цикл с паузой.",
     slash:"В Spine уходят две половины с разлётом и вращением, белая вспышка в момент разреза (копии половин, additive, двухцветная окраска) и искры разреза (additive-слоты). Клинок и раскалённый край — только в спрайт-листе.",
@@ -551,8 +551,30 @@ function buildSpine(){
     if(P.popPause>0){sc.push({time:R(S.duration,4)});ro.push({time:R(S.duration,4)})}
     // the white flash at the hit: the same picture once more, additive, painted white by two-colour tint (dark = white), fading over the first quarter of the bounce
     const ta=R(0.18*P.popDur,4),tb=R((0.18+0.82*0.25)*P.popDur,4);
-    return spineWrap([{name:"root"},{name:"img",parent:"root"}],[{name:"img",bone:"img",attachment:nm},{name:"flash",bone:"img",color:"ffffff00",dark:"ffffff",attachment:nm,blend:"additive"}],{img:{[nm]:{width:iw,height:ih}},flash:{[nm]:{width:iw,height:ih}}},
-      {bones:{img:{scale:sc,rotate:ro}},slots:{flash:{rgba2:[{light:"ffffff00",dark:"ffffff",curve:"stepped"},{time:ta,light:"ffffffbf",dark:"ffffff"},{time:tb,light:"ffffff00",dark:"ffffff"}]}}},iw,ih,false);
+    const bones=[{name:"root"}],slots=[],att={},ab={},as={},extra=[];
+    // ring and rays: the ring is a circle of short white bars on a "ring" bone whose scale is the ring's radius, each bar's height its line width;
+    // each ray is a white capsule sliding out along its own line. A dark copy under them is the outline. Shown while the preview draws them
+    const md=Math.max(20,Math.min(W/2+P.pad,H/2+P.pad)-P.popRing-softPx()*0.5),pr=P.popRing*s;
+    if(pr>0.3){
+      const D=P.popDur,t0=0.18*D,qe=1-0.3/pr,t1=Math.min(D,t0+0.82*D*qe/1.45),R0=md*s,N=Math.min(72,Math.max(16,Math.ceil(Math.PI*Math.sqrt(R0*0.94/0.8)))),L0=6.2832*R0/N*1.12,h0=16,ex=P.toonLineW>0?P.toonLineW*2*s:0,nr=P.popRays,cap=64;
+      const bar=mk(8,h0),bx=bar.getContext("2d");bx.fillStyle="#fff";bx.fillRect(0,0,8,h0);
+      const cp=mk(cap,h0),cx2=cp.getContext("2d");cx2.fillStyle="#fff";cx2.beginPath();cx2.arc(h0/2,h0/2,h0/2,Math.PI/2,Math.PI*1.5);cx2.arc(cap-h0/2,h0/2,h0/2,-Math.PI/2,Math.PI/2);cx2.closePath();cx2.fill();
+      const bn=nm+"_pop_bar",cn=nm+"_pop_ray";extra.push({name:bn,canvas:bar});if(nr>0)extra.push({name:cn,canvas:cp});
+      const keys=fn=>{const out=[],n=Math.max(1,Math.ceil((t1-t0)*30));for(let i=0;i<=n;i++){const t=t0+(t1-t0)*i/n,g=(t/D-0.18)/0.82,q=c01(g*1.45);out.push(fn(R(t,4),q,outCubic(q)))}return out};
+      const vis=n2=>[{name:null},{time:R(t0,4),name:n2},{time:R(t1,4),name:null}];
+      bones.push({name:"ring",parent:"root"});ab.ring={scale:[{x:0.5,y:0.5,curve:"stepped"}].concat(keys((tm,q,o)=>({time:tm,x:R(0.5+0.44*o,4),y:R(0.5+0.44*o,4)})))};
+      const layer=(sfx,col,w0)=>{if(!(w0>0||sfx===""))return;
+        for(let i=0;i<N;i++){const a=i/N*360,id="ring"+sfx+i;bones.push({name:id,parent:"ring",x:R(R0*Math.cos(a*Math.PI/180),2),y:R(R0*Math.sin(a*Math.PI/180),2),rotation:R(a+90,2)});
+          slots.push({name:id,bone:id,color:col});att[id]={[bn]:{width:R(L0,2),height:h0}};as[id]={attachment:vis(bn)};
+          ab[id]={scaley:keys((tm,q,o)=>({time:tm,value:R((P.popRing*(1-q)*s+w0)/(h0*(0.5+0.44*o)),4)}))}}
+        for(let i=0;i<nr;i++){const a=-(i/nr*6.2832+0.26)*180/Math.PI,pv="rayp"+sfx+i,id="ray"+sfx+i;bones.push({name:pv,parent:"root",rotation:R(a,2)},{name:id,parent:pv});
+          slots.push({name:id,bone:id,color:col});att[id]={[cn]:{width:cap,height:h0}};as[id]={attachment:vis(cn)};
+          const tr=[],sk=[];keys((tm,q,o)=>{const lw=P.popRing*(1-q)*s*0.8+w0,r1=md*(0.55+0.3*o)*s,len=md*0.14*(1-q)*s;tr.push({time:tm,value:R(r1+len/2,2)});sk.push({time:tm,x:R((len+lw)/cap,4),y:R(lw/h0,4)})});ab[id]={translatex:tr,scale:sk}}};
+      if(ex>0)layer("o",hex6(P.toonLine).slice(1)+"ff",ex);layer("",hex6(P.popCol).slice(1)+"ff",0)}
+    bones.push({name:"img",parent:"root"});slots.push({name:"img",bone:"img",attachment:nm},{name:"flash",bone:"img",color:"ffffff00",dark:"ffffff",attachment:nm,blend:"additive"});
+    att.img={[nm]:{width:iw,height:ih}};att.flash={[nm]:{width:iw,height:ih}};ab.img={scale:sc,rotate:ro};
+    as.flash={rgba2:[{light:"ffffff00",dark:"ffffff",curve:"stepped"},{time:ta,light:"ffffffbf",dark:"ffffff"},{time:tb,light:"ffffff00",dark:"ffffff"}]};
+    return spineWrap(bones,slots,att,{bones:ab,slots:as},iw,ih,false,extra);
   }
   if(FX[P.fx].tf){
     const D=S.duration,tr=[],sc=[],ro=[],shr=[],col=[];
