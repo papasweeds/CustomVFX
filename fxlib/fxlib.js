@@ -12,8 +12,8 @@
   try{const v=JSON.parse(localStorage.getItem(KEY)||"{}");for(const k of["move","names","cats"])if(v&&v[k]&&typeof v[k]==="object")ST[k]=v[k]}catch(e){}
   const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(ST))}catch(e){}};
   const L=()=>{try{return JSON.parse(localStorage.getItem("cvfx.prefs.v1")||"{}").lang||"ru"}catch(e){return"ru"}};
-  const TR={en:{"код":"code","Поиск по названию":"Search by name","Все типы":"All kinds","Наборные (JSON)":"Kit (JSON)","Встроенные":"Built-in","Ничего не найдено":"Nothing found","Скачать раскладку":"Download layout","Открыть в редакторе":"Open in the editor","Экспортировать":"Export","Добавить свой символ…":"Add own symbol…","Заменить свой символ…":"Replace own symbol…","Убрать свой символ":"Remove own symbol","Ждём редактор…":"Waiting for the editor…","Редактор не ответил. Обновите страницу.":"The editor did not answer. Reload the page.","Не удалось загрузить категории":"Could not load the categories","Прочее":"Other","На всю страницу":"Full page","Назад ко всем":"Back to all","свой символ":"own symbol","символ убран":"symbol removed","Переименовать":"Rename","Переименовать раздел":"Rename the section","Раздел":"Section","Закрыть":"Close","Предыдущий":"Previous","Следующий":"Next","Другие разделы":"Other sections","Свёрнуто":"Minimised","Имя эффекта":"Effect name"},
-    uk:{"код":"код","Поиск по названию":"Пошук за назвою","Все типы":"Усі типи","Наборные (JSON)":"Наборні (JSON)","Встроенные":"Вбудовані","Ничего не найдено":"Нічого не знайдено","Скачать раскладку":"Завантажити розкладку","Открыть в редакторе":"Відкрити в редакторі","Экспортировать":"Експортувати","Добавить свой символ…":"Додати свій символ…","Заменить свой символ…":"Замінити свій символ…","Убрать свой символ":"Прибрати свій символ","Ждём редактор…":"Чекаємо на редактор…","Редактор не ответил. Обновите страницу.":"Редактор не відповів. Оновіть сторінку.","Не удалось загрузить категории":"Не вдалося завантажити категорії","Прочее":"Інше","На всю страницу":"На всю сторінку","Назад ко всем":"Назад до всіх","свой символ":"свій символ","символ убран":"символ прибрано","Переименовать":"Перейменувати","Переименовать раздел":"Перейменувати розділ","Раздел":"Розділ","Закрыть":"Закрити","Предыдущий":"Попередній","Следующий":"Наступний","Другие разделы":"Інші розділи","Свёрнуто":"Згорнуто","Имя эффекта":"Назва ефекту"}};
+  const TR={en:{"Просмотр":"Preview","код":"code","Поиск по названию":"Search by name","Все типы":"All kinds","Наборные (JSON)":"Kit (JSON)","Встроенные":"Built-in","Ничего не найдено":"Nothing found","Скачать раскладку":"Download layout","Открыть в редакторе":"Open in the editor","Экспортировать":"Export","Добавить свой символ…":"Add own symbol…","Заменить свой символ…":"Replace own symbol…","Убрать свой символ":"Remove own symbol","Ждём редактор…":"Waiting for the editor…","Редактор не ответил. Обновите страницу.":"The editor did not answer. Reload the page.","Не удалось загрузить категории":"Could not load the categories","Прочее":"Other","На всю страницу":"Full page","Назад ко всем":"Back to all","свой символ":"own symbol","символ убран":"symbol removed","Переименовать":"Rename","Переименовать раздел":"Rename the section","Раздел":"Section","Закрыть":"Close","Предыдущий":"Previous","Следующий":"Next","Другие разделы":"Other sections","Свёрнуто":"Minimised","Имя эффекта":"Effect name"},
+    uk:{"Просмотр":"Перегляд","код":"код","Поиск по названию":"Пошук за назвою","Все типы":"Усі типи","Наборные (JSON)":"Наборні (JSON)","Встроенные":"Вбудовані","Ничего не найдено":"Нічого не знайдено","Скачать раскладку":"Завантажити розкладку","Открыть в редакторе":"Відкрити в редакторі","Экспортировать":"Експортувати","Добавить свой символ…":"Додати свій символ…","Заменить свой символ…":"Замінити свій символ…","Убрать свой символ":"Прибрати свій символ","Ждём редактор…":"Чекаємо на редактор…","Редактор не ответил. Обновите страницу.":"Редактор не відповів. Оновіть сторінку.","Не удалось загрузить категории":"Не вдалося завантажити категорії","Прочее":"Інше","На всю страницу":"На всю сторінку","Назад ко всем":"Назад до всіх","свой символ":"свій символ","символ убран":"символ прибрано","Переименовать":"Перейменувати","Переименовать раздел":"Перейменувати розділ","Раздел":"Розділ","Закрыть":"Закрити","Предыдущий":"Попередній","Следующий":"Наступний","Другие разделы":"Інші розділи","Свёрнуто":"Згорнуто","Имя эффекта":"Назва ефекту"}};
   const t=s=>{const d=TR[L()];return d&&d[s]||s},el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
   const KIND={spine:["Spine","sp"],json:["JSON","js"],code:["код","cd"]};
   const I=d=>"<svg viewBox='0 0 20 20' aria-hidden='true'>"+d+"</svg>";
@@ -37,7 +37,7 @@
   function toast(msg){let b=document.getElementById("rfToast");if(!b){b=el("div");b.id="rfToast";b.setAttribute("role","status");document.body.appendChild(b)}b.textContent=msg;b.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>b.classList.remove("on"),3200)}
   // ---- storage: drawn posters and own symbols
   const DB={open(){return this.p||(this.p=new Promise((res,rej)=>{const r=indexedDB.open("cvfx-fxlib",1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore("poster",{keyPath:"id"});d.createObjectStore("sym",{keyPath:"id"})};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}))},
-    async run(st,mode,fn){const db=await this.open();return new Promise((res,rej)=>{const tx=db.transaction(st,mode),rq=fn(tx.objectStore(st));tx.oncomplete=()=>res(rq&&rq.result);tx.onerror=()=>rej(tx.error)})},
+    async run(st,mode,fn){const db=await this.open();return new Promise((res,rej)=>{const tx=db.transaction(st,mode),rq=fn(tx.objectStore(st));tx.oncomplete=()=>res(rq&&rq.result);tx.onerror=tx.onabort=()=>rej(tx.error||new Error("aborted"))})},
     get(st,id){return this.run(st,"readonly",s=>s.get(id)).catch(()=>null)},put(st,o){return this.run(st,"readwrite",s=>s.put(o)).catch(()=>null)},del(st,id){return this.run(st,"readwrite",s=>s.delete(id)).catch(()=>null)},
     all(st){return this.run(st,"readonly",s=>s.getAll()).catch(()=>[])}};
   const SYMS={};let symsP=null;// id -> {blob,at,applied}; given to the editor the first time the effect is drawn
@@ -83,7 +83,7 @@
   host.addEventListener("scroll",()=>{lastScroll=performance.now();hoverStop();menuOff()},{passive:true});
   // ---- the large preview: a click on a card opens it over the page, everything under it goes dark
   let PVW=null,dlg=null,praf=0;
-  function mkDlg(){dlg=el("dialog","fl-dlg");dlg.setAttribute("aria-label","Preview");
+  function mkDlg(){dlg=el("dialog","fl-dlg");dlg._lang=L();dlg.setAttribute("aria-label",t("Просмотр"));
     const top=el("div","fl-dt"),nm=el("input","fl-dn");nm.setAttribute("aria-label",t("Имя эффекта"));nm.title=t("Переименовать");
     nm.onkeydown=e=>{e.stopPropagation();if(e.key==="Enter"){e.preventDefault();nm.blur()}else if(e.key==="Escape"){e.preventDefault();nm.value=nameOf(PVW.it);nm.blur()}};
     nm.onchange=()=>{const v=nm.value.trim();if(PVW&&v)renameFx(PVW.it,v);else if(PVW)nm.value=nameOf(PVW.it)};
@@ -99,27 +99,28 @@
     dlg.addEventListener("click",e=>{if(e.target===dlg)dlg.close()});
     dlg.addEventListener("keydown",e=>{if(e.target.tagName==="INPUT"||e.target.tagName==="SELECT")return;if(e.key==="ArrowLeft"){e.preventDefault();step(-1)}else if(e.key==="ArrowRight"){e.preventDefault();step(1)}});
     dlg.addEventListener("close",()=>{cancelAnimationFrame(praf);PVW=null;pump()});
-    dlg._ui={nm,cv,cat,kd,sb,rb,pv,nx}}
+    dlg._ui={nm,cv,cat,kd,sb,rb,pv,nx,x}}
   function order(){return[...host.querySelectorAll(".fl-card")].map(c=>fx.find(i=>i.id===c.dataset.id)).filter(Boolean)}
   function step(d){if(!PVW)return;const o=order(),i=o.findIndex(x=>x.id===PVW.it.id);if(!o.length)return;openPv(o[(i+d+o.length)%o.length])}
-  async function openPv(it){hoverStop();menuOff();if(!dlg)mkDlg();const U=dlg._ui;cancelAnimationFrame(praf);PVW={it,nm:U.nm};
+  async function openPv(it){hoverStop();menuOff();if(dlg&&dlg._lang!==L()&&!dlg.open){dlg.remove();dlg=null}if(!dlg)mkDlg();const U=dlg._ui;cancelAnimationFrame(praf);const me=PVW={it,nm:U.nm};
     U.nm.value=nameOf(it);U.cat.textContent="";cats().forEach(c=>{const o=el("option",null,catName(c.id));o.value=c.id;U.cat.appendChild(o)});U.cat.value=catOf(it.id);
     const K=KIND[it.kind]||KIND.code;U.kd.textContent=t(K[0]);U.kd.className="fl-dk "+K[1];U.sb.textContent=SYMS[it.id]?t("Заменить свой символ…"):t("Добавить свой символ…");U.rb.hidden=!SYMS[it.id];
-    U.pv.hidden=U.nx.hidden=order().length<2;if(!dlg.open)dlg.showModal();
+    U.pv.hidden=U.nx.hidden=order().length<2;if(!dlg.open){dlg.showModal();U.x.focus()}else if(document.activeElement===U.nm)U.x.focus();
     const cv=U.cv,g=cv.getContext("2d"),px=Math.round(Math.min(560,cv.clientWidth||420)*Math.min(2,devicePixelRatio||1));if(cv.width!==px){cv.width=cv.height=px}g.clearRect(0,0,px,px);
-    if(PIC[it.id]){const im=new Image();im.onload=()=>{if(PVW&&PVW.it===it&&!PVW.live)g.drawImage(im,0,0,px,px)};im.src=PIC[it.id]}
-    const A=api();if(!A)return;try{await symReady(it.id);await A.load(it.id)}catch(e){return}if(!PVW||PVW.it!==it)return;PVW.live=true;const t0=performance.now();
-    const loop=now=>{if(!PVW||PVW.it!==it)return;try{A.frame(it.id,(now-t0)/1000,cv)}catch(e){return}praf=requestAnimationFrame(loop)};praf=requestAnimationFrame(loop)}
+    if(PIC[it.id]){const im=new Image();im.onload=()=>{if(PVW===me&&!me.live)g.drawImage(im,0,0,px,px)};im.src=PIC[it.id]}
+    const A=api();if(!A)return;try{await symReady(it.id);await A.load(it.id)}catch(e){return}if(PVW!==me)return;me.live=true;cancelAnimationFrame(praf);const t0=performance.now();
+    const loop=now=>{if(PVW!==me)return;try{A.frame(it.id,(now-t0)/1000,cv)}catch(e){return}praf=requestAnimationFrame(loop)};praf=requestAnimationFrame(loop)}
   // ---- right-click menu
-  function menuOff(){if(menu){menu.remove();menu=null}}
-  addEventListener("pointerdown",e=>{if(menu&&!menu.contains(e.target))menuOff()},true);addEventListener("keydown",e=>{if(e.key==="Escape")menuOff()});
-  function openMenu(it,x,y){menuOff();hoverStop();menu=el("div","fl-menu");menu.setAttribute("role","menu");menu.appendChild(el("div","fl-mh",nameOf(it)));
+  let mOpen=null,mAt={id:"",t:0};function menuOff(back){if(menu){menu.remove();menu=null;if(back&&mOpen&&document.body.contains(mOpen))mOpen.focus();mOpen=null}}
+  addEventListener("pointerdown",e=>{if(menu&&!menu.contains(e.target))menuOff()},true);addEventListener("keydown",e=>{if(e.key==="Escape"&&menu)menuOff(true)});
+  function openMenu(it,x,y){if(menu&&mAt.id===it.id&&performance.now()-mAt.t<700)return;const back=document.activeElement&&document.activeElement.closest&&document.activeElement.closest(".fl-card");menuOff();hoverStop();mAt={id:it.id,t:performance.now()};mOpen=back||[...host.querySelectorAll(".fl-card")].find(c=>c.dataset.id===it.id)||null;menu=el("div","fl-menu");menu.setAttribute("role","menu");menu.appendChild(el("div","fl-mh",nameOf(it)));
     const item=(label,fn,cls)=>{const b=el("button",cls||null,label);b.type="button";b.setAttribute("role","menuitem");b.onclick=()=>{menuOff();fn()};menu.appendChild(b)};
     item(t("Открыть в редакторе"),()=>go(it,null));item(t("Экспортировать"),()=>go(it,"exp"));
     item(t("Переименовать"),()=>{const c=[...host.querySelectorAll(".fl-card")].find(c=>c.dataset.id===it.id);if(c&&window.cvfxRename)cvfxRename(c.querySelector(".fl-t"),nameOf(it),v=>renameFx(it,v));else openPv(it)});
     item(SYMS[it.id]?t("Заменить свой символ…"):t("Добавить свой символ…"),()=>pickSym(it));
     if(SYMS[it.id])item(t("Убрать свой символ"),()=>setSym(it,null),"fl-warn");
-    document.body.appendChild(menu);const r=menu.getBoundingClientRect();menu.style.left=Math.max(8,Math.min(x,innerWidth-r.width-8))+"px";menu.style.top=Math.max(8,Math.min(y,innerHeight-r.height-8))+"px";menu.querySelector("button").focus()}
+    document.body.appendChild(menu);const r=menu.getBoundingClientRect();menu.style.left=Math.max(8,Math.min(x,innerWidth-r.width-8))+"px";menu.style.top=Math.max(8,Math.min(y,innerHeight-r.height-8))+"px";menu.querySelector("button").focus();
+    menu.addEventListener("keydown",e=>{if(e.key!=="ArrowDown"&&e.key!=="ArrowUp")return;e.preventDefault();const bs=[...menu.querySelectorAll("button")],i=bs.indexOf(document.activeElement);bs[(i+(e.key==="ArrowDown"?1:-1)+bs.length)%bs.length].focus()})}
   function go(it,pane){const A=api();if(A)A.open(it.id,pane);const b=document.querySelector("nav [data-tab=editor]");if(b)b.click()}
   function pickSym(it){const f=el("input");f.type="file";f.accept="image/*";f.onchange=()=>{const file=f.files[0];if(file&&/^image\//.test(file.type))setSym(it,file)};f.click()}
   async function setSym(it,blob){await syms();if(blob){const at=Date.now();SYMS[it.id]={blob,at,applied:false};await DB.put("sym",{id:it.id,blob,at})}else{delete SYMS[it.id];await DB.del("sym",it.id);const A=api();if(A)try{await A.setSym(it.id,null)}catch(e){}}
@@ -131,7 +132,7 @@
     const pic=el("div","fl-pic ph"),K=KIND[it.kind]||KIND.code;pic.appendChild(el("span","fl-tag "+K[1],t(K[0])));const tl=el("span","fl-t",nm);a.append(pic,tl);
     if(PIC[it.id])setPic(a,PIC[it.id]);else if(io)io.observe(a);else want(it);
     a.onclick=()=>openPv(it);a.onkeydown=e=>{if(e.target!==a)return;if(e.key==="Enter"||e.key===" "){e.preventDefault();openPv(it)}else if(e.key==="F2"){e.preventDefault();cvfxRename(tl,nameOf(it),v=>renameFx(it,v))}else if(e.key==="ContextMenu"||(e.shiftKey&&e.key==="F10")){e.preventDefault();const r=a.getBoundingClientRect();openMenu(it,r.left+20,r.top+20)}};
-    tl.ondblclick=e=>{e.stopPropagation();if(window.cvfxRename)cvfxRename(tl,nameOf(it),v=>renameFx(it,v))};tl.onclick=e=>{if(tl.querySelector("input"))e.stopPropagation()};
+    tl.ondblclick=e=>{e.stopPropagation();clearTimeout(tl._t);if(window.cvfxRename)cvfxRename(tl,nameOf(it),v=>renameFx(it,v))};tl.onclick=e=>{e.stopPropagation();if(tl.querySelector("input"))return;clearTimeout(tl._t);tl._t=setTimeout(()=>openPv(it),260)};
     a.oncontextmenu=e=>{e.preventDefault();openMenu(it,e.clientX,e.clientY)};longPress(a,(x,y)=>openMenu(it,x,y));
     a.addEventListener("pointerenter",e=>{if(e.pointerType==="mouse"&&!dragId&&!menu)hoverStart(a,it)});a.addEventListener("pointerleave",()=>{if(hovering===it.id)hoverStop()});
     a.addEventListener("dragstart",e=>{hoverStop();dragId=it.id;e.dataTransfer.effectAllowed="move";try{e.dataTransfer.setData("text/plain",nm)}catch(x){}a.classList.add("drag");host.classList.add("dragging")});
@@ -140,7 +141,8 @@
   function dropTarget(node,cid){node.addEventListener("dragover",e=>{if(!dragId)return;e.preventDefault();e.dataTransfer.dropEffect="move";node.classList.add("drop")});node.addEventListener("dragleave",e=>{if(!node.contains(e.relatedTarget))node.classList.remove("drop")});
     node.addEventListener("drop",e=>{if(!dragId)return;e.preventDefault();node.classList.remove("drop");const id=dragId;dragId=null;move(id,cid)})}
   const hb=(ico,title,fn,txt)=>{const b=el("button","fl-hb");b.type="button";b.title=title;b.setAttribute("aria-label",title);b.innerHTML=ICO[ico];if(txt)b.append(el("span",null,txt));b.onclick=e=>{e.stopPropagation();fn()};return b};
-  function expand(id){full=id;if(TRAY)TRAY.restore(id);build();host.scrollTop=0}
+  let backTop=0;function jump(y){host.style.scrollBehavior="auto";host.scrollTop=y;host.style.scrollBehavior=""}
+  function expand(id){if(!full)backTop=host.scrollTop;full=id;if(TRAY)TRAY.restore(id);build();jump(0)}
   const shown=i=>{const s=q.trim().toLowerCase();return(!kind||i.kind===kind)&&(!s||(nameOf(i)+" "+i.id).toLowerCase().includes(s))};
   function draw(){const body=host.querySelector(".fl-body");if(!body)return;body.textContent="";const old=host.querySelector(".tr-tray");if(old)old.remove();if(io)io.disconnect();hoverStop();
     const list=fx.filter(shown),filt=!!(kind||q.trim()),tray=[];
@@ -151,7 +153,7 @@
       const sec=el("section","fl-sec"+(full?" fl-full":"")),h=el("h3","fl-h"),ic=el("span","rf-ico");ic.innerHTML=ico;
       const hn=el("span","fl-hn",catName(c.id));hn.title=t("Переименовать раздел");const ren=()=>{if(window.cvfxRename)cvfxRename(hn,(cats().find(x=>x.id===c.id)||{}).name||"",v=>renameCat(c.id,v))};hn.ondblclick=ren;
       h.append(ic,hn,el("i",null,its.length),hb("pen",t("Переименовать раздел"),ren));h.lastChild.classList.add("fl-pen");
-      if(full)h.appendChild(hb("back",t("Назад ко всем"),()=>{full=null;build()},t("Назад ко всем")));
+      if(full)h.appendChild(hb("back",t("Назад ко всем"),()=>{full=null;build();jump(backTop)},t("Назад ко всем")));
       else{h.appendChild(hb("max",t("На всю страницу"),()=>expand(c.id),its.length>6&&!filt?"+"+(its.length-6):null));if(TRAY)h.appendChild(hb("min",TRAY.title(),()=>{TRAY.min(c.id);build()}))}
       const g=el("div","fl-grid");(full||filt?its:its.slice(0,6)).forEach(i=>g.appendChild(card(i)));if(!its.length)g.appendChild(el("p","fl-none","—"));
       sec.append(h,g);dropTarget(sec,c.id);body.appendChild(sec)});
@@ -165,12 +167,12 @@
     dlEl=el("button","fl-dl",t("Скачать раскладку"));dlEl.type="button";dlEl.onclick=download;tools.append(inp,sel,dlEl);dlBtn();
     bar.append(tools);host.append(bar,el("div","fl-body"));
     if(io)io.disconnect();io="IntersectionObserver" in window?new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){io.unobserve(e.target);const it=fx.find(i=>i.id===e.target.dataset.id);if(it)want(it)}}),{root:host,rootMargin:"200px"}):null;
-    draw();host.scrollTop=keep}
+    draw();jump(keep)}
   function download(){const names=Object.assign({},lib.names||{},ST.names);const out={version:lib.version||1,note:lib.note,cats:cats().map(c=>({id:c.id,name:c.name,group:c.group||""})),fx:Object.assign({},lib.fx,ST.move)};if(Object.keys(names).length)out.names=names;
     const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(out,null,1)],{type:"application/json"}));a.download="library.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
   function getList(){const A=api();if(!A)return false;try{fx=A.list().filter(i=>i&&typeof i.id==="string"&&typeof i.name==="string")}catch(e){return false}return true}
   addEventListener("message",e=>{if(e.origin!==location.origin||e.source!==fe.contentWindow||!e.data||e.data.cvfx!=="libReady")return;if(!fx&&getList()&&lib&&!host.hidden)build()});
-  window.fxlibOpen=function(){if(lib&&(fx||getList())){build();return}host.textContent="";host.appendChild(el("p","rf-empty",t("Ждём редактор…")));
+  window.fxlibOpen=function(){if(lib&&(getList()||fx)){build();return}host.textContent="";host.appendChild(el("p","rf-empty",t("Ждём редактор…")));
     if(!lib)fetch("effects/library.json?v="+Date.now()).then(r=>r.json()).then(d=>{lib={version:d.version,note:d.note,cats:Array.isArray(d.cats)?d.cats.filter(c=>c&&c.id&&c.name):[],fx:d.fx&&typeof d.fx==="object"?d.fx:{},names:d.names&&typeof d.names==="object"?d.names:{}};if(fx||getList())build()}).catch(()=>{host.textContent="";host.appendChild(el("p","rf-empty",t("Не удалось загрузить категории")))});
     const n=++tries,poll=k=>{if(n!==tries||host.hidden)return;if(fx||getList()){if(lib)build();return}if(k>60){const p=host.querySelector(".rf-empty");if(p)p.textContent=t("Редактор не ответил. Обновите страницу.");return}setTimeout(()=>poll(k+1),300)};poll(0)};
 })();
