@@ -11,7 +11,7 @@ const VZ={auto:0,z:1,x:0,y:0},vzDef=()=>matchMedia("(max-width:860px)").matches?
 function fitK(){const v=$("view");return Math.max(0.05,Math.min((v.clientWidth-24)/FW(),(v.clientHeight-24)/FH()))}
 function fit(){
   if(!IMG.src)return;const cw=FW(),ch=FH();
-  const k=VZ.auto?fitK()*VZ.auto:VZ.z,dpr=window.devicePixelRatio||1;vk=k;vs=Math.min(k*dpr*PQ,Math.sqrt(7e6/(cw*ch)));LAY={};
+  const k=VZ.auto?fitK()*VZ.auto:VZ.z,dpr=window.devicePixelRatio||1;if(VZ.auto&&vk>0&&k!==vk){VZ.x*=k/vk;VZ.y*=k/vk}vk=k;vs=Math.min(k*dpr*PQ,Math.sqrt(7e6/(cw*ch)));LAY={};
   cv.width=Math.max(1,Math.round(cw*vs));cv.height=Math.max(1,Math.round(ch*vs));
   cv.style.width=Math.round(cw*k)+"px";cv.style.height=Math.round(ch*k)+"px";cv.style.transform="translate("+VZ.x+"px,"+VZ.y+"px)";
   const zv=$("zv");if(zv&&document.activeElement!==zv)zv.value=Math.round(k*100)+"%";
@@ -70,12 +70,12 @@ const galSec=[];let galCat=-1,galKind=null;const fxKind=k=>FX[k].sp?"spine":FX[k
 GALG.forEach((g,i)=>{const d=document.createElement("details");d.className="grp";d.open=true;d.innerHTML="<summary></summary><div class='grid'></div>";d.firstChild.textContent=g[0];d.firstChild.title=g[1];d.firstChild.appendChild(document.createElement("i"));$("gal").appendChild(d);galSec.push(d)});
 let posterSkip=0;const tileIO="IntersectionObserver" in window?new IntersectionObserver(es=>es.forEach(e=>{const t=tiles[e.target.dataset.k];if(t)t.vis=e.isIntersecting}),{rootMargin:"200px"}):null;
 function addTile(k){if(tiles[k]){tiles[k].el.lastChild.textContent=FX[k].name;return}const d=document.createElement("button");d.className="tile"+(k===cur?" on":"");d.title=FX[k].name;d.innerHTML="<canvas width='"+TILE+"' height='"+TILE+"'></canvas><i class='fav' title='В избранное'>★</i><u class='tag'></u><span></span>";d.querySelector(".tag").className="tag t-"+fxKind(k);d.oncontextmenu=e=>{e.preventDefault();tileMenu(k,e.clientX,e.clientY)};longPress(d,()=>{const r=d.getBoundingClientRect();tileMenu(k,r.left+20,r.top+20)});d.lastChild.textContent=FX[k].name;d.classList.toggle("isfav",FAV.has(k));
-  d.onmouseenter=()=>{hov=k;hovT=0};d.onmouseleave=()=>{if(hov===k){hov=null;CTX[k].poster=true}};d.onclick=e=>{if(e.target.classList.contains("fav")){FAV.has(k)?FAV.delete(k):FAV.add(k);d.classList.toggle("isfav",FAV.has(k));try{localStorage.setItem("cvfx.fav.v1",JSON.stringify([...FAV]))}catch(err){}galFilter();return}selectFx(k);if(matchMedia("(max-width:860px)").matches)setTab("set")};galSec[galGroup(k)].lastChild.appendChild(d);d.dataset.k=k;tiles[k]={el:d,cv:d.firstChild,g:galGroup(k),kind:fxKind(k),vis:!tileIO};if(tileIO)tileIO.observe(d)}
+  d.onpointerenter=e=>{if(e.pointerType&&e.pointerType!=="mouse")return;hov=k;hovT=0};d.onpointerleave=()=>{if(hov===k){hov=null;CTX[k].poster=true}};d.onclick=e=>{if(e.target.classList.contains("fav")){FAV.has(k)?FAV.delete(k):FAV.add(k);d.classList.toggle("isfav",FAV.has(k));try{localStorage.setItem("cvfx.fav.v1",JSON.stringify([...FAV]))}catch(err){}galFilter();return}selectFx(k);if(matchMedia("(max-width:860px)").matches)setTab("set")};galSec[galGroup(k)].lastChild.appendChild(d);d.dataset.k=k;tiles[k]={el:d,cv:d.firstChild,g:galGroup(k),kind:fxKind(k),vis:!tileIO};if(tileIO)tileIO.observe(d)}
 for(const k in FX)addTile(k);
 function galView(v,keep){$("gal").classList.toggle("list",v==="list");$("vGrid").setAttribute("aria-pressed",v!=="list");$("vList").setAttribute("aria-pressed",v==="list");if(!keep)try{localStorage.setItem("cvfx.view.v1",v)}catch(e){}}
 $("vGrid").onclick=()=>galView("grid");$("vList").onclick=()=>galView("list");try{galView(localStorage.getItem("cvfx.view.v1")||"grid",1)}catch(e){}
 const galEmpty=document.createElement("div");galEmpty.className="empty";galEmpty.textContent="Ничего не найдено";galEmpty.hidden=true;$("gal").appendChild(galEmpty);
-function galFilter(){const q=$("q").value.trim().toLowerCase(),n=GALG.map(()=>0),tb=curTab();for(const k in tiles){const t=tiles[k],ok=(galCat===-2?FAV.has(k):galCat===-1||(tb&&tb.fx.includes(k)))&&(galKind==null||t.kind===galKind)&&(!q||FX[k].name.toLowerCase().includes(q));t.el.hidden=!ok;if(ok)n[t.g]++}
+function galFilter(){const q=$("q").value.trim().toLowerCase(),n=GALG.map(()=>0),tb=curTab();for(const k in tiles){const t=tiles[k],ok=(galCat===-2?FAV.has(k):galCat===-1||(tb&&tb.fx.includes(k)))&&(galKind==null||t.kind===galKind)&&(!q||FX[k].name.toLowerCase().includes(q));t.el.hidden=!ok;if(!ok&&hov===k){hov=null;CTX[k].poster=true}if(ok)n[t.g]++}
   let tot=0;galSec.forEach((d,i)=>{d.hidden=!n[i];d.firstChild.lastChild.textContent=n[i];tot+=n[i];if(q&&n[i])d.open=true});galEmpty.hidden=tot>0;galEmpty.textContent=q||galKind!=null?"Ничего не найдено":galCat===-2?"В избранном пусто. Наведите на эффект и нажмите ★.":tb?"Во вкладке пусто. Правый клик по эффекту (на телефоне — долгое нажатие) и выберите «"+tb.name+"».":"Ничего не найдено"}
 // user tabs: up to 4 named collections with a colour and an optional sign; effects are added from the tile menu (right click / long press)
 let TABS=[];try{const v=JSON.parse(localStorage.getItem("cvfx.tabs.v1")||"[]");if(Array.isArray(v))TABS=v.filter(t=>t&&t.id&&typeof t.name==="string").slice(0,4).map(t=>({id:String(t.id),name:t.name.slice(0,24),color:/^#[0-9a-f]{6}$/i.test(t.color)?t.color:"#2bb8ff",icon:typeof t.icon==="string"?t.icon.slice(0,2):"",fx:Array.isArray(t.fx)?t.fx.filter(x=>typeof x==="string"):[]}))}catch(e){}
@@ -111,7 +111,7 @@ function tileMenu(k,x,y){popMenu(x,y,(m,shut)=>{const item=(lbl,on,fn,col)=>{con
 chipsBuild();
 $("q").oninput=galFilter;galFilter();
 if(BOOT.error||BOOT.failed.length){const w=document.createElement("div");w.className="empty warn";w.textContent=BOOT.error?"Библиотека эффектов не загрузилась ("+BOOT.error.message+"). Доступны только встроенные эффекты.":"Не загрузились файлы: "+BOOT.failed.join(", ");$("gal").prepend(w)}
-function setTab(t){$("app").dataset.tab=t;document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===t||(t==="lib"&&b.dataset.tab==="set"&&!matchMedia("(max-width:860px)").matches)));requestAnimationFrame(fit)}
+function setTab(t){$("app").dataset.tab=t;if(hov&&t!=="lib"&&matchMedia("(max-width:860px)").matches){CTX[hov].poster=true;hov=null}document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===t||(t==="lib"&&b.dataset.tab==="set"&&!matchMedia("(max-width:860px)").matches)));requestAnimationFrame(fit)}
 document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
 $("libtg").onclick=()=>{const on=$("app").classList.toggle("nolib");$("libtg").setAttribute("aria-pressed",String(!on));const t0=performance.now(),loop=()=>{fit();if(performance.now()-t0<420)requestAnimationFrame(loop)};loop()};
 function frameCount(){return S.loop?Math.max(1,Math.round(S.duration*P.fps)):Math.max(1,Math.ceil(S.duration*P.fps-1e-6)+1)}
@@ -145,14 +145,15 @@ function applyFx(fx){
 }
 function rescaleFx(fx,r){const c=CTX[fx],p=c.P;for(const k in p)if(pxKey(k)&&typeof p[k]==="number")p[k]=k==="pad"||k==="padX"||k==="padY"||k==="soft"?Math.round(p[k]*r):nice(p[k]*r);c.dirty=true;c.poster=true}
 // eyedropper: the browser's screen picker where it exists, otherwise one click on the stage
+let pickOff=null;
 async function pickColor(set){
   if(window.EyeDropper){try{const r=await new EyeDropper().open(),m=/^#[0-9a-f]{6}/i.exec(r.sRGBHex||"");if(m){set(m[0].toLowerCase());return}}catch(e){if(e&&e.name==="AbortError")return}}
-  const v=$("view");toast("Кликните по сцене, чтобы взять цвет");v.classList.add("pick");
-  const off=()=>{v.classList.remove("pick");v.removeEventListener("click",h,true);document.removeEventListener("keydown",esc,true)},esc=e=>{if(e.key==="Escape")off()},
+  const v=$("view");if(pickOff)pickOff();toast("Кликните по сцене, чтобы взять цвет");v.classList.add("pick");
+  const off=()=>{pickOff=null;v.classList.remove("pick");v.removeEventListener("click",h,true);document.removeEventListener("keydown",esc,true)},esc=e=>{if(e.key==="Escape")off()},
     h=e=>{e.preventDefault();e.stopPropagation();off();const r=cv.getBoundingClientRect(),x=Math.floor((e.clientX-r.left)/r.width*cv.width),y=Math.floor((e.clientY-r.top)/r.height*cv.height);
       if(x<0||y<0||x>=cv.width||y>=cv.height)return toast("Мимо картинки — цвет не взят",1);const p=cv.getContext("2d").getImageData(x,y,1,1).data;if(p[3]<12)return toast("Здесь прозрачно — цвет не взят",1);
       set("#"+[p[0],p[1],p[2]].map(n=>n.toString(16).padStart(2,"0")).join(""))};
-  v.addEventListener("click",h,true);document.addEventListener("keydown",esc,true)}
+  pickOff=off;v.addEventListener("click",h,true);document.addEventListener("keydown",esc,true)}
 function defaultsOf(fx){const pr=FX[fx].preset,d=Object.assign({},BASE,pr);if(FX[fx].toon||fx==="blast")Object.assign(d,PAL[d.toonPal]);
   for(const k of PXKEYS)d[k]=nice(d[k]*IMG.K);if("pad" in pr){d.pad=Math.round(pr.pad*IMG.K);d.soft=Math.round(pr.soft*IMG.K)}d.padX=d.padY=d.pad;return d}
 let DEF={};
@@ -165,12 +166,12 @@ function addRow(host,it){
     const mark=()=>{d.classList.toggle("mod",typeof dv==="number"&&Math.abs(P[k]-dv)>1e-9);const pn=Math.max(0,Math.min(1,(P[k]-min)/(max-min||1)));rg.style.setProperty("--p",pn*100+"%");rg.style.setProperty("--pn",pn)};
     const set=v=>{v=Math.max(min,+(+v).toFixed(dec+2));P[k]=v;rg.value=v;nm.value=v;mark();changed()};
     rg.oninput=()=>set(parseFloat(rg.value));
-    d.querySelector(".dec").onclick=e=>set(Math.max(min,P[k]-(e.shiftKey?step:bigStep)));d.querySelector(".inc").onclick=e=>set(Math.min(max,P[k]+(e.shiftKey?step:bigStep)));
+    d.querySelector(".dec").onclick=e=>set(Math.max(min,P[k]-(e.shiftKey?step:bigStep)));d.querySelector(".inc").onclick=e=>set(Math.min(Math.max(max,P[k]),P[k]+(e.shiftKey?step:bigStep)));
     nm.onchange=()=>{const v=parseFloat(nm.value),cap=max*(PXKEYS.includes(k)?4:2);if(isFinite(v)&&v>=min)set(Math.min(cap,v));else nm.value=P[k]};
     rs.onclick=()=>{if(typeof dv==="number")set(dv)};lb.ondblclick=rs.onclick;
     // drag the label left/right to scrub the value, like in design tools
     lb.onpointerdown=e=>{if(e.button||e.pointerType==="touch")return;const x0=e.clientX,v0=P[k];let moved=false;lb.setPointerCapture(e.pointerId);
-      lb.onpointermove=m=>{const dx=m.clientX-x0;if(!moved&&Math.abs(dx)<3)return;moved=true;document.body.classList.add("scrub");set(Math.min(max,Math.round((v0+dx*(max-min)/(m.shiftKey?1200:300))/step)*step))};
+      lb.onpointermove=m=>{const dx=m.clientX-x0;if(!moved&&Math.abs(dx)<3)return;moved=true;document.body.classList.add("scrub");set(Math.min(Math.max(max,v0),Math.round((v0+dx*(max-min)/(m.shiftKey?1200:300))/step)*step))};
       lb.onpointerup=lb.onpointercancel=()=>{lb.onpointermove=null;document.body.classList.remove("scrub");if(moved)e.preventDefault()}};
     mark();
   }else if(it.type==="check"){
@@ -228,13 +229,13 @@ $("fold").onclick=()=>{const ds=[...document.querySelectorAll("#ctrls .acc")],op
 /* ---------- resizable panels ---------- */
 {const LS="cvfx.layout.v1",app=$("app"),root=document.documentElement,lim={lw:[180,520,264],rw:[240,560,320],vh:[20,70,38]};let L={};try{L=JSON.parse(localStorage.getItem(LS)||"{}")||{}}catch(e){}
   const apply=()=>{for(const k in lim){const v=L[k];if(typeof v==="number")root.style.setProperty("--"+k,Math.max(lim[k][0],Math.min(lim[k][1],v))+(k==="vh"?"dvh":"px"));else root.style.removeProperty("--"+k)}fit()};
-  const store=()=>{try{localStorage.setItem(LS,JSON.stringify(L))}catch(e){}};
+  const store=()=>{try{localStorage.setItem(LS,JSON.stringify(L))}catch(e){}},cl=(k,v)=>Math.max(lim[k][0],Math.min(lim[k][1],v));
   const hook=(el,key,sign)=>{el.onpointerdown=e=>{if(e.button)return;e.preventDefault();el.setPointerCapture(e.pointerId);el.classList.add("on");document.body.classList.add("drag");
       const p0=key==="vh"?e.clientY:e.clientX,v0=typeof L[key]==="number"?L[key]:lim[key][2];
-      el.onpointermove=m=>{const d=(key==="vh"?m.clientY:m.clientX)-p0;L[key]=key==="vh"?v0+d/innerHeight*100:v0+d*sign;apply()};
+      el.onpointermove=m=>{const d=(key==="vh"?m.clientY:m.clientX)-p0;L[key]=cl(key,key==="vh"?v0+d/innerHeight*100:v0+d*sign);apply()};
       el.onpointerup=el.onpointercancel=()=>{el.onpointermove=null;el.classList.remove("on");document.body.classList.remove("drag");store()}};
     el.ondblclick=()=>{delete L[key];apply();store()};
-    el.onkeydown=e=>{if(e.key!=="ArrowLeft"&&e.key!=="ArrowRight")return;e.preventDefault();L[key]=(typeof L[key]==="number"?L[key]:lim[key][2])+(e.key==="ArrowRight"?16:-16)*sign;apply();store()}};
+    el.onkeydown=e=>{if(e.key!=="ArrowLeft"&&e.key!=="ArrowRight")return;e.preventDefault();L[key]=cl(key,(typeof L[key]==="number"?cl(key,L[key]):lim[key][2])+(e.key==="ArrowRight"?16:-16)*sign);apply();store()}};
   hook($("rzL"),"lw",1);hook($("rzR"),"rw",-1);hook($("rzV"),"vh",1);apply()}
 setTab(matchMedia("(max-width:860px)").matches?"lib":"set");
 
@@ -242,6 +243,9 @@ setTab(matchMedia("(max-width:860px)").matches?"lib":"set");
 let toastT=0;function toast(t,err){const el=$("toast");el.textContent=t;el.className="on"+(err?" err":"");clearTimeout(toastT);toastT=setTimeout(()=>{el.className=""},err?5200:2600)}
 const PKEY="cvfx.presets.v1",PSKIP=["fx","scale","fps","smooth","kit","sp"],pxKey=k=>PXKEYS.includes(k)||k==="pad"||k==="padX"||k==="padY"||k==="soft";let UP=[];
 try{const v=JSON.parse(localStorage.getItem(PKEY)||"[]");if(Array.isArray(v))UP=v}catch(e){}
+// another tab may have saved presets since this one started: read them again before every change, and follow changes made there
+const pLoad=()=>{try{const v=JSON.parse(localStorage.getItem(PKEY)||"[]");if(Array.isArray(v))UP=v}catch(e){}};
+addEventListener("storage",e=>{if(e.key===PKEY){const sel=$("upre").value;pLoad();pList(sel)}});
 const pStore=()=>{try{localStorage.setItem(PKEY,JSON.stringify(UP))}catch(e){toast("Браузер не дал сохранить пресет",1)}};
 // pixel values are stored relative to the reference image size so a preset fits any picture
 // presets and settings links: the main effect's values, plus each timeline layer's own values (in layP), so the layers come back as tuned
@@ -252,8 +256,12 @@ function applySnap(o){const p=CTX[cur].P;applyVals(p,o);if(typeof o.layP==="stri
 function pList(sel){const s=$("upre"),mine=UP.filter(p=>p.fx===cur);s.innerHTML="";const o0=document.createElement("option");o0.value="";o0.textContent=mine.length?"Выбрать пресет ("+mine.length+")":"Для этого эффекта пресетов нет";s.appendChild(o0);
   mine.forEach(p=>{const o=document.createElement("option");o.value=p.id;o.textContent=p.name;s.appendChild(o)});s.value=sel&&mine.some(p=>p.id===sel)?sel:"";$("pdel").disabled=!s.value;$("pcount").textContent=mine.length||""}
 $("upre").onchange=e=>{const p=UP.find(p=>p.id===e.target.value);$("pdel").disabled=!p;if(p){applySnap(p.params);$("pname").value=p.name}};
-$("psave").onclick=()=>{const name=$("pname").value.trim()||FX[cur].name+" — мой";let p=UP.find(p=>p.fx===cur&&p.name===name);if(p)p.params=snap();else{p={id:"p"+Date.now().toString(36),fx:cur,name,params:snap()};UP.push(p)}pStore();pList(p.id);toast("Пресет «"+name+"» сохранён")};
-$("pdel").onclick=()=>{const id=$("upre").value,p=UP.find(p=>p.id===id);if(!p)return;UP=UP.filter(q=>q!==p);pStore();pList();toast("Пресет «"+p.name+"» удалён")};
+// Save updates the preset picked in the list (and renames it to the name typed); with none picked it makes a new one, numbered if the name is taken
+const pFree=(name,skip)=>{let n=name,i=2;while(UP.some(q=>q.fx===cur&&q.name===n&&q!==skip))n=name+" ("+(i++)+")";return n};
+$("psave").onclick=()=>{const sel=$("upre").value;pLoad();const typed=$("pname").value.trim();let p=sel&&UP.find(q=>q.id===sel&&q.fx===cur);
+  if(p){p.name=pFree(typed||p.name,p);p.params=snap()}else{p={id:"p"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),fx:cur,name:pFree(typed||FX[cur].name+" — мой"),params:snap()};UP.push(p)}
+  pStore();pList(p.id);$("pname").value=p.name;toast("Пресет «"+p.name+"» сохранён")};
+$("pdel").onclick=()=>{const id=$("upre").value;pLoad();const p=UP.find(p=>p.id===id);if(!p)return;UP=UP.filter(q=>q!==p);pStore();pList();toast("Пресет «"+p.name+"» удалён")};
 $("pdl").onclick=()=>{const name=$("pname").value.trim()||FX[cur].name,o={type:"cvfx-preset",version:1,fx:cur,name,params:snap()};
   save(new Blob([JSON.stringify(o,null,2)],{type:"application/json"}),(clean(name)||clean(cur))+".preset.json").then(()=>toast("Файл пресета скачан")).catch(e=>toast(e.message,1))};
 async function unzip(buf){const dv=new DataView(buf),u8=new Uint8Array(buf),out={};let p=buf.byteLength-22;while(p>=0&&dv.getUint32(p,true)!==0x06054b50)p--;if(p<0)throw new Error("это не zip-архив");
@@ -285,9 +293,14 @@ async function intakeFiles(files,hint){
     if(!how)return;const rec={id:("u_"+sp.base).replace(/[^a-zA-Z0-9_]/g,"_"),kind:"spine",name:sp.base.replace(/_/g," "),json:sp.j,imgs:sp.bytes};
     if(SPFX[rec.id])rec.id+="_"+Date.now().toString(36);await userSpine(rec,true);if(how==="add"){try{await UDB.put(rec);toast("Эффект «"+rec.name+"» добавлен в ваши эффекты")}catch(e){toast("Эффект открыт, но браузер не дал его сохранить",1)}}else{FX["s_"+rec.id].user=null;toast("Эффект открыт до перезагрузки страницы")}return}
   const jn=Object.keys(files).filter(n=>/\.json$/i.test(n));if(!jn.length)throw new Error("не нашёл ни скелета Spine, ни JSON-пресета");
+  {const ps=[];for(const n of jn){try{const q=JSON.parse(new TextDecoder().decode(files[n]));if(q&&q.type==="cvfx-preset")ps.push([n,q])}catch(e){}}
+    if(ps.length>1){pLoad();let ok=0,last=null;const bad=[];for(const [n,q] of ps){if(!own(FX,q.fx)||!q.params||typeof q.params!=="object"){bad.push(n.split("/").pop());continue}
+        const p={id:"p"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),fx:q.fx,name:String(q.name||n.split("/").pop().replace(/\.(preset\.)?json$/i,"")),params:q.params};UP.push(p);last=p;ok++}
+      if(last){pStore();selectFx(last.fx);applySnap(last.params);pList(last.id);$("pname").value=last.name}
+      return toast("Пресетов загружено: "+ok+(bad.length?", не подошли: "+bad.join(", "):""),bad.length?1:0)}}
   let o;try{o=JSON.parse(new TextDecoder().decode(files[jn[0]]))}catch(e){throw new Error("это не JSON-файл")}const fname=jn[0].split("/").pop().replace(/\.json$/i,"");
   if(o&&o.type==="cvfx-preset"){if(!own(FX,o.fx))throw new Error("В библиотеке нет эффекта «"+o.fx+"»");if(!o.params||typeof o.params!=="object")throw new Error("В файле нет настроек");
-    const p={id:"p"+Date.now().toString(36),fx:o.fx,name:String(o.name||fname),params:o.params};selectFx(o.fx);applySnap(p.params);UP.push(p);pStore();pList(p.id);$("pname").value=p.name;return toast("Пресет «"+p.name+"» загружен")}
+    const p={id:"p"+Date.now().toString(36),fx:o.fx,name:String(o.name||fname),params:o.params};selectFx(o.fx);applySnap(p.params);pLoad();UP.push(p);pStore();pList(p.id);$("pname").value=p.name;return toast("Пресет «"+p.name+"» загружен")}
   if(!o||!Array.isArray(o.layers))throw new Error("в JSON нет ни скелета Spine, ни слоёв пресета (layers)");
   const how=await askAdd("Добавить «"+(o.name||fname)+"» в ваши эффекты?","JSON-пресет · "+plural(o.layers.length,"слой","слоя","слоёв")+". Правятся общие настройки пресета: время, размер, цвета, свечение.");if(!how)return;
   const rec={id:"k_"+Date.now().toString(36),kind:"kit",name:o.name||fname,json:o},r=userKit(rec,true);
@@ -737,5 +750,5 @@ $("ex_video").onclick=()=>run(async()=>{const types=["video/mp4;codecs=avc1.42E0
 $("ex_json").onclick=()=>run(async()=>{if(FX[P.fx].sp)return spExport();await save(new Blob([JSON.stringify(buildRaw())],{type:"application/json"}),outName()+"_particles.json")},"JSON частиц");
 
 // the link may name one of the person's own effects, which come from the browser's database a moment later, so the link waits for them (5 s at most)
-loadImage(DEFAULT_IMG,"scarab").then(()=>{requestAnimationFrame(t=>{last=t;tick(t)});return Promise.race([USERS,new Promise(r=>setTimeout(r,5000))])}).then(()=>{const raw=decodeURIComponent(location.hash.slice(1)),cut=raw.indexOf("~"),h=cut<0?raw:raw.slice(0,cut);if(own(FX,h)&&h!==cur)selectFx(h);
+loadImage(DEFAULT_IMG,"scarab").then(()=>{requestAnimationFrame(t=>{last=t;tick(t)});return Promise.race([USERS,new Promise(r=>setTimeout(r,5000))])}).then(()=>{let raw=location.hash.slice(1);try{raw=decodeURIComponent(raw)}catch(e){}const cut=raw.indexOf("~"),h=cut<0?raw:raw.slice(0,cut);if(own(FX,h)&&h!==cur)selectFx(h);else if(h&&!own(FX,h)&&/^[\w.-]{1,80}$/.test(h))toast("Эффекта из ссылки здесь нет — возможно, он свой у автора ссылки",1);
   if(cut>=0&&own(FX,h)){try{const o=JSON.parse(decodeURIComponent(escape(atob(raw.slice(cut+1).replace(/-/g,"+").replace(/_/g,"/")))));if(o&&typeof o==="object"){applySnap(o);toast("Настройки из ссылки применены")}}catch(e){toast("Ссылка с настройками повреждена",1)}}});

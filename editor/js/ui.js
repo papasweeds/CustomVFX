@@ -116,7 +116,7 @@ const STEPS=[
 let hole=null,card=null,ti=0;
 function endTour(never){if(hole){hole.remove();card.remove();hole=card=null}removeEventListener("resize",place);removeEventListener("keydown",tourKey,true);PR.set({tour:1});if(!never)sfx("ok")}
 // tour keys stay in the tour (the player does not also step); Enter on a tour button presses that button
-function tourKey(e){const onBtn=e.key==="Enter"&&card&&card.contains(document.activeElement)&&document.activeElement.tagName==="BUTTON";if(onBtn)return;
+function tourKey(e){const tg=e.target;if(tg&&tg!==document.body&&!(card&&card.contains(tg))&&(/^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName)||tg.isContentEditable))return;const onBtn=e.key==="Enter"&&card&&card.contains(document.activeElement)&&document.activeElement.tagName==="BUTTON";if(onBtn)return;
   if(e.key==="Escape"){e.preventDefault();e.stopPropagation();endTour()}else if(e.key==="ArrowRight"||e.key==="Enter"){e.preventDefault();e.stopPropagation();step(1)}else if(e.key==="ArrowLeft"){e.preventDefault();e.stopPropagation();step(-1)}}
 // the highlight never touches the screen edge unevenly and never sits under the card
 function place(){if(!hole)return;const s=STEPS[ti],el=s.sel&&document.querySelector(s.sel),W=innerWidth,H=innerHeight,g=16,cw=card.offsetWidth,ch=card.offsetHeight;
