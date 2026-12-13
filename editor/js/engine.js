@@ -19,10 +19,11 @@ function edgeA(x0,y0,x1,y1){
   const d=Math.min(x0+padX(),S.W+padX()-x1,y0+padY(),S.H+padY()-y1);
   if(d<0)return 0;const s=softPx();if(s<1e-6)return 1;const k=Math.min(1,d/s);return k*k*(3-2*k);
 }
+// a piece that never leaves the frame or fades fades out over its last 0.4 s before the 8 s cap instead of vanishing at once
 function alphaOf(p,t){
-  const q=posAt(p,t);let a=edgeA(q[0],q[1],q[0]+p.w,q[1]+p.h);
-  if(p.part&&P.life>0){const f=c01((t-p.t0)/P.life);a*=1-f*f*(3-2*f)}
-  return a;
+  const q=posAt(p,t);let a=edgeA(q[0],q[1],q[0]+p.w,q[1]+p.h),u=t-p.t0;
+  if(p.part&&P.life>0){const f=c01(u/P.life);a*=1-f*f*(3-2*f)}
+  if(u>7.6)a*=c01((8-u)/0.4);return a;
 }
 function finish(p){
   const dt=1/240;let fade=-1,end=-1;
@@ -169,7 +170,7 @@ function pn(x,y,px){
 function fireField(t){
   pnInit(P.seed);
   const m=P.toonMode,fg=S.fg,{cg,gw,gh,D,F}=fg,W=S.W,H=S.H,pad=P.pad,lam=Math.max(4,P.toonSize),ls=lam*P.toonStretch,Hh=Math.max(4,P.toonH),rag=P.toonRag,holes=P.toonHoles,curl=P.toonCurl/lam,lin=P.ease==="lin";
-  const loop=S.loop,Dur=S.duration,wl=loop?t/Dur:0,nrm=loop?1/Math.sqrt(wl*wl+(1-wl)*(1-wl)):1,s1=P.toonRise*t/ls,s2=P.toonRise*(t-Dur)/ls;
+  const loop=S.loop,Dur=S.baseDur||S.duration,wl=loop?t/Dur:0,nrm=loop?1/Math.sqrt(wl*wl+(1-wl)*(1-wl)):1,s1=P.toonRise*t/ls,s2=P.toonRise*(t-Dur)/ls;
   const edge=m==="perim"||m==="ignite",polar=m==="burst"||m==="implode",cx=W/2,cy=H/2,Rref=Math.min(W,H)/2;let per=0;
   if(polar){per=Math.max(4,Math.round(6.2832*Rref/lam));if(per%2)per++}
   let y0=0,ext=[0,W],hIn=1,vOut=0,g=0,Rb=0,Rmax=0,up=P.dir!=="down";
@@ -270,7 +271,7 @@ function buildAura(){
   S.sil=f;S.silM=m;S.loop=true;S.duration=P.auDur;
 }
 function auraState(t){
-  const f=t/S.duration,lin=P.ease==="lin";let p=f-Math.floor(f);const pulse=lin?0.5-0.5*Math.cos(6.2832*p):p<0.3?outCubic(p/0.3):1-EZ.inOut((p-0.3)/0.7),ech=[];
+  const f=t/(S.baseDur||S.duration),lin=P.ease==="lin";let p=f-Math.floor(f);const pulse=lin?0.5-0.5*Math.cos(6.2832*p):p<0.3?outCubic(p/0.3):1-EZ.inOut((p-0.3)/0.7),ech=[];
   for(let k=0;k<P.auN;k++){let fk=f+k/P.auN;fk-=Math.floor(fk);ech.push({sc:1+P.auSpread*(lin?fk:outCubic(fk)),al:Math.pow(1-fk,1.6)*0.8})}
   return{pulse,ech,osc:1+0.03*pulse*P.punch,oal:0.5+0.5*pulse};
 }
@@ -284,8 +285,9 @@ function buildPuff(){
 let LAY={};
 function layer(n,w,h){const key=n+"_"+w+"x"+h;let c=LAY[key];if(!c)c=LAY[key]=mk(w,h);
   const x=c.getContext("2d");x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;x.globalCompositeOperation="source-over";x.clearRect(0,0,w,h);return x}
-let SPRITES={};const SPR={};
-function sprite(col){col=hex6(col);let c=SPR[col];if(c)return c;c=SPR[col]=mk(64,64);const x=c.getContext("2d"),g=x.createRadialGradient(32,32,0,32,32,32);
+// glow sprites by colour; dragging a colour picker makes many colours, so only the last 64 are kept
+const SPR=new Map();
+function sprite(col){col=hex6(col);let c=SPR.get(col);if(c)return c;if(SPR.size>=64)SPR.delete(SPR.keys().next().value);c=mk(64,64);SPR.set(col,c);const x=c.getContext("2d"),g=x.createRadialGradient(32,32,0,32,32,32);
   g.addColorStop(0,col);g.addColorStop(0.35,col+"aa");g.addColorStop(1,col+"00");x.fillStyle=g;x.fillRect(0,0,64,64);return c}
 function softMask(L,fw,fh,s){
   const sp=Math.min(P.soft,padX())*s,sy=Math.min(P.soft,padY())*s;if(sp<=0.5&&sy<=0.5)return;L.setTransform(1,0,0,1,0,0);L.globalAlpha=1;L.globalCompositeOperation="destination-out";
@@ -312,7 +314,9 @@ function compose(masks,fw,fh,s,glow,gr){ // flat cartoon layers + outline + opti
 const LAYP=new Map(),LAYC=[];let LAYDEPTH=0;
 function layParse(str){if(!str)return LAYP.none||(LAYP.none=[]);let v=LAYP.get(str);if(!v){try{v=JSON.parse(str)}catch(e){v=[]}if(!Array.isArray(v))v=[];const cl=(x,a,b,d)=>{x=+x;return isFinite(x)?Math.max(a,Math.min(b,x)):d};v=v.filter(l=>l&&typeof l.fx==="string").map(l=>{const o=Object.assign({},l,{st:cl(l.st,0,600,0),sp:cl(l.sp,0.1,8,1),off:!!l.off});if("op" in l)o.op=cl(l.op,0,1,1);for(const k of ["ef","es"])if(k in l)o[k]=cl(l[k],0,600,0);return o});if(LAYP.size>200)LAYP.clear();LAYP.set(str,v)}return v}
 function layBuild(k){const C=CTX[k],bP=P,bS=S;if(C.dirty){P=C.P;S=C.S;try{padNorm();build();C.dirty=false;S.baseDur=S.duration}finally{P=bP;S=bS}}return C.S.baseDur||C.S.duration||0}
-function layDur(){const L=layParse(P.lay);if(!L.length||LAYDEPTH)return;const b=S.baseDur||S.duration;let d=b;for(const l of L){if(l.off||!CTX[l.fx]||CTX[l.fx].P===P)continue;d=Math.max(d,(l.st||0)+layBuild(l.fx)/(l.sp||1))}S.lover=d-b;S.duration=d}
+function layDur(){const L=layParse(P.lay);if(!L.length||LAYDEPTH)return;const b=S.baseDur||S.duration;let d=b;for(const l of L){if(l.off||!CTX[l.fx]||CTX[l.fx].P===P)continue;d=Math.max(d,(l.st||0)+layBuild(l.fx)/(l.sp||1))}
+  // a looping effect repeats whole: the scene lasts a whole number of its loops, so the exported loop closes without a jump
+  if(S.loop&&b>0&&d>b+1e-6)d=Math.ceil(d/b-1e-6)*b;S.lover=d-b;S.duration=d}
 function render(ctx,t,s){
   const L=LAYDEPTH?[]:layParse(P.lay);if(!L.length)return renderOne(ctx,t,s);
   const bP=P,bS=S,bd=S.baseDur||S.duration,fw=Math.round(FW()*s),fh=Math.round(FH()*s);
@@ -496,7 +500,7 @@ function renderGlint(ctx,t,s,fw,fh){
   ctx.globalCompositeOperation="source-over";
 }
 function renderToon(ctx,t,s,fw,fh){
-  const pad=P.pad,W=S.W,H=S.H,m=P.toonMode,loop=S.loop,Dur=S.duration,dx=Math.round(pad*s),dy=Math.round(pad*s),dw=Math.round(W*s),dh=Math.round(H*s),up=P.dir!=="down",pu=P.punch,lin=P.ease==="lin";
+  const pad=P.pad,W=S.W,H=S.H,m=P.toonMode,loop=S.loop,Dur=S.baseDur||S.duration,dx=Math.round(pad*s),dy=Math.round(pad*s),dw=Math.round(W*s),dh=Math.round(H*s),up=P.dir!=="down",pu=P.punch,lin=P.ease==="lin";
   const st=fireField(t),fg=S.fg,{cg,gw,gh,F}=fg,Z=P.toonSize;
   const pic=()=>{
     if(P.toonOnly)return;ctx.imageSmoothingEnabled=P.smooth;

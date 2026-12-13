@@ -19,7 +19,10 @@ async function wgtSample(groups,run,tok){const L=sheetLayout(),fr=mk(L.fw,L.fh),
     const sw=cuts.reduce((a,c)=>a+c.width+2,0),sh=Math.max(...cuts.map(c=>c.height)),st=mk(sw,sh),sx=st.getContext("2d");let x=0;for(const c of cuts){sx.drawImage(c,x,0);x+=c.width+2}
     bytes+=(await outPng(st)).length;cnt+=cuts.length;await new Promise(r=>setTimeout(r,0))}
   return{bytes:bytes/cnt,n:cnt}}
-async function wgtRun(){const el=$("wgt");if(!el||!IMG.src)return;const tok=++WGT.tok,key=wgtKey();WGT.run=key;try{
+// Spine files the sheet draws (the effect and its layers) that have not loaded yet: the estimate waits for them instead of measuring a poster
+function wgtSpWait(){if(typeof SPFX==="undefined")return false;const ids=[];if(FX[P.fx].sp)ids.push(FX[P.fx].sp);for(const l of layParse(P.lay))if(!l.off&&own(FX,l.fx)&&FX[l.fx].sp)ids.push(FX[l.fx].sp);
+  let wait=false;for(const id of ids){const E=SPFX[id];if(E&&E.state!==2&&E.state!==3){wait=true;if(!E.state)loadSp(id)}}return wait}
+async function wgtRun(){const el=$("wgt");if(!el||!IMG.src)return;if(wgtSpWait()){el.textContent="Оценка веса: жду загрузку Spine…";WGT.run="";clearTimeout(WGT.timer);WGT.timer=setTimeout(wgtRun,800);return}const tok=++WGT.tok,key=wgtKey();WGT.run=key;try{
   let r=WGT.cache.get(key);if(!r){el.textContent="Оценка веса: считаю…";const s=await wgtSample(6,3,tok);if(!s)return;const L=sheetLayout();
     // the JSON adds about 0.26 KB a frame
     r={sheet:s.bytes*L.n+L.n*260,frames:L.n};if(WGT.cache.size>40)WGT.cache.clear();WGT.cache.set(key,r)}

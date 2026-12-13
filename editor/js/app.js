@@ -446,7 +446,7 @@ function loadImage(url,name,max){
   return new Promise((res,rej)=>{const im=new Image();im.onload=()=>{try{
     const k=max&&Math.max(im.naturalWidth,im.naturalHeight)>max?max/Math.max(im.naturalWidth,im.naturalHeight):1,c=mk(Math.max(1,Math.round(im.naturalWidth*k)),Math.max(1,Math.round(im.naturalHeight*k))),cx0=c.getContext("2d",{willReadFrequently:true});if(!cx0)throw new Error("картинка слишком большая для браузера ("+im.naturalWidth+"×"+im.naturalHeight+")");
     cx0.imageSmoothingEnabled=true;cx0.imageSmoothingQuality="high";cx0.drawImage(im,0,0,c.width,c.height);
-    const first=!IMG.src,oldK=IMG.K;IMG.src=c;IMG.gen=(IMG.gen||0)+1;IMG.W=c.width;IMG.H=c.height;PL.t=0;PL.hold=0;IMG.K=Math.max(0.25,Math.max(c.width,c.height)/366);prepImage();SPRITES={};
+    const first=!IMG.src,oldK=IMG.K;IMG.src=c;IMG.gen=(IMG.gen||0)+1;IMG.W=c.width;IMG.H=c.height;PL.t=0;PL.hold=0;IMG.K=Math.max(0.25,Math.max(c.width,c.height)/366);prepImage();SPR.clear();
     // a new picture keeps every effect's settings, layers and Spine edits: sizes in pixels follow the picture, like a preset does
     for(const k in CTX){CTX[k].P.scale=Math.max(c.width,c.height)>1400?0.25:Math.max(c.width,c.height)>700?0.5:1;if(first||!(oldK>0))applyFx(k);else rescaleFx(k,IMG.K/oldK)}
     if(name){IMG.name=clean(name)||"dissolve";$("nm").value=IMG.name}

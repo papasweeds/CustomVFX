@@ -29,7 +29,7 @@ const KP={
   disc(c,f,L){const e=KE[L.e||"out"](f),r=lerp(L.r0,L.r1,e),al=lerp(L.a0??1,L.a1??0,f)*(L.loop?1:Math.min(1,f/(L.fi??0.02)));if(r<=0||al<=0)return;c.save();c.translate(L.x||0,(L.py||0)-(L.up||0)*e);c.scale(1,L.sy||1);
     if(L.soft){const g=c.createRadialGradient(0,0,0,0,0,r);g.addColorStop(0,kcol(L.c));g.addColorStop(L.core??0.35,kcol(L.c));g.addColorStop(1,kclr(kcol(L.c2??L.c)));c.fillStyle=g}else c.fillStyle=kcol(L.c);
     c.globalAlpha=al;c.beginPath();c.arc(0,0,r,0,6.2832);c.fill();c.restore()},
-  burst(c,f,L,t,li){const n=Math.max(1,Math.round(L.n*P.kCount)),tk=Math.floor(t*20);
+  burst(c,f,L,t,li){const n=Math.round(L.n*P.kCount);if(n<1)return;const tk=Math.floor(t*20);
     for(let k=0;k<n;k++){const h1=KH(k,li),h2=KH(k,li+17),h3=KH(k,li+31),h4=KH(k,li+53),d=h1*(L.stg||0),fk=L.loop?(f+h1)%1:(f-d)/(1-d);if(fk<=0||fk>=1)continue;
       const e=KE[L.e||"out"](fk);let ang=L.fan!=null?(L.dirA||-1.5708)+(h2-0.5)*L.fan:k/n*6.2832+(h2-0.5)*(L.jit??0.6);ang+=(L.spin||0)*fk;
       let x,y;if(L.helix){const a2=k/n*6.2832*L.helix+fk*(L.spinT||6);x=Math.cos(a2)*L.hr*(0.7+0.5*h3);y=(L.y0||0)-(L.rise||1)*fk+Math.sin(a2)*L.hr*0.25}
@@ -101,11 +101,11 @@ const KP={
   curl(c,f,L,t){const pts=[];for(let i=0;i<=18;i++){const u=i/18;pts.push([(L.x||0)+L.amp*Math.sin(u*5.5-6.2832*f*(L.sp||1))*(0.3+u),(L.py||0)-u*L.h])}
     c.globalAlpha=L.al??0.9;kribbon(c,pts,u=>L.w*Math.sin(Math.PI*Math.min(1,u*0.9+0.1))*(1-u*0.5));c.fillStyle=kcol(L.c);c.fill()}
 };
-let NFC=null;
+const NFCM=new Map();// noise-field buffers per resolution (a preset may mix two), kept with their image data so frames don't allocate
 function nfDraw(c,L,S0,gI,al){ // S0(x,y)->field value; thresholds into bands on an offscreen canvas, then draws it in unit space
-  const N=L.res||150,M=N*3,ext=L.ext||1.5;if(!NFC||NFC.N!==N)NFC={N,F:new Float32Array(N*N),cv:mk(M,M)};
+  const N=L.res||150,M=N*3,ext=L.ext||1.5;let NFC=NFCM.get(N);if(!NFC){if(NFCM.size>=4)NFCM.clear();const cv=mk(M,M);NFC={N,F:new Float32Array(N*N),cv,im:cv.getContext("2d").createImageData(M,M)};NFCM.set(N,NFC)}
   const F=NFC.F,stp=2*ext/(N-1);for(let j=0;j<N;j++)for(let i=0;i<N;i++)F[j*N+i]=S0(-ext+i*stp,-ext+j*stp);
-  const x=NFC.cv.getContext("2d"),im=x.createImageData(M,M),d=im.data,inv=(N-1)/M,aa=1/(1.3*gI*2*ext/M),c1=rgb(kcol(L.c)),c2=rgb(kcol(L.c2??L.c)),c3=rgb(kcol(L.c3??2)),cl=L.rim?c1.map(v=>v*L.rim):rgb(kcol(3)),lb=L.ol||0,tM=0.5+lb+(L.m??0.28),tC=0.5+lb+(L.co??0.62);
+  const x=NFC.cv.getContext("2d"),im=NFC.im,d=im.data;d.fill(0);const inv=(N-1)/M,aa=1/(1.3*gI*2*ext/M),c1=rgb(kcol(L.c)),c2=rgb(kcol(L.c2??L.c)),c3=rgb(kcol(L.c3??2)),cl=L.rim?c1.map(v=>v*L.rim):rgb(kcol(3)),lb=L.ol||0,tM=0.5+lb+(L.m??0.28),tC=0.5+lb+(L.co??0.62);
   for(let py=0;py<M;py++){const gy=Math.min(N-1.001,py*inv),j=gy|0,fy=gy-j,r0=j*N,r1=r0+N;for(let px=0;px<M;px++){const gx=Math.min(N-1.001,px*inv),i=gx|0,fx=gx-i,a=F[r0+i],b=F[r0+i+1],v=a+(b-a)*fx+((F[r1+i]+(F[r1+i+1]-F[r1+i])*fx)-(a+(b-a)*fx))*fy,A=(v-0.5)*aa+0.5;if(A<=0)continue;
     const o=(py*M+px)*4;let R,G,B;
     if(lb>0&&v<0.5+lb){const k=c01((v-0.5-lb)*aa+1);R=cl[0]+(c1[0]-cl[0])*k;G=cl[1]+(c1[1]-cl[1])*k;B=cl[2]+(c1[2]-cl[2])*k}

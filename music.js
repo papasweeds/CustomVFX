@@ -35,14 +35,14 @@ const MOOD={
   focus:{dt:60/60/2,per:8,run(t,s,sec){const root=pick(FOC,sec,1)[bar%4],i=s%8;if(i%2===0)kick(t,0.22);if(i===0){tone(t,hz(root),4.2,"sawtooth",0.05,260,0.8);tone(t,hz(root+7),4.2,"sawtooth",0.035,320,1.2);if(sec%2===1)tone(t,hz(root+12),4.2,"triangle",0.025,600,1.4)}
     if(i===4)tone(t,hz(root+12),3,"triangle",0.03,700,1);if(i%2===0&&sr(sec,10+i)<0.4)tone(t,hz(root+pick([19,22,24,26],sec,30+i)),2.2,"sine",0.03,1500,0.4);if(sec%3===2&&i===6)noise(t,0.5,0.01,5000)}}};
 // after the browser held the timer back (background tab, sleep) notes are not all played at once: the music picks up from now
-function tick(){const M=MOOD[cur];if(next<AC.currentTime-0.1)next=AC.currentTime+0.05;while(next<AC.currentTime+0.25){M.run(next,step,Math.floor(bar/8));step++;if(step%M.per===0)bar++;next+=M.dt}}
+function tick(){const M=MOOD[cur];if(next<AC.currentTime-0.1)next=AC.currentTime+0.05;while(next<AC.currentTime+0.6){M.run(next,step,Math.floor(bar/8));step++;if(step%M.per===0)bar++;next+=M.dt}}
 function vol(){if(master)master.gain.setTargetAtTime(playing?Math.pow(+$("mpVol").value/100,1.6)*0.9:0,AC.currentTime,0.25)}
 // phones: iOS mutes Web Audio while the ring switch is on silent unless the page is in "playback" mode
 function unlock(){if(unlocked)return;unlocked=true;try{if(navigator.audioSession)navigator.audioSession.type="playback"}catch(e){}
   try{const a=sil=new Audio("data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=");a.loop=true;a.setAttribute("playsinline","");a.volume=0.001;const p=a.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}
   try{const b=AC.createBuffer(1,1,22050),src=AC.createBufferSource();src.buffer=b;src.connect(AC.destination);src.start(0)}catch(e){}}
 function play(on){init();unlock();playing=on;clearTimeout(offT);if(on){if(sil&&sil.paused){const p=sil.play();if(p&&p.catch)p.catch(()=>{})}loop()}else offT=setTimeout(()=>{if(playing)return;if(sil)sil.pause();if(AC&&AC.state==="running")AC.suspend().catch(()=>{})},1500);if(AC.state!=="running"){const r=AC.resume();if(r&&r.then)r.then(()=>{if(playing){next=AC.currentTime+0.08;vol()}}).catch(()=>{})}
-  clearInterval(timer);beats=[];if(on){step=0;bar=0;seed=Math.floor(Math.random()*1e6);next=AC.currentTime+0.08;timer=setInterval(tick,90);tick()}vol();ui()}
+  clearInterval(timer);beats=[];if(on){step=0;bar=0;seed=Math.floor(Math.random()*1e6);next=AC.currentTime+0.08;timer=setInterval(tick,150);tick()}vol();ui()}
 const ICO=p=>"<svg viewBox='0 0 20 20' aria-hidden='true'><path d='"+p+"'/></svg>",BEAT={lofi:60/74,ambient:3.2,cyber:60/104,focus:1};
 function ui(){$("mpPlay").innerHTML=ICO(playing?"M5.5 4.5h3v11h-3zM11.5 4.5h3v11h-3z":"M7 4.5v11l8.5-5.5z");const b=$("mpBtn");b.classList.toggle("on",playing);b.classList.toggle("live",playing);$("mpViz").className="viz "+cur;
   document.querySelector(".mp").style.setProperty("--bt",BEAT[cur]+"s");
