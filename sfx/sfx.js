@@ -49,11 +49,17 @@
   const isDef=E=>Object.keys(DEF).every(k=>E[k]===DEF[k]);
   function setEdit(it,E){const v=isDef(E)?null:Object.assign({},E);if(it.local)it.edit=v;else{if(v)ST.edit[it.id]=v;else delete ST.edit[it.id];save()}}
   // edits: trim, reverse, speed (pitch moves with it), sample rate, channels, gain, fades, normalize to -1 dBFS
+  // before the sample rate goes down (or the speed goes up), cut what the new rate can't hold, so it doesn't fold back as hiss:
+  // two Butterworth sections run forwards and backwards (no phase shift), cutoff just under the new Nyquist
+  function antiAlias(tb,nyq){const sr=tb.sampleRate;if(!(nyq<sr/2*0.98))return tb;const w=Math.tan(Math.PI*Math.min(0.45*sr,0.92*nyq)/sr),
+      sec=[0.5412,1.3066].map(q=>{const n=1/(1+w/q+w*w),b0=w*w*n;return[b0,2*b0,b0,2*(w*w-1)*n,(1-w/q+w*w)*n]}),
+      run=(d,f)=>{for(const[b0,b1,b2,a1,a2]of sec){let x1=0,x2=0,y1=0,y2=0;const L=d.length;for(let k=0;k<L;k++){const i=f?k:L-1-k,x=d[i],y=b0*x+b1*x1+b2*x2-a1*y1-a2*y2;x2=x1;x1=x;y2=y1;y1=y;d[i]=y}}};
+    for(let c=0;c<tb.numberOfChannels;c++){const d=tb.getChannelData(c);run(d,true);run(d,false)}return tb}
   async function render(b,E){if(isDef(E))return b;
     const n0=b.length,a=Math.max(0,Math.min(n0-1,Math.floor(E.s*n0))),z=Math.max(a+1,Math.min(n0,Math.round(E.e*n0))),n=z-a,nc=b.numberOfChannels,sr0=b.sampleRate;
     const tb=new AudioBuffer({length:n,numberOfChannels:nc,sampleRate:sr0});
     for(let c=0;c<nc;c++){const s=b.getChannelData(c).subarray(a,z),d=tb.getChannelData(c);if(E.rev)for(let i=0;i<n;i++)d[i]=s[n-1-i];else d.set(s)}
-    const sr=E.sr||sr0,ch=E.ch||nc,len=Math.max(1,Math.round(n/E.rate*sr/sr0)),O=window.OfflineAudioContext||window.webkitOfflineAudioContext,off=new O(ch,len,sr);
+    const sr=E.sr||sr0,ch=E.ch||nc,len=Math.max(1,Math.round(n/E.rate*sr/sr0)),O=window.OfflineAudioContext||window.webkitOfflineAudioContext,off=new O(ch,len,sr);antiAlias(tb,sr/2/E.rate);
     const s=off.createBufferSource(),g=off.createGain(),lin=Math.pow(10,E.gain/20),dur=len/sr,fi=Math.min(E.fi/1000,dur/2),fo=Math.min(E.fo/1000,dur/2);
     s.buffer=tb;s.playbackRate.value=E.rate;g.gain.setValueAtTime(fi>0?0:lin,0);if(fi>0)g.gain.linearRampToValueAtTime(lin,fi);
     if(fo>0){g.gain.setValueAtTime(lin,Math.max(fi,dur-fo));g.gain.linearRampToValueAtTime(0,dur)}
@@ -100,7 +106,8 @@
     return new Uint8Array(dv.buffer)}
   let encLib=null;const MOD={};
   function loadEnc(){if(!encLib)encLib=new Promise((ok,no)=>{if(window.WasmMediaEncoder)return ok(window.WasmMediaEncoder);const s=document.createElement("script");s.src=ENC+"WasmMediaEncoder.min.js";s.onload=()=>window.WasmMediaEncoder?ok(window.WasmMediaEncoder):no(new Error("enc"));s.onerror=()=>{encLib=null;no(new Error("enc"))};document.head.appendChild(s)});return encLib}
-  async function resample(b,sr,ch){const O=window.OfflineAudioContext||window.webkitOfflineAudioContext,off=new O(ch,Math.max(1,Math.round(b.length*sr/b.sampleRate)),sr),s=off.createBufferSource();s.buffer=b;s.connect(off.destination);s.start(0);return off.startRendering()}
+  async function resample(b,sr,ch){const O=window.OfflineAudioContext||window.webkitOfflineAudioContext,off=new O(ch,Math.max(1,Math.round(b.length*sr/b.sampleRate)),sr),s=off.createBufferSource();
+    if(sr<b.sampleRate*0.98){const c=new AudioBuffer({length:b.length,numberOfChannels:b.numberOfChannels,sampleRate:b.sampleRate});for(let i=0;i<b.numberOfChannels;i++)c.getChannelData(i).set(b.getChannelData(i));b=antiAlias(c,sr/2)}s.buffer=b;s.connect(off.destination);s.start(0);return off.startRendering()}
   const MP3SR=[8000,11025,12000,16000,22050,24000,32000,44100,48000];
   async function lossy(b,fmt,ql){const W=await loadEnc(),mime=fmt==="mp3"?"audio/mpeg":"audio/ogg";let ch=Math.min(2,b.numberOfChannels);
     if(b.numberOfChannels>2||(fmt==="mp3"&&!MP3SR.includes(b.sampleRate)))b=await resample(b,fmt==="mp3"&&!MP3SR.includes(b.sampleRate)?(b.sampleRate%11025===0?44100:48000):b.sampleRate,ch);
