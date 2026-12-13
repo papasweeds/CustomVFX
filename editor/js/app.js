@@ -38,8 +38,10 @@ let last=0;
 let busy=false;
 // one bad frame (a broken colour in a loaded preset, say) is reported once and never stops the preview for good
 function tick(now){try{tickBody(now)}catch(e){if(!tick.err){tick.err=1;console.error(e);if(typeof toast==="function")toast("Эффект не рисуется: "+e.message,1)}}requestAnimationFrame(tick)}
+// the site shell says when another tab covers the editor, so the preview stops drawing there
+let SHELL_HID=false;addEventListener("message",e=>{if(e.origin===location.origin&&e.source===parent&&e.data&&e.data.cvfx==="vis")SHELL_HID=!e.data.on});
 function tickBody(now){
-  if(busy){last=now;return}
+  if(busy||SHELL_HID){last=now;return}
   const raw=now-last,dt=Math.min(0.1,raw/1000);last=now;pqStep(now,raw);
   use(cur);if(PL.playing&&IMG.src){
     if(PL.hold>0){PL.hold-=dt;if(PL.hold<=0)PL.t=0}
