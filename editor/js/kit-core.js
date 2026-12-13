@@ -103,10 +103,16 @@ const KP={
 };
 const NFCM=new Map();// noise-field buffers per resolution (a preset may mix two), kept with their image data so frames don't allocate
 function nfDraw(c,L,S0,gI,al){ // S0(x,y)->field value; thresholds into bands on an offscreen canvas, then draws it in unit space
-  const N=L.res||150,M=N*3,ext=L.ext||1.5;let NFC=NFCM.get(N);if(!NFC){if(NFCM.size>=4)NFCM.clear();const cv=mk(M,M);NFC={N,F:new Float32Array(N*N),cv,im:cv.getContext("2d").createImageData(M,M)};NFCM.set(N,NFC)}
+  const N=L.res||150,M=N*3,ext=L.ext||1.5;let NFC=NFCM.get(N);if(!NFC){if(NFCM.size>=4)NFCM.clear();const cv=mk(M,M),inv=(N-1)/M,XI=new Int32Array(M),XF=new Float64Array(M);
+    for(let px=0;px<M;px++){const gx=Math.min(N-1.001,px*inv);XI[px]=gx|0;XF[px]=gx-(gx|0)}NFC={N,F:new Float32Array(N*N),CM:new Float32Array(N),XI,XF,cv,im:cv.getContext("2d").createImageData(M,M)};NFCM.set(N,NFC)}
   const F=NFC.F,stp=2*ext/(N-1);for(let j=0;j<N;j++)for(let i=0;i<N;i++)F[j*N+i]=S0(-ext+i*stp,-ext+j*stp);
   const x=NFC.cv.getContext("2d"),im=NFC.im,d=im.data;d.fill(0);const inv=(N-1)/M,aa=1/(1.3*gI*2*ext/M),c1=rgb(kcol(L.c)),c2=rgb(kcol(L.c2??L.c)),c3=rgb(kcol(L.c3??2)),cl=L.rim?c1.map(v=>v*L.rim):rgb(kcol(3)),lb=L.ol||0,tM=0.5+lb+(L.m??0.28),tC=0.5+lb+(L.co??0.62);
-  for(let py=0;py<M;py++){const gy=Math.min(N-1.001,py*inv),j=gy|0,fy=gy-j,r0=j*N,r1=r0+N;for(let px=0;px<M;px++){const gx=Math.min(N-1.001,px*inv),i=gx|0,fx=gx-i,a=F[r0+i],b=F[r0+i+1],v=a+(b-a)*fx+((F[r1+i]+(F[r1+i+1]-F[r1+i])*fx)-(a+(b-a)*fx))*fy,A=(v-0.5)*aa+0.5;if(A<=0)continue;
+  // a pixel is a blend of its cell's four corners, so it can't be above their largest: cells (and whole rows of cells) whose corners are all
+  // below the visible threshold are skipped (with a margin for rounding), the rest is the same arithmetic as before
+  const XI=NFC.XI,XF=NFC.XF,CM=NFC.CM,vis=aa>0&&aa<Infinity?0.5-0.5/aa-1e-4:-Infinity;let cj=-1,rowOn=false;
+  for(let py=0;py<M;py++){const gy=Math.min(N-1.001,py*inv),j=gy|0,fy=gy-j,r0=j*N,r1=r0+N;
+    if(j!==cj){cj=j;rowOn=false;for(let i=0;i<N-1;i++){const m=Math.max(F[r0+i],F[r0+i+1],F[r1+i],F[r1+i+1]);CM[i]=m;if(m>vis)rowOn=true}}
+    if(!rowOn)continue;for(let px=0;px<M;px++){const i=XI[px];if(CM[i]<=vis)continue;const fx=XF[px],a=F[r0+i],b=F[r0+i+1],v=a+(b-a)*fx+((F[r1+i]+(F[r1+i+1]-F[r1+i])*fx)-(a+(b-a)*fx))*fy,A=(v-0.5)*aa+0.5;if(A<=0)continue;
     const o=(py*M+px)*4;let R,G,B;
     if(lb>0&&v<0.5+lb){const k=c01((v-0.5-lb)*aa+1);R=cl[0]+(c1[0]-cl[0])*k;G=cl[1]+(c1[1]-cl[1])*k;B=cl[2]+(c1[2]-cl[2])*k}
     else{const k2=c01((v-tM)*aa*0.35+0.5),k3=c01((v-tC)*aa*0.35+0.5);R=c1[0]+(c2[0]-c1[0])*k2;G=c1[1]+(c2[1]-c1[1])*k2;B=c1[2]+(c2[2]-c1[2])*k2;R+=(c3[0]-R)*k3;G+=(c3[1]-G)*k3;B+=(c3[2]-B)*k3}

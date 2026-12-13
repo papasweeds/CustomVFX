@@ -551,8 +551,13 @@ function renderToon(ctx,t,s,fw,fh){
   const q=Math.min(1,Math.sqrt(360000/(fw*fh))),pw=Math.max(2,Math.round(fw*q)),ph=Math.max(2,Math.round(fh*q)),Pc=layer("FP",pw,ph),im=Pc.createImageData(pw,ph),d=im.data,inv=1/(cg*s*q);
   const c1=rgb(P.toonC1),c2=rgb(P.toonC2),c3=rgb(P.toonC3),cl=rgb(P.toonLine),gI=(1/Math.max(8,P.toonH)+P.toonRag*1.2/Math.max(8,Z))/(s*q),aa=1/(1.4*gI),lb=0;
   const tM=0.5+lb+0.75*(1-P.toonMid),tC=0.5+lb+0.75*(1-P.toonCore),tH=tC+0.22,hot=P.toonHot;let any=false;
+  // as in the noise-field presets: a pixel can't exceed its cell's largest corner, so cells and rows of cells below the threshold are skipped
+  const XI=new Int32Array(pw),XF=new Float64Array(pw),CM=new Float32Array(gw),vis=aa>0&&aa<Infinity?0.5-0.5/aa-1e-4:-Infinity;let cj=-1,rowOn=false;
+  for(let px=0;px<pw;px++){const gx=Math.min(gw-1.001,Math.max(0,(px+0.5)*inv));XI[px]=gx|0;XF[px]=gx-(gx|0)}
   for(let py=0;py<ph;py++){const gy=Math.min(gh-1.001,Math.max(0,(py+0.5)*inv)),j=gy|0,fy=gy-j,r0=j*gw,r1=r0+gw;
-    for(let px=0;px<pw;px++){const gx=Math.min(gw-1.001,Math.max(0,(px+0.5)*inv)),i=gx|0,fx=gx-i,a=F[r0+i],b=F[r0+i+1],v=a+(b-a)*fx+((F[r1+i]+(F[r1+i+1]-F[r1+i])*fx)-(a+(b-a)*fx))*fy;
+    if(j!==cj){cj=j;rowOn=false;for(let i=0;i<gw-1;i++){const m=Math.max(F[r0+i],F[r0+i+1],F[r1+i],F[r1+i+1]);CM[i]=m;if(m>vis)rowOn=true}}
+    if(!rowOn)continue;
+    for(let px=0;px<pw;px++){const i=XI[px];if(CM[i]<=vis)continue;const fx=XF[px],a=F[r0+i],b=F[r0+i+1],v=a+(b-a)*fx+((F[r1+i]+(F[r1+i+1]-F[r1+i])*fx)-(a+(b-a)*fx))*fy;
       const al=(v-0.5)*aa+0.5;if(al<=0)continue;const o=(py*pw+px)*4;any=true;
       let R,G,B;
       if(lb>0&&v<0.5+lb){const k=c01((v-0.5-lb)*aa+1);R=cl[0]+(c1[0]-cl[0])*k;G=cl[1]+(c1[1]-cl[1])*k;B=cl[2]+(c1[2]-cl[2])*k}
