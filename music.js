@@ -3,7 +3,7 @@
 // Every eight bars a mood re-rolls its chords, pattern and layers, so it keeps changing.
 (function(){
 const $=id=>document.getElementById(id),G=[["lofi","Lo-fi hip hop"],["ambient","Ambient"],["cyber","Cyber"],["focus","Calm power"]];
-let AC=null,an=null,master=null,bus=null,timer=0,cur="lofi",playing=false,step=0,next=0,bar=0,beats=[],unlocked=false;
+let sil=null,fr=0,offT=0,AC=null,an=null,master=null,bus=null,timer=0,cur="lofi",playing=false,step=0,next=0,bar=0,beats=[],unlocked=false;
 try{const s=JSON.parse(localStorage.getItem("cvfx.music.v1")||"{}");if(s&&G.some(g=>g[0]===s.g))cur=s.g;if(s&&typeof s.v==="number")$("mpVol").value=s.v}catch(e){}
 const save=()=>{try{localStorage.setItem("cvfx.music.v1",JSON.stringify({g:cur,v:+$("mpVol").value}))}catch(e){}};
 const hz=m=>440*Math.pow(2,(m-69)/12),rnd=a=>a[Math.floor(Math.random()*a.length)];
@@ -39,9 +39,9 @@ function tick(){const M=MOOD[cur];if(next<AC.currentTime-0.1)next=AC.currentTime
 function vol(){if(master)master.gain.setTargetAtTime(playing?Math.pow(+$("mpVol").value/100,1.6)*0.9:0,AC.currentTime,0.25)}
 // phones: iOS mutes Web Audio while the ring switch is on silent unless the page is in "playback" mode
 function unlock(){if(unlocked)return;unlocked=true;try{if(navigator.audioSession)navigator.audioSession.type="playback"}catch(e){}
-  try{const a=new Audio("data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=");a.loop=true;a.setAttribute("playsinline","");a.volume=0.001;const p=a.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}
+  try{const a=sil=new Audio("data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=");a.loop=true;a.setAttribute("playsinline","");a.volume=0.001;const p=a.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}
   try{const b=AC.createBuffer(1,1,22050),src=AC.createBufferSource();src.buffer=b;src.connect(AC.destination);src.start(0)}catch(e){}}
-function play(on){init();unlock();playing=on;if(AC.state!=="running"){const r=AC.resume();if(r&&r.then)r.then(()=>{if(playing){next=AC.currentTime+0.08;vol()}}).catch(()=>{})}
+function play(on){init();unlock();playing=on;clearTimeout(offT);if(on){if(sil&&sil.paused){const p=sil.play();if(p&&p.catch)p.catch(()=>{})}loop()}else offT=setTimeout(()=>{if(playing)return;if(sil)sil.pause();if(AC&&AC.state==="running")AC.suspend().catch(()=>{})},1500);if(AC.state!=="running"){const r=AC.resume();if(r&&r.then)r.then(()=>{if(playing){next=AC.currentTime+0.08;vol()}}).catch(()=>{})}
   clearInterval(timer);beats=[];if(on){step=0;bar=0;seed=Math.floor(Math.random()*1e6);next=AC.currentTime+0.08;timer=setInterval(tick,90);tick()}vol();ui()}
 const ICO=p=>"<svg viewBox='0 0 20 20' aria-hidden='true'><path d='"+p+"'/></svg>",BEAT={lofi:60/74,ambient:3.2,cyber:60/104,focus:1};
 function ui(){$("mpPlay").innerHTML=ICO(playing?"M5.5 4.5h3v11h-3zM11.5 4.5h3v11h-3z":"M7 4.5v11l8.5-5.5z");const b=$("mpBtn");b.classList.toggle("on",playing);b.classList.toggle("live",playing);$("mpViz").className="viz "+cur;
@@ -51,7 +51,7 @@ function ui(){$("mpPlay").innerHTML=ICO(playing?"M5.5 4.5h3v11h-3zM11.5 4.5h3v11
 G.forEach(([id,name])=>{const b=document.createElement("button");b.dataset.g=id;b.title=name;b.setAttribute("aria-label",name);b.innerHTML="<span class='viz "+id+"'><i></i><i></i><i></i><i></i></span>";b.onclick=()=>{cur=id;save();play(true)};$("mpG").appendChild(b)});
 $("mpPlay").onclick=()=>play(!playing);const volP=()=>$("mpVol").style.setProperty("--p",$("mpVol").value+"%");$("mpVol").oninput=()=>{vol();save();volP()};
 const pop=$("mpPop"),btn=$("mpBtn"),close=()=>{pop.hidden=true;btn.setAttribute("aria-expanded","false")};
-btn.onclick=e=>{e.stopPropagation();pop.hidden=!pop.hidden;btn.setAttribute("aria-expanded",String(!pop.hidden))};
+btn.onclick=e=>{e.stopPropagation();pop.hidden=!pop.hidden;btn.setAttribute("aria-expanded",String(!pop.hidden));if(!pop.hidden)loop()};
 document.addEventListener("pointerdown",e=>{if(!pop.hidden&&!e.target.closest(".mp"))close()});addEventListener("blur",()=>{if(!pop.hidden)close()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!pop.hidden){close();btn.focus()}});
 /* visualiser on a white square: one procedural drawing per mood with glow and transparency,
@@ -98,7 +98,8 @@ function glyph(k,r){wx.beginPath();const poly=(n,rr,a0)=>{for(let i=0;i<=n;i++){
   wx.stroke()}
 // beats that passed while the popup was closed are dropped, so reopening it does not replay an hour of them in one frame
 function due(){if(typeof AC==="undefined"||!AC)return 0;let k=0;while(k<beats.length&&beats[k]<=AC.currentTime)k++;if(k)beats.splice(0,k);return k}
-function frame(){requestAnimationFrame(frame);if(pop.hidden){due();return}const W=wv.width,H=wv.height,cx=W/2,cy=H*0.47;
+function loop(){if(!fr){due();fr=requestAnimationFrame(frame)}}
+function frame(){fr=0;if(pop.hidden&&!playing){due();return}fr=requestAnimationFrame(frame);if(pop.hidden){due();return}const W=wv.width,H=wv.height,cx=W/2,cy=H*0.47;
   if(an&&playing){an.getByteFrequencyData(fd);const band=(a,b)=>{let s=0;for(let i=a;i<b;i++)s+=fd[i];return s/(b-a)/255};[band(1,6),band(6,24),band(24,80)].forEach((v,i)=>{lev[i]+=(Math.min(1,Math.pow(v,0.7)*(1.6+i*0.9))-lev[i])*0.3});
     for(let i=0;i<16;i++){let m=0;for(let k=0;k<4;k++)m=Math.max(m,fd[1+i*4+k]);const v=Math.min(1,Math.pow(m/255,0.7)*(1.25+i*0.09)+bp*0.12);sm[i]+=(v-sm[i])*0.4;pk[i]=Math.max(pk[i]-0.012,sm[i])}
     if(due()){bp=1;if(rings.length<12)rings.push(0);onBeat()}}

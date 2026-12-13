@@ -25,9 +25,10 @@
       icon:"<svg viewBox='0 0 20 20' aria-hidden='true'><path d='M5 14.5h10'/></svg>",
       title:()=>t("Свернуть в трей")};
   };
-  window.cvfxRename=function(node,value,save){if(!node||node.querySelector("input"))return;const keep=node.textContent,i=el("input","rn-in");i.value=value;i.setAttribute("aria-label",t("Переименовать"));
+  window.cvfxRename=function(node,value,save){if(!node||node.querySelector("input"))return;const keep=node.textContent,i=el("input","rn-in");i.value=value;i.maxLength=120;i.setAttribute("aria-label",t("Переименовать"));
     let done=false;const end=ok=>{if(done)return;done=true;const v=i.value.trim();i.remove();node.textContent=ok&&v&&v!==value?v:keep;if(ok&&v&&v!==value)save(v)};
-    i.onkeydown=e=>{e.stopPropagation();if(e.key==="Enter"){e.preventDefault();end(true)}else if(e.key==="Escape"){e.preventDefault();end(false)}};i.onblur=()=>end(true);
+    const back=()=>{const h=node.closest("[tabindex]");if(h&&document.body.contains(h))h.focus({preventScroll:true})};
+    i.onkeydown=e=>{e.stopPropagation();if(e.isComposing||e.keyCode===229)return;if(e.key==="Enter"){e.preventDefault();end(true);back()}else if(e.key==="Escape"){e.preventDefault();end(false);back()}};i.onblur=()=>{if(document.hasFocus())end(true)};
     ["click","pointerdown","dblclick","dragstart"].forEach(ev=>i.addEventListener(ev,e=>e.stopPropagation()));
     node.textContent="";node.appendChild(i);i.focus();i.select()};
 })();

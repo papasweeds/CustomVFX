@@ -149,7 +149,7 @@
     if(full&&!cats().some(c=>c.id===full))full=null;body.classList.toggle("fl-one",!!full);
     cats().forEach(c=>{const its=list.filter(i=>catOf(i.id)===c.id);if(!its.length&&filt&&c.id!==full)return;
       const ico=ICO[c.id]||ICO.all;
-      if(full?c.id!==full:(TRAY&&TRAY.has(c.id))){tray.push({id:c.id,name:catName(c.id),ico,n:its.length,title:full?t("На всю страницу"):null,go:()=>{if(full)expand(c.id);else{TRAY.restore(c.id);build()}},drop:n=>dropTarget(n,c.id)});return}
+      if(full?c.id!==full:(TRAY&&TRAY.has(c.id)&&!filt)){tray.push({id:c.id,name:catName(c.id),ico,n:its.length,title:full?t("На всю страницу"):null,go:()=>{if(full)expand(c.id);else{TRAY.restore(c.id);build()}},drop:n=>dropTarget(n,c.id)});return}
       const sec=el("section","fl-sec"+(full?" fl-full":"")),h=el("h3","fl-h"),ic=el("span","rf-ico");ic.innerHTML=ico;
       const hn=el("span","fl-hn",catName(c.id));hn.title=t("Переименовать раздел");const ren=()=>{if(window.cvfxRename)cvfxRename(hn,(cats().find(x=>x.id===c.id)||{}).name||"",v=>renameCat(c.id,v))};hn.ondblclick=ren;
       h.append(ic,hn,el("i",null,its.length),hb("pen",t("Переименовать раздел"),ren));h.lastChild.classList.add("fl-pen");
