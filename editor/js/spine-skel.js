@@ -53,7 +53,7 @@ const SKEL={toJson(bytes){
   const d=skin(true);if(d)skins.push(d);for(let i=0,n=vi(true);i<n;i++)skins.push(skin(false));
   for(const a of links){const sk2=skins[a.skinIndex];if(sk2&&sk2.name!=="default")a.skin=sk2.name;delete a.skinIndex}
   // events
-  const events=[];for(let i=0,n=vi(true);i<n;i++){const e={name:str(),int:vi(false),float:R(f32()),string:str()};e.audio=str();if(e.audio!=null){e.volume=R(f32());e.balance=R(f32())}events.push(e)}
+  const events=[];for(let i=0,n=vi(true);i<n;i++){const e={name:str(),int:vi(false),float:R(f32()),string:str()};e.audio=str();if(e.audio){e.volume=R(f32());e.balance=R(f32())}events.push(e)}
   // animations
   const animations={},bez=(k,n)=>{const c=[];for(let i=0;i<n*4;i++)c.push(R(f32()));k.curve=c},curve=(k,n)=>{const t=i8();if(t===1)k.curve="stepped";else if(t===2)bez(k,n)};
   const tl1=(fc,key,def)=>{const out=[];let time=f32(),v=f32();for(let f=0;;f++){const k={};if(time)k.time=R(time);if(v!==def)k[key]=R(v);out.push(k);if(f===fc-1)break;time=f32();v=f32();curve(k,1)}return out};
@@ -94,10 +94,10 @@ const SKEL={toJson(bytes){
     // draw order
     const dn=vi(true);if(dn){const o=[];for(let i=0;i<dn;i++){const time=f32(),off=[];for(let k=0,m=vi(true);k<m;k++){const si=vi(true),am=vi(true)|0;off.push({slot:slots[si].name,offset:am})}o.push(off.length?{time:R(time),offsets:off}:{time:R(time)})}A.drawOrder=o}
     // events
-    for(let i=0,n=vi(true);i<n;i++){const time=f32(),e=events[vi(true)],k={name:e?e.name:"?"};if(time)k.time=R(time);const iv=vi(false),fv=f32(),sv=str();if(e&&iv!==e.int)k.int=iv;if(e&&fv!==e.float)k.float=R(fv);if(sv!=null)k.string=sv;if(e&&e.audio!=null){k.volume=R(f32());k.balance=R(f32())}(A.events=A.events||[]).push(k)}
+    for(let i=0,n=vi(true);i<n;i++){const time=f32(),e=events[vi(true)],k={name:e?e.name:"?"};if(time)k.time=R(time);const iv=vi(false),fv=f32(),sv=str();if(e&&iv!==e.int)k.int=iv;if(e&&fv!==e.float)k.float=R(fv);if(sv!=null)k.string=sv;if(e&&e.audio){k.volume=R(f32());k.balance=R(f32())}(A.events=A.events||[]).push(k)}
     animations[name]=A}
-  if(p!==bytes.length)console.warn("skel: прочитано "+p+" из "+bytes.length+" байт");
+  if(p>bytes.length)throw new Error("файл .skel обрывается раньше, чем кончаются данные");if(p!==bytes.length)console.warn("skel: прочитано "+p+" из "+bytes.length+" байт");
   const out={skeleton:sk,bones,slots};if(ik.length)out.ik=ik;if(transform.length)out.transform=transform;if(path.length)out.path=path;if(physics.length)out.physics=physics;
-  if(events.length){out.events={};for(const e of events){const o={};if(e.int)o.int=e.int;if(e.float)o.float=e.float;if(e.string)o.string=e.string;if(e.audio!=null){o.audio=e.audio;if(e.volume!==1)o.volume=e.volume;if(e.balance)o.balance=e.balance}out.events[e.name]=o}}
+  if(events.length){out.events={};for(const e of events){const o={};if(e.int)o.int=e.int;if(e.float)o.float=e.float;if(e.string)o.string=e.string;if(e.audio){o.audio=e.audio;if(e.volume!==1)o.volume=e.volume;if(e.balance)o.balance=e.balance}out.events[e.name]=o}}
   Object.assign(out,{skins,animations});Object.defineProperties(out,{_read:{value:p},_size:{value:bytes.length}});return out}};
 if(typeof module!=="undefined")module.exports=SKEL;

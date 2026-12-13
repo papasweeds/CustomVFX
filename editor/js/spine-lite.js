@@ -10,23 +10,26 @@
 const SPL={};
 SPL.hex=h=>{h=h||"ffffffff";return[parseInt(h.slice(0,2),16)/255,parseInt(h.slice(2,4),16)/255,parseInt(h.slice(4,6),16)/255,h.length>=8?parseInt(h.slice(6,8),16)/255:1]};
 SPL.INH={normal:0,onlyTranslation:1,noRotationOrReflection:2,noScale:3,noScaleOrReflection:4};
-SPL.parse=function(j){
-  const bi={},bones=(j.bones||[]).map((b,i)=>{bi[b.name]=i;return{name:b.name,p:b.parent!=null&&bi[b.parent]!=null?bi[b.parent]:-1,x:b.x||0,y:b.y||0,r:b.rotation||0,sx:b.scaleX??1,sy:b.scaleY??1,
-    shx:b.shearX||0,shy:b.shearY||0,inh:SPL.INH[b.inherit||b.transform]||0,len:b.length||0,skin:!!b.skin,kids:[]}});
+SPL.own=(o,k)=>o!=null&&Object.prototype.hasOwnProperty.call(o,k)?o[k]:undefined;
+SPL.parse=function(j){const ob=()=>Object.create(null),hk=SPL.own;
+  const bi=ob(),bones=(j.bones||[]).map((b,i)=>{const p=b.parent!=null&&bi[b.parent]!=null?bi[b.parent]:-1;bi[b.name]=i;return{name:b.name,p,x:b.x||0,y:b.y||0,r:b.rotation||0,sx:b.scaleX??1,sy:b.scaleY??1,
+    shx:b.shearX||0,shy:b.shearY||0,inh:hk(SPL.INH,b.inherit||b.transform)||0,len:b.length||0,skin:!!b.skin,kids:[]}});
   bones.forEach((b,i)=>{if(b.p>=0)bones[b.p].kids.push(i)});
-  const si={},slots=(j.slots||[]).map((s,i)=>{si[s.name]=i;return{name:s.name,b:bi[s.bone]||0,att:s.attachment||null,c:SPL.hex(s.color),d:s.dark?SPL.hex(s.dark+"ff").slice(0,3):null,blend:s.blend||"normal"}});
+  const si=ob(),slots=(j.slots||[]).map((s,i)=>{si[s.name]=i;return{name:s.name,b:bi[s.bone]||0,att:s.attachment||null,c:SPL.hex(s.color),d:s.dark?SPL.hex(s.dark+"ff").slice(0,3):null,blend:s.blend||"normal"}});
   // skins: the default one plus one named skin on top of it; pictures of every skin are listed so that all of them get loaded
-  const skl=Array.isArray(j.skins)?j.skins:Object.keys(j.skins||{}).map(n=>({name:n,attachments:j.skins[n]})),rawSkins={},skinMeta={};
+  const skl=Array.isArray(j.skins)?j.skins:Object.keys(j.skins||{}).map(n=>({name:n,attachments:j.skins[n]})),rawSkins=ob(),skinMeta=ob();
   skl.forEach(s=>{rawSkins[s.name]=s.attachments||{};skinMeta[s.name]={bones:s.bones||[],ik:s.ik||[],transform:s.transform||[],path:s.path||[],physics:s.physics||[]}});
   const seqPath=(a,i)=>{const s=a.seq,f=String(s.start+i);return a.path+(f.length<s.digits?"0".repeat(s.digits-f.length):"")+f};
-  const mkAtt=(a,an)=>{const type=a.type||"region";
-    if(type==="clipping"){const n=a.vertexCount||0;if(!n||!a.vertices)return null;return{type,end:a.end!=null&&si[a.end]!=null?si[a.end]:-1,v:a.vertices,nv:n,wt:a.vertices.length>n*2,def:an,c:[1,1,1,1]}}
-    if(type==="path"){const n=a.vertexCount||0;if(!n||!a.vertices)return null;return{type,closed:!!a.closed,cs:a.constantSpeed!==false,len:a.lengths||[],v:a.vertices,nv:n,wt:a.vertices.length>n*2,def:an,c:[1,1,1,1]}}
+  const wok=(v,n)=>{if(!Array.isArray(v))return false;let k=0;for(let q=0;q<n;q++){const c=v[k];if(!Number.isInteger(c)||c<0||k+1+c*4>v.length)return false;for(let e=0;e<c;e++){const b=v[k+1+e*4];if(!Number.isInteger(b)||b<0||b>=bones.length)return false}k+=1+c*4}return k===v.length};
+  const vok=(v,n,wt)=>Array.isArray(v)&&n>0&&(wt?wok(v,n):v.length>=n*2);
+  const mkAtt=(a,an)=>{if(!a||typeof a!=="object")return null;const type=a.type||"region";
+    if(type==="clipping"){const n=Math.floor(+a.vertexCount||0);if(!n||!vok(a.vertices,n,a.vertices&&a.vertices.length>n*2))return null;return{type,end:a.end!=null&&si[a.end]!=null?si[a.end]:-1,v:a.vertices,nv:n,wt:a.vertices.length>n*2,def:an,c:[1,1,1,1]}}
+    if(type==="path"){const n=Math.floor(+a.vertexCount||0);if(!n||!vok(a.vertices,n,a.vertices&&a.vertices.length>n*2))return null;return{type,closed:!!a.closed,cs:a.constantSpeed!==false,len:a.lengths||[],v:a.vertices,nv:n,wt:a.vertices.length>n*2,def:an,c:[1,1,1,1]}}
     if(type!=="region"&&type!=="mesh"&&type!=="linkedmesh")return null;
     const path=a.path||a.name||an,o={type:type==="region"?"region":"mesh",path,x:a.x||0,y:a.y||0,r:(a.rotation||0)*Math.PI/180,sx:a.scaleX??1,sy:a.scaleY??1,w:a.width||0,h:a.height||0,c:SPL.hex(a.color),def:an,nm:a.name||an,seq:null};
     if(a.sequence){const s=a.sequence;o.seq={n:Math.max(1,Math.min(1000,Math.round(+s.count)||1)),start:Math.round(+(s.start??1))||0,digits:Math.max(0,Math.min(8,Math.round(+s.digits)||0)),setup:Math.max(0,Math.round(+s.setup)||0)}}
     if(type==="linkedmesh"){o.link={parent:a.parent,skin:a.skin||"default",tl:a.timelines??a.deform??true};return o}
-    if(type==="mesh"){if(!a.uvs||!a.vertices||!a.triangles)return null;o.uv=a.uvs;o.v=a.vertices;o.tri=a.triangles;o.nv=a.uvs.length>>1;o.wt=a.vertices.length!==a.uvs.length}
+    if(type==="mesh"){if(!a.uvs||!a.vertices||!a.triangles)return null;o.uv=a.uvs;o.v=a.vertices;o.tri=a.triangles;o.nv=a.uvs.length>>1;o.wt=a.vertices.length!==a.uvs.length;if(!vok(o.v,o.nv,o.wt)||!o.tri.every(t=>Number.isInteger(t)&&t>=0&&t<o.nv))return null}
     return o};
   const pathsOf=o=>o.seq?Array.from({length:o.seq.n},(_,i)=>seqPath(o,i)):[o.path];
   const paths=new Set();for(const sn2 in rawSkins)for(const sn in rawSkins[sn2])for(const an in rawSkins[sn2][sn]){const o=mkAtt(rawSkins[sn2][sn][an],an);if(o&&o.path)pathsOf(o).forEach(p=>paths.add(p))}
@@ -39,20 +42,20 @@ SPL.parse=function(j){
   // path constraints: the target is a slot that shows a path; c.t is that slot's bone (for activity), c.ts the slot
   const PM={length:0,fixed:1,percent:2,proportional:3},RM={tangent:0,chain:1,chainscale:2};
   const PC=(j.path||[]).map(c=>{const ts=si[c.target],mr=c.mixRotate??c.rotateMix??1,mx=c.mixX??c.translateMix??1;return{kind:2,name:c.name,order:c.order||0,skin:!!c.skin,bones:(c.bones||[]).map(n=>bi[n]),ts,t:ts!=null?slots[ts].b:null,
-    pos:c.positionMode!=="fixed",sp:PM[c.spacingMode]??0,rm:RM[(c.rotateMode||"tangent").toLowerCase()]??0,or:c.rotation||0,mix:[mr,mx,c.mixY??mx,c.position||0,c.spacing||0]}}).filter(ok);
+    pos:c.positionMode!=="fixed",sp:hk(PM,c.spacingMode)??0,rm:hk(RM,String(c.rotateMode||"tangent").toLowerCase())??0,or:c.rotation||0,mix:[mr,mx,c.mixY??mx,c.position||0,c.spacing||0]}}).filter(ok);
   // physics constraints: one bone each, moved, turned and stretched by springs as the skeleton moves (state lives in K.ph, see SPL.pose)
   const PH=(j.physics||[]).map(c=>{const b=bi[c.bone];return{kind:3,name:c.name,order:c.order||0,skin:!!c.skin,bones:[b],t:b,x:c.x||0,y:c.y||0,rot:c.rotate||0,scx:c.scaleX||0,shx:c.shearX||0,
-    limit:c.limit??5000,step:1/(c.fps||60),mix:[c.inertia??1,c.strength??100,c.damping??1,1/(c.mass??1),c.wind||0,c.gravity||0,c.mix??1],
+    limit:c.limit??5000,step:1/Math.min(240,Math.max(1,+c.fps||60)),mix:[c.inertia??1,c.strength??100,c.damping??1,1/(c.mass??1),c.wind||0,c.gravity||0,c.mix??1],
     glob:[c.inertiaGlobal,c.strengthGlobal,c.dampingGlobal,c.massGlobal,c.windGlobal,c.gravityGlobal,c.mixGlobal].map(Boolean)}}).filter(ok);
-  const cons=[...IK,...TF,...PC,...PH].sort((a,b)=>a.order-b.order),ci={},CK=["i:","t:","p:","ph:"];
+  const cons=[...IK,...TF,...PC,...PH].sort((a,b)=>a.order-b.order),ci=ob(),CK=["i:","t:","p:","ph:"];
   cons.forEach((c,i)=>{ci[CK[c.kind]+c.name]=i;const own=new Set(c.bones),re=[],walk=b=>{for(const k of bones[b].kids){if(!own.has(k))re.push(k);walk(k)}};c.bones.forEach(walk);c.re=[...new Set(re)].sort((a,b)=>a-b)});
   const unsup=[];
-  const atts=slots.map(()=>({})),act=new Uint8Array(bones.length),cact=new Uint8Array(cons.length);
+  const atts=slots.map(()=>ob()),act=new Uint8Array(bones.length),cact=new Uint8Array(cons.length);
   const setSkin=name=>{atts.forEach(o=>{for(const k in o)delete o[k]});
-    for(const nm of ["default",name]){const skin=rawSkins[nm];if(!skin||(nm!=="default"&&nm===undefined))continue;for(const sn in skin){const i=si[sn];if(i==null)continue;for(const an in skin[sn]){const o=mkAtt(skin[sn][an],an);if(o)atts[i][an]=o}}}
+    for(const nm of ["default",name]){const skin=rawSkins[nm];if(!skin||(nm!=="default"&&nm===undefined))continue;for(const sn in skin){const i=si[sn];if(i==null)continue;for(const an in skin[sn]){const o=mkAtt(skin[sn][an],an);if(o){o.dsk=nm;atts[i][an]=o}}}}
     // linked meshes take their shape from the parent mesh; with timelines on they also follow its deform keys
     atts.forEach((o,i)=>{for(const an in o){const a=o[an];if(!a.link)continue;const ps=rawSkins[a.link.skin]||rawSkins.default||{},pr=(ps[slots[i].name]||{})[a.link.parent];
-      if(!pr||!pr.uvs||!pr.vertices||!pr.triangles){delete o[an];continue}a.uv=pr.uvs;a.v=pr.vertices;a.tri=pr.triangles;a.nv=pr.uvs.length>>1;a.wt=pr.vertices.length!==pr.uvs.length;if(a.link.tl)a.def=a.link.parent}});
+      if(!pr||!pr.uvs||!pr.vertices||!pr.triangles){delete o[an];continue}a.uv=pr.uvs;a.v=pr.vertices;a.tri=pr.triangles;a.nv=pr.uvs.length>>1;a.wt=pr.vertices.length!==pr.uvs.length;if(a.link.tl){a.def=a.link.parent;a.dsk=rawSkins[a.link.skin]?a.link.skin:"default"}}});
     // bones and constraints that belong to a skin are active only with that skin (and so are their parents)
     const m=name&&name!=="default"&&skinMeta[name]||{bones:[],ik:[],transform:[],path:[],physics:[]};act.fill(1);bones.forEach((b,i)=>{if(b.skin)act[i]=0});
     for(const n of m.bones){let b=bi[n];while(b!=null&&b>=0){act[b]=1;b=bones[b].p}}
@@ -68,8 +71,8 @@ SPL.parse=function(j){
   for(const name in j.animations||{}){const A=j.animations[name],o={name,dur:0,loop:/^loop/i.test(name),bones:[],slots:[],deform:[],seq:[],ik:[],tf:[],pc:[],ph:[],phr:[],order:null,ev:[]},end=q=>{if(q&&q.length)o.dur=Math.max(o.dur,q[q.length-1].t)};
     for(const bn in A.bones||{}){const i=bi[bn];if(i==null)continue;const T=A.bones[bn],e={i,tl:[]};
       for(const tn in T){const keys=T[tn];if(!Array.isArray(keys)||!keys.length)continue;
-        if(tn==="inherit"){e.tl.push({k:10,keys:keys.map(k=>({t:Math.min(3600,Math.max(0,+k.time||0)),c:"stepped",v:[SPL.INH[k.inherit]||0]}))});end(e.tl[e.tl.length-1].keys);continue}
-        const d=BT[tn];if(!d)continue;e.tl.push({k:d[0],keys:keys.map(k=>key(k,d[1](k)))});end(e.tl[e.tl.length-1].keys)}
+        if(tn==="inherit"){e.tl.push({k:10,keys:keys.map(k=>({t:Math.min(3600,Math.max(0,+k.time||0)),c:"stepped",v:[hk(SPL.INH,k.inherit)||0]}))});end(e.tl[e.tl.length-1].keys);continue}
+        const d=hk(BT,tn);if(!d)continue;e.tl.push({k:d[0],keys:keys.map(k=>key(k,d[1](k)))});end(e.tl[e.tl.length-1].keys)}
       if(e.tl.length)o.bones.push(e)}
     for(const sn in A.slots||{}){const i=si[sn];if(i==null)continue;const T=A.slots[sn],e={i};
       if(T.attachment)e.at=T.attachment.map(k=>({t:Math.min(3600,Math.max(0,+k.time||0)),n:k.name??null}));
@@ -91,12 +94,12 @@ SPL.parse=function(j){
     for(const cn in A.physics||{}){const c=cn===""?-1:ci["ph:"+cn],T=A.physics[cn];if(c==null||!T)continue;
       for(const tn in T){const keys=T[tn];if(!Array.isArray(keys)||!keys.length)continue;
         if(tn==="reset"){const r=keys.map(k=>Math.fround(Math.min(3600,Math.max(0,+k.time||0))));o.phr.push({c,r});o.dur=Math.max(o.dur,r[r.length-1]);continue}
-        const q=SPL.PHK[tn];if(q==null)continue;const e={c,q,keys:keys.map(k=>key(k,[k.value||0]))};end(e.keys);o.ph.push(e)}}
+        const q=hk(SPL.PHK,tn);if(q==null)continue;const e={c,q,keys:keys.map(k=>key(k,[k.value||0]))};end(e.keys);o.ph.push(e)}}
     const DA=A.attachments||A.deform||{};for(const dsk in DA){const D=DA[dsk]||{};
       for(const sn in D){const i=si[sn];if(i==null)continue;for(const an in D[sn]){const d=D[sn][an],keys=Array.isArray(d)?d:d.deform;
-        if(keys&&keys.length){const e={i,an,keys:keys.map(k=>Object.assign(key(k,k.vertices||[]),{off:k.offset||0}))};end(e.keys);o.deform.push(e)}
-        if(!Array.isArray(d)&&d.sequence&&d.sequence.length){const e={i,an,keys:d.sequence.map(k=>({t:Math.min(3600,Math.max(0,+k.time||0)),m:SEQ[k.mode]||0,idx:k.index||0,dl:k.delay||0}))};end(e.keys);o.seq.push(e)}}}}
-    if(A.drawOrder||A.draworder){o.order=(A.drawOrder||A.draworder).map(k=>({t:Math.min(3600,Math.max(0,+k.time||0)),offs:(k.offsets||[]).map(f=>[si[f.slot],f.offset]).filter(f=>f[0]!=null)}));end(o.order)}
+        if(keys&&keys.length){const e={i,an,sk:dsk,keys:keys.map(k=>Object.assign(key(k,Array.isArray(k.vertices)?k.vertices:[]),{off:Math.max(0,Math.floor(+k.offset||0))}))};end(e.keys);o.deform.push(e)}
+        if(!Array.isArray(d)&&d.sequence&&d.sequence.length){const e={i,an,sk:dsk,keys:d.sequence.map(k=>({t:Math.min(3600,Math.max(0,+k.time||0)),m:hk(SEQ,k.mode)||0,idx:Math.floor(+k.index||0),dl:+k.delay||0}))};end(e.keys);o.seq.push(e)}}}}
+    if(A.drawOrder||A.draworder){o.order=(A.drawOrder||A.draworder).map(k=>({t:Math.min(3600,Math.max(0,+k.time||0)),offs:SPL.offs(slots.length,(Array.isArray(k.offsets)?k.offsets:[]).map(f=>[si[f&&f.slot],Math.round(+(f&&f.offset)||0)]))}));end(o.order)}
     if(A.events){o.ev=A.events.map(k=>({t:Math.min(3600,Math.max(0,+k.time||0)),name:k.name,i:k.int,f:k.float,s:k.string}));end(o.ev)}
     K.dur=Math.max(K.dur,o.dur);K.anims.push(o)}
   const nb=bones.length,F=()=>new Float64Array(nb),ns=slots.length;
@@ -105,6 +108,9 @@ SPL.parse=function(j){
     cm:cons.map(c=>c.kind?c.mix.slice():[c.mix,c.soft]),pw:[],cb:cons.map(c=>c.kind?null:{bend:c.bend,comp:c.comp,str:c.str}),tmp:[0,0,0,0,0,0]};
   return K;
 };
+// draw order offsets as Spine applies them: slots in rising order, each moved to a free place inside the list; anything else means no change
+SPL.offs=function(n,offs){if(offs.some(f=>f[0]==null))return[];offs.sort((a,b)=>a[0]-b[0]);const used=new Uint8Array(n);let last=-1;
+  for(const [s,off] of offs){const to=s+off;if(s===last||to<0||to>=n||used[to])return[];used[to]=1;last=s}return offs};
 // a Bezier curve between two keys is walked the way Spine does it: ten straight pieces by forward differencing
 SPL.bez=function(t,t0,v0,cx1,cy1,cx2,cy2,t1,v1){
   const tx=(t0-cx1*2+cx2)*0.03,ty=(v0-cy1*2+cy2)*0.03,dddx=((cx1-cx2)*3-t0+t1)*0.006,dddy=((cy1-cy2)*3-v0+v1)*0.006;
@@ -301,14 +307,14 @@ SPL.pose0=function(K,t){
       if(e.c<0){for(let k=0;k<cons.length;k++)if(cons[k].kind===3&&cons[k].glob[e.q]&&K.cact[k])st.cm[k][e.q]=v}else st.cm[e.c][e.q]=v}
     for(const e of A.pc){if(!SPL.samp(e.keys,ta,tmp))continue;const m=st.cm[e.c];if(e.k===2){m[0]=tmp[0];m[1]=tmp[1];m[2]=tmp[2]}else m[3+e.k]=tmp[0]}
     // deform keys apply only while the slot shows that attachment (or a linked mesh that follows it)
-    for(const e of A.deform){const an=st.att[e.i],a=an&&K.atts[e.i][an];if(!a||(a.type!=="mesh"&&a.type!=="path")||a.def!==e.an)continue;const keys=e.keys;if(ta<keys[0].t)continue;
+    for(const e of A.deform){const an=st.att[e.i],a=an&&K.atts[e.i][an];if(!a||(a.type!=="mesh"&&a.type!=="path")||a.def!==e.an||a.dsk!==e.sk)continue;const keys=e.keys;if(ta<keys[0].t)continue;
       const n=a.wt?SPL.wlen(a):a.v.length;let d=st.dbuf[e.i];if(!d||d.length<n)d=st.dbuf[e.i]=new Float64Array(n);d.fill(0,0,n);const i=SPL.find(keys,ta),k=keys[i];
       if(i===keys.length-1||k.c==="stepped"){for(let q=0;q<k.v.length&&k.off+q<n;q++)d[k.off+q]=k.v[q]}
       else{const k2=keys[i+1],f=SPL.pct(keys,i,ta);for(let q=0;q<k.v.length&&k.off+q<n;q++)d[k.off+q]=k.v[q]*(1-f);for(let q=0;q<k2.v.length&&k2.off+q<n;q++)d[k2.off+q]+=k2.v[q]*f}
       st.def[e.i]=d}
-    for(const e of A.seq){const an=st.att[e.i],a=an&&K.atts[e.i][an];if(!a||!a.seq||a.def!==e.an)continue;const keys=e.keys;if(ta<keys[0].t)continue;
+    for(const e of A.seq){const an=st.att[e.i],a=an&&K.atts[e.i][an];if(!a||!a.seq||a.def!==e.an||a.dsk!==e.sk)continue;const keys=e.keys;if(ta<keys[0].t)continue;
       const i=SPL.find(keys,ta),k=keys[i],n=a.seq.n;let idx=k.idx;
-      if(k.m){idx+=Math.floor((ta-k.t)/(k.dl||1e9)+0.0001);switch(k.m){case 1:idx=Math.min(n-1,idx);break;case 2:idx%=n;break;case 3:{const m=n*2-2;idx=m?idx%m:0;if(idx>=n)idx=m-idx;break}
+      if(k.m){if(k.dl>0)idx+=((ta-k.t)/k.dl+0.00001)|0;switch(k.m){case 1:idx=Math.min(n-1,idx);break;case 2:idx%=n;break;case 3:{const m=n*2-2;idx=m?idx%m:0;if(idx>=n)idx=m-idx;break}
         case 4:idx=Math.max(n-1-idx,0);break;case 5:idx=n-1-(idx%n);break;case 6:{const m=n*2-2;idx=m?(idx+n-1)%m:0;if(idx>=n)idx=m-idx}}}
       st.seq[e.i]=idx}
     if(A.order&&ta>=A.order[0].t){const offs=A.order[SPL.find(A.order,ta)].offs,n=S.length;
