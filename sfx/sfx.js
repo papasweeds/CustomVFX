@@ -9,12 +9,13 @@
   const BASE="sounds/",ENC="sfx/enc/",KEY="cvfx.sfx.v1";
   let ST={fav:{},move:{},edit:{},names:{},cats:{},fmt:"wav",ql:"std",vol:.8,auto:true};
   try{const v=JSON.parse(localStorage.getItem(KEY)||"{}");if(v&&typeof v==="object")for(const k in ST)if(v[k]!=null&&typeof v[k]===typeof ST[k])ST[k]=v[k]}catch(e){}
+  if(!/^(wav|ogg|mp3)$/.test(ST.fmt))ST.fmt="wav";if(!/^(low|std|max)$/.test(ST.ql))ST.ql="std";for(const k of["fav","move","edit","names","cats"])if(!ST[k]||Array.isArray(ST[k]))ST[k]={};if(!(ST.vol>=0&&ST.vol<=1))ST.vol=.8;
   const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(ST))}catch(e){}};
   const L=()=>{try{return JSON.parse(localStorage.getItem("cvfx.prefs.v1")||"{}").lang||"ru"}catch(e){return"ru"}};
   const TR={en:{"Поиск по названию":"Search by name","Все":"All","Избранное":"Favourites","Мои файлы":"My files","Прочее":"Other","Ничего не найдено":"Nothing found","Автопрослушивание":"Auto-preview","Громкость":"Volume","Скачать выбранные":"Download selected","Добавить файлы":"Add files","Скачать раскладку":"Download layout","Формат для выбранных":"Format for selected","Качество":"Quality","Сжато":"Small","Обычно":"Normal","Максимум":"Best","Слушать":"Play","Стоп":"Stop","Править":"Edit","В избранное":"Favourite","Скачать":"Download","Выбрать":"Select","стерео":"stereo","моно":"mono","изменён":"edited","Загрузка…":"Loading…","Не удалось загрузить список звуков":"Could not load the sound list","Не удалось открыть звук":"Could not open the sound","Готовлю":"Preparing","из":"of","Готово":"Done","Сбросить":"Reset","Прослушать":"Play","По кругу":"Loop","Громкость, дБ":"Gain, dB","Нормализовать":"Normalize","Плавное начало, мс":"Fade in, ms","Плавный конец, мс":"Fade out, ms","Скорость и тон":"Speed and pitch","Частота":"Sample rate","Каналы":"Channels","Как в исходнике":"As source","Моно":"Mono","Стерео":"Stereo","Задом наперёд":"Reverse","Начало":"Start","Конец":"End","Длина":"Length","Имя файла":"File name","Перетащите края, чтобы обрезать. Клик по волне — слушать с этого места.":"Drag the edges to trim. Click the wave to play from there.","Правки сохраняются в этом браузере и идут в скачивание.":"Edits are kept in this browser and go into the download.","Звуки скоро появятся здесь.":"Sounds will appear here soon.","Свои файлы можно перетащить на страницу: прослушать, обрезать и скачать в WAV, OGG или MP3.":"You can drop your own files on the page: play, trim and download them as WAV, OGG or MP3.","Отпустите, чтобы добавить файлы":"Drop to add the files","Этот файл не читается как звук":"This file does not read as audio","Свои файлы живут до перезагрузки страницы.":"Your own files stay until the page is reloaded.","Скачано":"Downloaded","Не получилось скачать":"Download failed","Выбрано":"Selected","Снять выбор":"Clear selection","Пробел — слушать, ↑↓ — соседний звук, E — править, F — в избранное":"Space plays, ↑↓ next sound, E edits, F favourites","Ещё":"More","Переименовать":"Rename","Убрать из избранного":"Remove from favourites","Переименовать раздел":"Rename the section","Назад ко всем":"Back to all","На всю страницу":"Full page","Другие разделы":"Other sections"},
     uk:{"Поиск по названию":"Пошук за назвою","Все":"Усі","Избранное":"Обране","Мои файлы":"Мої файли","Прочее":"Інше","Ничего не найдено":"Нічого не знайдено","Автопрослушивание":"Автопрослуховування","Громкость":"Гучність","Скачать выбранные":"Завантажити вибрані","Добавить файлы":"Додати файли","Скачать раскладку":"Завантажити розкладку","Формат для выбранных":"Формат для вибраних","Качество":"Якість","Сжато":"Стиснуто","Обычно":"Звичайно","Максимум":"Максимум","Слушать":"Слухати","Стоп":"Стоп","Править":"Правити","В избранное":"До обраного","Скачать":"Завантажити","Выбрать":"Вибрати","стерео":"стерео","моно":"моно","изменён":"змінено","Загрузка…":"Завантаження…","Готовлю":"Готую","из":"з","Готово":"Готово","Сбросить":"Скинути","Прослушать":"Прослухати","По кругу":"По колу","Громкость, дБ":"Гучність, дБ","Нормализовать":"Нормалізувати","Плавное начало, мс":"Плавний початок, мс","Плавный конец, мс":"Плавний кінець, мс","Скорость и тон":"Швидкість і тон","Частота":"Частота","Каналы":"Канали","Как в исходнике":"Як у вихідному","Моно":"Моно","Стерео":"Стерео","Задом наперёд":"Задом наперед","Начало":"Початок","Конец":"Кінець","Длина":"Довжина","Имя файла":"Ім'я файлу","Звуки скоро появятся здесь.":"Звуки скоро з'являться тут.","Скачано":"Завантажено","Выбрано":"Вибрано","Снять выбор":"Зняти вибір","Не удалось загрузить список звуков":"Не вдалося завантажити список звуків","Не удалось открыть звук":"Не вдалося відкрити звук","Перетащите края, чтобы обрезать. Клик по волне — слушать с этого места.":"Перетягніть краї, щоб обрізати. Клік по хвилі — слухати з цього місця.","Правки сохраняются в этом браузере и идут в скачивание.":"Правки зберігаються в цьому браузері та йдуть у завантаження.","Свои файлы можно перетащить на страницу: прослушать, обрезать и скачать в WAV, OGG или MP3.":"Свої файли можна перетягнути на сторінку: прослухати, обрізати й завантажити у WAV, OGG або MP3.","Отпустите, чтобы добавить файлы":"Відпустіть, щоб додати файли","Этот файл не читается как звук":"Цей файл не читається як звук","Свои файлы живут до перезагрузки страницы.":"Свої файли живуть до перезавантаження сторінки.","Не получилось скачать":"Не вдалося завантажити","Пробел — слушать, ↑↓ — соседний звук, E — править, F — в избранное":"Пробіл — слухати, ↑↓ — сусідній звук, E — правити, F — в обране","Ещё":"Ще","Переименовать":"Перейменувати","Убрать из избранного":"Прибрати з обраного","Переименовать раздел":"Перейменувати розділ","Назад ко всем":"Назад до всіх","На всю страницу":"На всю сторінку","Другие разделы":"Інші розділи"}};
-  Object.assign(TR.en,{"Ещё":"More","Переименовать":"Rename","Переименовать раздел":"Rename the section","На всю страницу":"Full page","Назад ко всем":"Back to all","Другие разделы":"Other sections","Убрать из избранного":"Remove from favourites"});
-  Object.assign(TR.uk,{"Ещё":"Ще","Переименовать":"Перейменувати","Переименовать раздел":"Перейменувати розділ","На всю страницу":"На всю сторінку","Назад ко всем":"Назад до всіх","Другие разделы":"Інші розділи","Убрать из избранного":"Прибрати з обраного"});
+  Object.assign(TR.en,{"При нормализации громкость задаётся сама":"Normalize sets the level by itself","Перенести в":"Move to","Не получилось":"Failed","Ещё":"More","Переименовать":"Rename","Переименовать раздел":"Rename the section","На всю страницу":"Full page","Назад ко всем":"Back to all","Другие разделы":"Other sections","Убрать из избранного":"Remove from favourites"});
+  Object.assign(TR.uk,{"При нормализации громкость задаётся сама":"Нормалізація задає гучність сама","Перенести в":"Перенести до","Не получилось":"Не вдалося","Ещё":"Ще","Переименовать":"Перейменувати","Переименовать раздел":"Перейменувати розділ","На всю страницу":"На всю сторінку","Назад ко всем":"Назад до всіх","Другие разделы":"Інші розділи","Убрать из избранного":"Прибрати з обраного"});
   const t=s=>{const d=TR[L()];return d&&d[s]||s},el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
   const I=d=>"<svg viewBox='0 0 20 20' aria-hidden='true'>"+d+"</svg>";
   const ICO={play:"<svg viewBox='0 0 20 20' aria-hidden='true'><path d='M6.5 4.5v11l9-5.5z' fill='currentColor' stroke='none'/></svg>",stop:"<svg viewBox='0 0 20 20' aria-hidden='true'><rect x='5.5' y='5.5' width='9' height='9' rx='1.5' fill='currentColor' stroke='none'/></svg>",
@@ -27,7 +28,8 @@
 
   /* ---------- audio ---------- */
   let ac=null,master=null,src=null,playing=null,raf=0,want=0;// want: bumped by every stop and every new play, so a sound still loading never starts once it is no longer wanted
-  function ctx(){if(!ac){const C=window.AudioContext||window.webkitAudioContext;ac=new C();master=ac.createGain();master.gain.value=ST.vol;master.connect(ac.destination)}if(ac.state==="suspended")ac.resume();return ac}
+  function ctx(){if(!ac){const C=window.AudioContext||window.webkitAudioContext;ac=new C();master=ac.createGain();master.gain.value=ST.vol;master.connect(ac.destination)}if(ac.state!=="running"&&ac.state!=="closed"){const p=ac.resume();if(p&&p.catch)p.catch(()=>{})}return ac}
+  try{if(navigator.audioSession)navigator.audioSession.type="playback"}catch(e){}
   const BUF=new Map(),RAW=new Map(),REN=new Map();
   const items=()=>(lib?lib.items:[]).concat(LOCAL),byId=id=>items().find(i=>i.id===id);
   function raw(it){if(it.bytes)return Promise.resolve(it.bytes);if(!RAW.has(it.id))RAW.set(it.id,fetch(BASE+it.file.split("/").map(encodeURIComponent).join("/")).then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer()}).then(b=>new Uint8Array(b)).catch(e=>{RAW.delete(it.id);throw e}));return RAW.get(it.id)}
@@ -66,7 +68,7 @@
     const off=Math.max(0,Math.min(b.duration-.001,from||0));src.start(0,off);playing={id,t0:c.currentTime-off,dur:b.duration,map:o.map,loop:!!o.loop,ed:!!o.ed};const me=src;src.onended=()=>{if(src===me){src=null;const p=playing;playing=null;if(p)paint(p.id);if(edOpen)drawBig()}};paint(id);tick()}
   function frac(){if(!playing)return-1;let f=(ac.currentTime-playing.t0)/playing.dur;if(playing.loop)f=f%1;return Math.max(0,Math.min(1,f))}
   function tick(){cancelAnimationFrame(raf);if(!playing)return;if(playing.ed)drawBig();else{const r=rowOf(playing.id);if(r)drawWave(r.querySelector(".sx-wave"),PK(byId(playing.id)),frac())}raf=requestAnimationFrame(tick)}
-  async function playItem(it,from){if(!it)return;if(playing&&playing.id===it.id&&!playing.ed&&from==null){stop();return}const my=++want;try{const b=await rendered(it);if(my!==want)return;playBuf(it.id,b,(from||0)*b.duration)}catch(e){if(my===want)toast(t("Не удалось открыть звук"))}}
+  async function playItem(it,from){if(!it)return;ctx();if(playing&&playing.id===it.id&&!playing.ed&&from==null){stop();return}const my=++want;try{const b=await rendered(it);if(my!==want)return;playBuf(it.id,b,(from||0)*b.duration)}catch(e){if(my===want)toast(t("Не удалось открыть звук"))}}
   ctx.vol=v=>{ST.vol=v;save();if(master)master.gain.value=v};
 
   /* ---------- waveforms ---------- */
@@ -119,9 +121,11 @@
       out.push(new Uint8Array(h.buffer),nm,f.data);const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(14,0x21,true);c.setUint32(16,crc,true);c.setUint32(20,f.data.length,true);c.setUint32(24,f.data.length,true);c.setUint16(28,nm.length,true);c.setUint32(42,off,true);
       cen.push(new Uint8Array(c.buffer),nm);off+=30+nm.length+f.data.length}
     const cs=cen.reduce((s,a)=>s+a.length,0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);return new Blob(out.concat(cen,[new Uint8Array(e.buffer)]),{type:"application/zip"})}
-  async function dlSel(){const list=[...SEL].map(byId).filter(Boolean);if(!list.length)return;if(list.length===1)return dlOne(list[0],ST.fmt);const files=[],used=new Set();
-    try{for(let i=0;i<list.length;i++){toast(t("Готовлю")+" "+(i+1)+" "+t("из")+" "+list.length+"…",true);const f=await exportItem(list[i],ST.fmt,ST.ql);let p=safe(catName(catOf(list[i])))+"/"+f.name,k=1;while(used.has(p))p=p.replace(/(\.\w+)$/,"_"+(++k)+"$1");used.add(p);files.push({name:p,data:f.data})}
-      saveAs(zip(files),"CustomVFX_sounds_"+ST.fmt+".zip");toast(t("Скачано")+": "+files.length)}catch(e){toast(t("Не получилось скачать"))}}
+  let busy=false;
+  async function dlSel(){const list=[...SEL].map(byId).filter(Boolean);if(!list.length||busy)return;if(list.length===1)return dlOne(list[0],ST.fmt);const files=[],used=new Set(),bad=[];busy=true;
+    try{for(let i=0;i<list.length;i++){toast(t("Готовлю")+" "+(i+1)+" "+t("из")+" "+list.length+"…",true);let f;try{f=await exportItem(list[i],ST.fmt,ST.ql)}catch(e){bad.push(list[i].name);continue}let p=safe(catName(catOf(list[i])))+"/"+f.name,k=1;while(used.has(p))p=p.replace(/(\.\w+)$/,"_"+(++k)+"$1");used.add(p);files.push({name:p,data:f.data})}
+      if(files.length)saveAs(zip(files),"CustomVFX_sounds_"+ST.fmt+".zip");
+      toast(bad.length?(files.length?t("Скачано")+": "+files.length+". ":"")+t("Не получилось")+": "+bad.slice(0,3).join(", ")+(bad.length>3?" +"+(bad.length-3):""):t("Скачано")+": "+files.length)}catch(e){toast(t("Не получилось скачать"))}finally{busy=false}}
 
   /* ---------- list ---------- */
   const rowOf=id=>[...host.querySelectorAll(".sx-row")].find(r=>r.dataset.id===id);
@@ -137,11 +141,11 @@
     const pb=el("button","sx-play");pb.type="button";pb.innerHTML=ICO.play;pb.setAttribute("aria-label",t("Слушать"));pb.onclick=e=>{e.stopPropagation();focusRow(r,false);playItem(it)};
     const du=el("span","sx-du",fmtT(it.dur));if(it.local?it.edit:ST.edit[it.id])du.appendChild(el("em","sx-edd","✎"));
     sq.append(ck,fav,more,cv,pb,du);
-    const nm=el("b","sx-n",it.name);nm.ondblclick=e=>{e.stopPropagation();renameUI(it)};nm.onclick=e=>{if(nm.querySelector("input"))e.stopPropagation()};
+    const nm=el("b","sx-n",it.name);nm.ondblclick=e=>{e.stopPropagation();renameUI(it)};nm.onclick=e=>{e.stopPropagation();if(!nm.querySelector("input"))focusRow(r,false)};
     r.append(sq,nm);
     r.onclick=()=>{focusRow(r,false);playItem(it)};
     r.oncontextmenu=e=>{e.preventDefault();tileMenu(it,e.clientX,e.clientY)};
-    r.addEventListener("dragstart",e=>{dragId=it.id;e.dataTransfer.effectAllowed="move";try{e.dataTransfer.setData("text/plain",it.name)}catch(x){}r.classList.add("drag");host.classList.add("dragging")});
+    r.addEventListener("dragstart",e=>{if(r.querySelector(".sx-n input")){e.preventDefault();return}dragId=it.id;e.dataTransfer.effectAllowed="move";try{e.dataTransfer.setData("text/plain",it.name)}catch(x){}r.classList.add("drag");host.classList.add("dragging")});
     r.addEventListener("dragend",()=>{dragId=null;r.classList.remove("drag");host.classList.remove("dragging");host.querySelectorAll(".drop").forEach(n=>n.classList.remove("drop"))});
     requestAnimationFrame(()=>paint(it.id));return r}
   function renameUI(it){const r=rowOf(it.id),n=r&&r.querySelector(".sx-n");if(n&&window.cvfxRename)cvfxRename(n,it.name,v=>renameSnd(it,v))}
@@ -153,6 +157,7 @@
     const item=(label,fn)=>{const b=el("button",null,label);b.type="button";b.setAttribute("role","menuitem");b.onclick=()=>{menuOff();fn()};menu.appendChild(b);return b};
     item(playing&&playing.id===it.id?t("Стоп"):t("Слушать"),()=>playItem(it));item(t("Переименовать"),()=>renameUI(it));item(t("Править")+"…",()=>openEd(it));
     if(!it.local)item(ST.fav[it.id]?t("Убрать из избранного"):t("В избранное"),()=>toggleFav(it));
+    if(!it.local){const to=cats().filter(c=>c.id!==catOf(it)&&c.id!=="other");if(to.length){const mv=el("label","fl-mrow");mv.appendChild(el("span",null,t("Перенести в")));const s=el("select");s.setAttribute("aria-label",t("Перенести в"));s.appendChild(el("option",null,"…"));to.forEach(c=>{const o=el("option",null,(c.group?c.group+" · ":"")+c.name);o.value=c.id;s.appendChild(o)});s.onchange=()=>{const v=s.value;menuOff();if(v)move(it.id,v)};mv.appendChild(s);menu.appendChild(mv)}}
     const dl=el("div","fl-mrow");dl.appendChild(el("span",null,t("Скачать")));["wav","ogg","mp3"].forEach(f=>{const b=el("button",null,f.toUpperCase());b.type="button";b.onclick=()=>{menuOff();dlOne(it,f)};dl.appendChild(b)});menu.appendChild(dl);
     document.body.appendChild(menu);const b=menu.getBoundingClientRect();menu.style.left=Math.max(8,Math.min(x,innerWidth-b.width-8))+"px";menu.style.top=Math.max(8,Math.min(y,innerHeight-b.height-8))+"px";menu.querySelector("button").focus()}
   host.addEventListener("scroll",menuOff,{passive:true});
@@ -171,7 +176,7 @@
     const vis=secs.filter(c=>{const n=list.filter(i=>catOf(i)===c.id).length;if(!n&&(filt||c.id==="mine"||(cat!=="all"&&cat!==c.id&&!(cat.startsWith("g:")&&c.group===cat.slice(2)))))return false;return!(n===0&&c.id==="other"&&cat==="all")});
     if(full&&!vis.some(c=>c.id===full))full=null;const one=vis.length===1;
     vis.forEach(c=>{const its=list.filter(i=>catOf(i)===c.id),nm=(c.group?c.group+" · ":"")+c.name,ico=c.id==="mine"?ICO.mine:ICO.sound;
-      if(full?c.id!==full:(TRAY&&TRAY.has(c.id)&&!one)){tray.push({id:c.id,name:nm,ico,n:its.length,go:()=>{if(full){full=c.id;draw();host.scrollTop=0}else{TRAY.restore(c.id);draw()}},drop:c.id==="mine"?null:b=>dropTarget(b,c.id)});return}
+      if(full?c.id!==full:(TRAY&&TRAY.has(c.id)&&!one&&!filt)){tray.push({id:c.id,name:nm,ico,n:its.length,go:()=>{if(full){full=c.id;draw();host.scrollTop=0}else{TRAY.restore(c.id);draw()}},drop:c.id==="mine"?null:b=>dropTarget(b,c.id)});return}
       const open=!!full||one||filt,sec=el("section","fl-sec sx-sec"+(open?" fl-full":"")),h=el("h3","fl-h"),ic=el("span","rf-ico");ic.innerHTML=ico;
       const hn=el("span","fl-hn",nm);h.append(ic,hn,el("i",null,its.length));
       if(c.id!=="mine"&&c.id!=="other"){const ren=()=>{if(window.cvfxRename)cvfxRename(hn,c.name,v=>renameCat(c.id,v))};hn.title=t("Переименовать раздел");hn.ondblclick=ren;const pb=hb(ICO.edit,t("Переименовать раздел"),ren);pb.classList.add("fl-pen");h.appendChild(pb)}
@@ -199,7 +204,7 @@
     // download bar for selected sounds
     selEl=el("div","sx-sel");const fs=el("select"),qs=el("select");fs.setAttribute("aria-label",t("Формат для выбранных"));["wav","ogg","mp3"].forEach(f=>{const o=el("option",null,f.toUpperCase());o.value=f;fs.appendChild(o)});fs.value=ST.fmt;fs.onchange=()=>{ST.fmt=fs.value;save()};
     qs.setAttribute("aria-label",t("Качество"));[["low","Сжато"],["std","Обычно"],["max","Максимум"]].forEach(([v,l])=>{const o=el("option",null,t("Качество")+": "+t(l));o.value=v;qs.appendChild(o)});qs.value=ST.ql;qs.onchange=()=>{ST.ql=qs.value;save()};
-    const go=el("button","fl-dl pri");go.type="button";go.innerHTML=ICO.dl;go.append(el("span",null,t("Скачать выбранные")));go.onclick=dlSel;const clr=el("button","fl-dl",t("Снять выбор"));clr.type="button";clr.onclick=()=>{SEL.clear();host.querySelectorAll(".sx-ck").forEach(c=>c.checked=false);selBar()};
+    const go=el("button","fl-dl pri");go.type="button";go.innerHTML=ICO.dl;go.append(el("span",null,t("Скачать выбранные")));go.onclick=dlSel;const clr=el("button","fl-dl",t("Снять выбор"));clr.type="button";clr.onclick=()=>{SEL.clear();host.querySelectorAll(".sx-ck").forEach(c=>c.checked=false);host.querySelectorAll(".sx-row.picked").forEach(r=>r.classList.remove("picked"));selBar()};
     selEl.append(el("b"),fs,qs,go,clr);
     chipsEl=el("div","rf-chips");const mk=(id,name,ico)=>{const b=el("button");b.type="button";b.dataset.c=id;b.innerHTML=ico||ICO.sound;b.append(el("span",null,name),el("i",null,0));b.setAttribute("aria-pressed",cat===id);b.onclick=()=>{cat=id;[...chipsEl.querySelectorAll("button")].forEach(c=>c.setAttribute("aria-pressed",c===b));draw()};if(!id.startsWith("g:")&&id!=="all"&&id!=="fav"&&id!=="mine")dropTarget(b,id);chipsEl.appendChild(b)};
     mk("all",t("Все"),ICO.all);mk("fav",t("Избранное"),ICO.star);if(LOCAL.length)mk("mine",t("Мои файлы"),ICO.mine);let grp="";
@@ -251,13 +256,13 @@
     big.addEventListener("pointerup",e=>{if(!drag||!ED)return;const d=drag;drag=null;if(d.k==="new"&&!d.moved){const p=posOf(e);edPlay(false,p)}else changed()});
     addEventListener("resize",()=>{if(edOpen)drawBig()})}
   function sync(){const E=ED.E;UI.gain.value=E.gain;UI.fi.value=E.fi;UI.fo.value=E.fo;UI.rate.value=E.rate;UI.norm.checked=E.norm;UI.rev.checked=E.rev;UI.sr.value=E.sr;UI.ch.value=E.ch;UI.qs.value=ST.ql;out()}
-  function out(){const E=ED.E,d=ED.b?ED.b.duration:ED.it.dur||0,len=(E.e-E.s)*d/E.rate;UI.gv.textContent=(E.gain>0?"+":"")+E.gain;UI.fiv.textContent=E.fi;UI.fov.textContent=E.fo;UI.rv.textContent="×"+E.rate.toFixed(2);
+  function out(){UI.gain.disabled=!!ED.E.norm;UI.gain.title=ED.E.norm?t("При нормализации громкость задаётся сама"):"";const E=ED.E,d=ED.b?ED.b.duration:ED.it.dur||0,len=(E.e-E.s)*d/E.rate;UI.gv.textContent=(E.gain>0?"+":"")+E.gain;UI.fiv.textContent=E.fi;UI.fov.textContent=E.fo;UI.rv.textContent="×"+E.rate.toFixed(2);
     UI.tm.textContent=t("Начало")+" "+fmtT(E.s*d)+" · "+t("Конец")+" "+fmtT(E.e*d)+" · "+t("Длина")+" "+fmtT(len)}
   let chT=0;function changed(){setEdit(ED.it,ED.E);clearTimeout(chT);drawBig();if(playing&&playing.ed)chT=setTimeout(()=>edPlay(true,null,true),180)}
   async function openEd(it){if(!dlg)mkDlg();stop();ED={it,E:editOf(it),b:null,pk:null};edOpen=true;UI.nm.value=it.name;sync();if(!dlg.open)dlg.showModal();drawBig();
     try{const b=await buf(it);if(!ED||ED.it!==it)return;ED.b=b;ED.pk=NRM(peaksOf(b,800));out();drawBig()}catch(e){toast(t("Не удалось открыть звук"))}}
   // keep: restart only if it was already playing (after an edit); at: 0..1 of the original to start from
-  async function edPlay(keep,at,quiet){if(!ED)return;if(playing&&playing.ed&&!keep&&at==null){stop();return}if(keep&&!(playing&&playing.ed)&&quiet)return;
+  async function edPlay(keep,at,quiet){if(!ED)return;if(!quiet)ctx();if(playing&&playing.ed&&!keep&&at==null){stop();return}if(keep&&!(playing&&playing.ed)&&quiet)return;
     const my=++want;try{const it=ED.it,E=Object.assign({},ED.E),b=ED.b||await buf(it),r=await render(b,E);if(!ED||ED.it!==it||my!==want)return;const span=E.e-E.s;let from=0;
       if(at!=null&&at>E.s&&at<E.e)from=(E.rev?(E.e-at):(at-E.s))/span*r.duration;
       playBuf(it.id,r,from,{ed:true,loop:UI.lc.checked,map:f=>E.rev?E.e-f*span:E.s+f*span});UI.pl.innerHTML=ICO.stop}catch(e){toast(t("Не удалось открыть звук"))}}
@@ -280,8 +285,8 @@
     else if((k==="f"||k==="F"||k==="а"||k==="А")&&curR){const it=byId(curR.dataset.id);if(it&&!it.local){e.preventDefault();toggleFav(it)}}
     else if(k==="Escape"&&playing)stop()});
 
-  window.sfxOpen=function(){if(lib){build();return}host.textContent="";host.appendChild(el("p","rf-empty",t("Загрузка…")));
+  window.sfxOpen=function(){if(lib&&!lib.failed){build();return}host.textContent="";host.appendChild(el("p","rf-empty",t("Загрузка…")));
     fetch(BASE+"library.json?v="+Date.now()).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(d=>{lib={version:d.version,note:d.note,cats:Array.isArray(d.cats)?d.cats.filter(c=>c&&c.id&&c.name):[],items:Array.isArray(d.items)?d.items.filter(i=>i&&typeof i.id==="string"&&typeof i.file==="string").map(i=>{const b=String(i.name||i.id);return Object.assign({},i,{name:ST.names[i.id]||b,_base:b})}):[]};build()})
-      .catch(()=>{lib={cats:[],items:[]};build();toast(t("Не удалось загрузить список звуков"))})};
+      .catch(()=>{lib={cats:[],items:[],failed:1};build();toast(t("Не удалось загрузить список звуков"))})};
   window.sfxClose=function(){if(!edOpen)stop()};
 })();
