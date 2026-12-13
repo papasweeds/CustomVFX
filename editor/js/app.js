@@ -216,7 +216,7 @@ function buildPanel(){
     aura:"В Spine уходит всё: картинка, контур, волны и мягкое свечение под ними (две доп. картинки, несколько костей).",
     dissolve0:"",
     dissolve:"В Spine уходят частицы целиком, свечение — additive-слотами с картинкой _glow. Мерцание — только в спрайт-листе."}[P.fx]||
-    "В Spine уходят частицы (движение, окраска, размер, вращение, скругление), свечение — additive-слотами с картинкой _glow, языки пламени и искры — additive-слотами (кость на каждый). Окраска двухцветная (tint black); без неё в движке частицы будут темнее. Молнии и мерцание — только в спрайт-листе.");
+    "В Spine уходят частицы (движение, окраска, размер, вращение, скругление), свечение — additive-слотами с картинкой _glow, языки пламени и искры — additive-слотами (кость на каждый). Окраска двухцветная (tint black); без неё в движке частицы будут темнее. Молнии электрической волны — additive-слотом bolts: картинка на каждый такт мерцания молний, кость следует за фронтом. Мерцание частиц — только в спрайт-листе.");
   if(layParse(P.lay).length)$("spnote").textContent+=" Слои с таймлайна попадают в спрайт-лист, GIF, видео и покадровый Spine — там каждый слой своими слотами, с режимом наложения и прозрачностью слоя; в Spine костями и JSON частиц уходит только основной эффект.";
   if(typeof tlBuild==="function")tlBuild();
 }
@@ -542,6 +542,11 @@ function spineWrap(bones,slots,att,anim,iw,ih,rnd,extra){extra=extra||[];
   const f=P.smooth?"Linear":"Nearest",pg=n=>n+".png\nsize:"+iw+","+ih+"\nfilter:"+f+","+f+"\n"+n+"\nbounds:0,0,"+iw+","+ih+"\n";
   return{json,atlas:pg(nm)+(rnd?"\n"+pg(nm+"_round"):"")+extra.map(e=>"\n"+e.name+".png\nsize:"+e.canvas.width+","+e.canvas.height+"\nfilter:Linear,Linear\n"+e.name+"\nbounds:0,0,"+e.canvas.width+","+e.canvas.height+"\n").join(""),round:rnd,extra};
 }
+// a full-frame overlay (drawn at the export scale with the frame padding) trimmed to its pixels, and the region attachment that puts it back in place around the skeleton root (the symbol's centre)
+function ovTrim(c){const w=c.width,h=c.height,d=c.getContext("2d").getImageData(0,0,w,h).data;let x0=w,y0=h,x1=-1,y1=-1;
+  for(let y=0,p=3;y<h;y++)for(let x=0;x<w;x++,p+=4)if(d[p]>1){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+  if(x1<0)return null;const tw=x1-x0+1,th=y1-y0+1,o=mk(tw,th);o.getContext("2d").drawImage(c,-x0,-y0);return{c:o,x0,y0,w:tw,h:th}}
+function ovAtt(T){const s=P.scale;return{x:R(T.x0+T.w/2-(P.pad+S.W/2)*s),y:R((P.pad+S.H/2)*s-T.y0-T.h/2),width:T.w,height:T.h}}
 function sampleKeys(D,fn){const out=[],n=Math.max(1,Math.ceil(D*30));for(let i=0;i<=n;i++){const t=Math.min(D,i/30);out.push(fn(i===n?D:t,R(i===n?D:t,4)))}return out}
 function buildSpine(){
   const s=P.scale,W=S.W,H=S.H,nm=IMG.name,iw=Math.max(1,Math.round(W*s)),ih=Math.max(1,Math.round(H*s));
@@ -675,7 +680,20 @@ function buildSpine(){
     else{const dx=q.vx*L*s,y1=-(q.vy*L+0.5*q.g*L*L)*s,va=-q.vy*s,vb=-(q.vy+q.g*L)*s,ta=R(q.t0+L/3,4),tb=R(q.t0+2*L/3,4);
       b.translate=[{time:t0,curve:[ta,R(dx/3),tb,R(2*dx/3),ta,R(va*L/3),tb,R(y1-vb*L/3)]},{time:t1,x:R(dx),y:R(y1)}]}
     ab[id]=b});
-  return spineWrap(bones,slots.concat(fslots,gslots,bslots),att,{slots:as,bones:ab},iw,ih,rnd,extra);
+  // electric bolts: one picture per flicker tick (the zigzag is new every tick), additive, on a bone that follows the front within the tick; the slot's alpha is the bolts' strength
+  const vslots=[];
+  if(P.fx==="electric"&&P.boltN>0&&P.dir!=="all"&&P.sweep>0){
+    const rate=P.boltRate,ta=P.delay,tb=P.delay+P.sweep,fw=Math.round((W+2*P.pad)*s),fh=Math.round((H+2*P.pad)*s),k0=Math.floor(ta*rate),k1=Math.floor(tb*rate),ak=[{name:null}],tr=[],ba={};
+    const dpos=(t,F0)=>{const F=boltFront(Math.min(tb-1e-6,Math.max(ta,t)));const d=F?F.pos-F0.pos:0;return F0.hz?{x:0,y:R(-d*s)}:{x:R(d*s),y:0}};
+    for(let k=k0;k<=k1;k++){const tA=Math.max(ta,k/rate),tB=Math.min(tb,(k+1)/rate);if(tB-tA<0.0003)continue;const tm=(tA+tB)/2,F=boltFront(tm);
+      const c=F&&F.ext?mk(fw,fh):null;if(c)renderBolts(c.getContext("2d"),tm,s,{tick:k,bsp:1});const T=c&&ovTrim(c);
+      if(!T){if(ak[ak.length-1].name!==null)ak.push({time:R(tA,4),name:null});continue}
+      const an=nm+"_bolt_"+(k-k0);extra.push({name:an,canvas:T.c});ba[an]=ovAtt(T);ak.push({time:R(tA,4),name:an});
+      tr.push(Object.assign({time:R(tA,4)},dpos(tA,F)),Object.assign({time:R(tB-0.0001,4)},dpos(tB,F)))}
+    if(ak.length>1){if(ak[ak.length-1].name!==null)ak.push({time:R(tb,4),name:null});
+      const al=[];for(let t=ta;;t+=1/30){const tt=Math.min(t,tb),F=boltFront(Math.min(tb-1e-6,tt)),v=F&&F.bsp>=0.06?F.bsp:0;al.push({time:R(tt,4),value:R(v,3)});if(tt>=tb)break}
+      bones.push({name:"bolts",parent:"root"});vslots.push({name:"bolts",bone:"bolts",blend:"additive"});att.bolts=ba;as.bolts={attachment:ak,alpha:al};ab.bolts={translate:tr}}}
+  return spineWrap(bones,slots.concat(fslots,gslots,bslots,vslots),att,{slots:as,bones:ab},iw,ih,rnd,extra);
 }
 function buildRaw(){
   return{meta:{app:"particle-dissolve",version:"3.0",effect:P.fx,image:IMG.name+".png",width:S.W,height:S.H,scale:P.scale,cell:P.cell,padding:P.pad,softness:softPx(),duration:R(S.duration,4),fps:P.fps,

@@ -415,12 +415,17 @@ function strokeBolt(ctx,pts,s,w,al){
   ctx.globalAlpha=0.5*al;ctx.lineWidth=w*2.6*s;ctx.stroke();
   ctx.strokeStyle="#ffffff";ctx.globalAlpha=al;ctx.lineWidth=w*s;ctx.stroke();
 }
-function renderBolts(ctx,t,s){
-  if(P.boltN<=0||P.dir==="all"||!(P.sweep>0))return;const raw=(t-P.delay)/P.sweep;if(raw<0||raw>1)return;
-  const bsp=Math.min(1,(ez(Math.min(1,raw+0.02))-ez(Math.max(0,raw-0.02)))/0.04*1.2);if(bsp<0.06)return;
-  const u0=ez(raw),hz=P.dir==="down"||P.dir==="up",u=(P.dir==="up"||P.dir==="right")?1-u0:u0,K=IMG.K;
-  const pos=Math.min((hz?S.H:S.W)-1,Math.max(0,Math.floor(u*(hz?S.H:S.W)))),ext=(hz?S.rowExt:S.colExt)[pos];if(!ext)return;
-  const tick=Math.floor(t*P.boltRate);ctx.globalCompositeOperation="lighter";ctx.lineJoin=ctx.lineCap="round";
+// where the electric front is at time t: the row (or column) it lights, its ends and how strongly the bolts show (0 = no bolts)
+function boltFront(t){
+  if(P.boltN<=0||P.dir==="all"||!(P.sweep>0))return null;const raw=(t-P.delay)/P.sweep;if(raw<0||raw>1)return null;
+  const bsp=Math.min(1,(ez(Math.min(1,raw+0.02))-ez(Math.max(0,raw-0.02)))/0.04*1.2);
+  const u0=ez(raw),hz=P.dir==="down"||P.dir==="up",u=(P.dir==="up"||P.dir==="right")?1-u0:u0;
+  const pos=Math.min((hz?S.H:S.W)-1,Math.max(0,Math.floor(u*(hz?S.H:S.W)))),ext=(hz?S.rowExt:S.colExt)[pos];return{bsp,hz,pos,ext}}
+// o (export): {tick, bsp} draws the bolts of one flicker tick at full strength, so the Spine export can key the strength on the slot
+function renderBolts(ctx,t,s,o){
+  const F=boltFront(t);if(!F||!F.ext)return;const bsp=o?o.bsp:F.bsp;if(!o&&bsp<0.06)return;
+  const {hz,pos,ext}=F,K=IMG.K;
+  const tick=o?o.tick:Math.floor(t*P.boltRate);ctx.globalCompositeOperation="lighter";ctx.lineJoin=ctx.lineCap="round";
   for(let n=0;n<P.boltN;n++){
     const r=rng(tick*7919+n*977+P.seed*31),A=hz?[ext[0],pos]:[pos,ext[0]],B=hz?[ext[1],pos]:[pos,ext[1]],pts=jag(A,B,r,P.boltAmp);
     strokeBolt(ctx,pts,s,P.boltW,(0.6+0.4*r())*bsp);
