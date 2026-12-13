@@ -1,6 +1,8 @@
 "use strict";
 // UI: playback, gallery, panel, export
 const cv=$("cv"),cx2=cv.getContext("2d");let vs=1;
+// «задом наперёд» changes nothing for a loop, so a looping effect keeps every export
+const revOn=()=>!!P.reverse&&!S.loop;
 const rt=t=>P.reverse&&!S.loop?Math.max(0,S.duration-Math.max(0,(S.tail||0)-(S.lover||0))-t):t;
 // PQ is the preview quality: the canvas is rendered smaller and stretched by CSS when frames get slow
 let PQ=1,pqE=16,pqT=0,pqHold=0,edit=null;
@@ -112,7 +114,10 @@ if(BOOT.error||BOOT.failed.length){const w=document.createElement("div");w.class
 function setTab(t){$("app").dataset.tab=t;document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===t||(t==="lib"&&b.dataset.tab==="set"&&!matchMedia("(max-width:860px)").matches)));requestAnimationFrame(fit)}
 document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
 $("libtg").onclick=()=>{const on=$("app").classList.toggle("nolib");$("libtg").setAttribute("aria-pressed",String(!on));const t0=performance.now(),loop=()=>{fit();if(performance.now()-t0<420)requestAnimationFrame(loop)};loop()};
-function frameCount(){return Math.max(1,Math.ceil(S.duration*P.fps-1e-6)+(S.loop?0:1))}
+function frameCount(){return S.loop?Math.max(1,Math.round(S.duration*P.fps)):Math.max(1,Math.ceil(S.duration*P.fps-1e-6)+1)}
+// a loop is cut into a whole number of equal frames that add up to exactly its length, so it wraps without a jump; a one-shot keeps 1/fps steps and ends on its last moment
+function frameT(i){return S.loop?i*S.duration/frameCount():Math.min(S.duration,i/P.fps)}
+function frameMs(){return S.loop?S.duration*1000/frameCount():1000/P.fps}
 function sheetLayout(){
   const fw=Math.round(FW()*P.scale),fh=Math.round(FH()*P.scale),n=frameCount();
   const cols=Math.max(1,Math.min(n,Math.ceil(Math.sqrt(n*fw*fh)/fw))),rows=Math.ceil(n/cols);
@@ -197,8 +202,8 @@ function buildPanel(){
   if(FX[P.fx].sp)spPanel(host);use(cur);
   const f=FX[P.fx],ex=$("c_export");ex.innerHTML="";addRow(ex,["scale","Scale",0.25,8,0.25]);addRow(ex,["fps","Кадров в секунду",8,60,1]);addRow(ex,{k:"gifColors",l:"Цветов в GIF",type:"select",opts:[["256","256"],["128","128"],["64","64"],["32","32"],["16","16"],["8","8"]]});
   setFilter();
-  $("ex_spine").disabled=false;{const sq=$("spSeq"),nat=!!f.spine&&!P.reverse;sq.closest("label").hidden=!!f.sp;sq.disabled=!nat;if(!nat)sq.checked=true}$("ex_json").disabled=!(f.raw||f.sp)||P.reverse;
-  $("spnote").textContent=(P.reverse?"В режиме «задом наперёд» работает только спрайт-лист. ":"")+(FX[P.fx].sp?"Spine-эффект. «Spine» выгружает skeleton JSON с вашими правками анимаций и слотов и папку images, «JSON» — только сам JSON. Положение, размер, общий оттенок и свечение попадают только в спрайт-лист, GIF и видео.":FX[P.fx].kit?"VFX-пресет рисуется процедурно и выгружается спрайт-листом. С галочкой «Только эффект» получается чистый слой эффекта без символа.":FX[P.fx].tf?"В Spine уходит всё, кроме тени: одна кость с ключами сдвига, масштаба, поворота, наклона (shear) и затемнения. Знак наклона в Spine не проверен.":FX[P.fx].toon?"Огонь рисуется процедурно и выгружается спрайт-листом. С галочкой «Только огонь» получается отдельный слой — клади его под символ или поверх.":{
+  $("ex_spine").disabled=false;{const sq=$("spSeq"),nat=!!f.spine&&!revOn();sq.closest("label").hidden=!!f.sp;sq.disabled=!nat;if(!nat)sq.checked=true}$("ex_json").disabled=!(f.raw||f.sp)||revOn();
+  $("spnote").textContent=(revOn()?"В режиме «задом наперёд» работает только спрайт-лист. ":"")+(FX[P.fx].sp?"Spine-эффект. «Spine» выгружает skeleton JSON с вашими правками анимаций и слотов и папку images, «JSON» — только сам JSON. Положение, размер, общий оттенок и свечение попадают только в спрайт-лист, GIF и видео.":FX[P.fx].kit?"VFX-пресет рисуется процедурно и выгружается спрайт-листом. С галочкой «Только эффект» получается чистый слой эффекта без символа.":FX[P.fx].tf?"В Spine уходит всё, кроме тени: одна кость с ключами сдвига, масштаба, поворота, наклона (shear) и затемнения. Знак наклона в Spine не проверен.":FX[P.fx].toon?"Огонь рисуется процедурно и выгружается спрайт-листом. С галочкой «Только огонь» получается отдельный слой — клади его под символ или поверх.":{
     toon:"Мультяшный огонь рисуется процедурно и выгружается спрайт-листом. С галочкой «Только огонь» получается отдельный слой.",
     glint:"Блики выгружаются спрайт-листом. С галочкой «Только блик» получается отдельный слой — накладывай его в режиме Add.",
     crack:"В Spine уходят осколки с падением и вращением. Трещины, свечение, лучи, тряска и оттяжка — только в спрайт-листе.",
@@ -486,29 +491,29 @@ function buildSheet(nmo){ // nmo: the developer pack passes its template name, s
   const L=sheetLayout(),nm=nmo||outName(),pack=$("pack").checked;
   if(!pack&&(L.w>8192||L.h>8192))throw new Error("Лист "+L.w+"×"+L.h+" больше 8192 px — уменьши Scale или FPS или включи плотную упаковку");
   const fr=mk(L.fw,L.fh),fc=fr.getContext("2d",{willReadFrequently:true}),frames={},names=[];let sheet,sc;
-  if(!pack){sheet=mk(L.w,L.h);sc=sheet.getContext("2d")}const cut=[];
+  if(!pack){sheet=mk(L.w,L.h);sc=sheet.getContext("2d")}const cut=[];let cutPx=0;
   for(let i=0;i<L.n;i++){
-    fc.setTransform(1,0,0,1,0,0);fc.clearRect(0,0,L.fw,L.fh);render(fc,rt(Math.min(S.duration,i/P.fps)),P.scale);
+    fc.setTransform(1,0,0,1,0,0);fc.clearRect(0,0,L.fw,L.fh);render(fc,rt(frameT(i)),P.scale);
     const key=nm+"_"+String(i).padStart(4,"0");names.push(key);
     if(!pack){const x=(i%L.cols)*L.fw,y=Math.floor(i/L.cols)*L.fh;sc.drawImage(fr,x,y);
-      frames[key]={frame:{x,y,w:L.fw,h:L.fh},rotated:false,trimmed:false,spriteSourceSize:{x:0,y:0,w:L.fw,h:L.fh},sourceSize:{w:L.fw,h:L.fh},duration:R(1000/P.fps,3)};continue}
+      frames[key]={frame:{x,y,w:L.fw,h:L.fh},rotated:false,trimmed:false,spriteSourceSize:{x:0,y:0,w:L.fw,h:L.fh},sourceSize:{w:L.fw,h:L.fh},duration:R(frameMs(),3)};continue}
     // cut the empty margin off every frame
     const d=fc.getImageData(0,0,L.fw,L.fh).data;let x0=L.fw,y0=L.fh,x1=-1,y1=-1;
     for(let y=0,p=3;y<L.fh;y++)for(let x=0;x<L.fw;x++,p+=4)if(d[p]>0){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
-    if(x1<0){x0=y0=0;x1=y1=0}const w=x1-x0+1,h=y1-y0+1,c=mk(w,h);c.getContext("2d").drawImage(fr,-x0,-y0);cut.push({key,c,x0,y0,w,h});
+    if(x1<0){x0=y0=0;x1=y1=0}const w=x1-x0+1,h=y1-y0+1;if((cutPx+=w*h)>200e6)throw new Error("Слишком много пикселей для плотной упаковки — уменьшите Scale или FPS");const c=mk(w,h);c.getContext("2d").drawImage(fr,-x0,-y0);cut.push({key,c,x0,y0,w,h});
   }
   if(pack){ // rows of frames sorted by height, 2 px apart, into a sheet that is roughly square
-    const G=2,ord=cut.slice().sort((a,b)=>b.h-a.h||b.w-a.w);let area=0,mw=0;ord.forEach(f=>{area+=(f.w+G)*(f.h+G);mw=Math.max(mw,f.w)});
+    const G=2,ord=cut.slice().sort((a,b)=>b.h-a.h||b.w-a.w);let area=0,mw=0;ord.forEach(f=>{area+=(f.w+G)*(f.h+G);mw=Math.max(mw,f.w)});if(mw>8192)throw new Error("Один кадр больше 8192 px — уменьшите Scale");
     const W=Math.min(8192,Math.max(mw,Math.ceil(Math.sqrt(area*1.08))));let x=0,y=0,rh=0,tw=0;
     ord.forEach(f=>{if(x&&x+f.w>W){x=0;y+=rh+G;rh=0}f.x=x;f.y=y;x+=f.w+G;rh=Math.max(rh,f.h);tw=Math.max(tw,f.x+f.w)});const TH=y+rh;
     if(TH>8192){ // too tall for one sheet: several sheets in TexturePacker multipack form (meta.related_multi_packs), the animation list in the first one
       const big=Math.max(...cut.map(f=>Math.max(f.w,f.h)));if(big>8192)throw new Error("Один кадр больше 8192 px — уменьшите Scale");
       const pages=packPages(cut.map(f=>Object.assign(f,{name:f.key})),big>4096?8192:4096,G),base=nm+"_sheet",jn=i=>base+"-"+i+".json",out=[];
-      pages.forEach((pg,i)=>{const sh=mk(pg.w,pg.h),g=sh.getContext("2d"),fr2={};pg.items.sort((a,b)=>a.key<b.key?-1:1).forEach(f=>{g.drawImage(f.c,f.x,f.y);fr2[f.key]={frame:{x:f.x,y:f.y,w:f.w,h:f.h},rotated:false,trimmed:true,spriteSourceSize:{x:f.x0,y:f.y0,w:f.w,h:f.h},sourceSize:{w:L.fw,h:L.fh},duration:R(1000/P.fps,3)}});
+      pages.forEach((pg,i)=>{const sh=mk(pg.w,pg.h),g=sh.getContext("2d"),fr2={};pg.items.sort((a,b)=>a.key<b.key?-1:1).forEach(f=>{g.drawImage(f.c,f.x,f.y);fr2[f.key]={frame:{x:f.x,y:f.y,w:f.w,h:f.h},rotated:false,trimmed:true,spriteSourceSize:{x:f.x0,y:f.y0,w:f.w,h:f.h},sourceSize:{w:L.fw,h:L.fh},duration:R(frameMs(),3)}});
         out.push({sheet:sh,name:base+"-"+i,json:{frames:fr2,animations:i?{}:{[nm]:names},meta:{app:"particle-dissolve",version:"3.0",effect:P.fx,image:base+"-"+i+".png",format:"RGBA8888",size:{w:pg.w,h:pg.h},scale:String(P.scale),fps:P.fps,frameCount:L.n,packed:true,frameSize:{w:L.fw,h:L.fh},padding:P.pad,paddingX:padX(),paddingY:padY(),sourceImage:{w:S.W,h:S.H},loop:!!S.loop,reversed:!!(P.reverse&&!S.loop),blend:P.fx==="glint"&&P.gOnly?"add":"normal",related_multi_packs:pages.map((q,j)=>jn(j)).filter((q,j)=>j!==i)}}})});
       return{sheets:out}}
     sheet=mk(tw,TH);sc=sheet.getContext("2d");L.w=tw;L.h=TH;L.cols=L.rows=0;
-    cut.forEach(f=>{sc.drawImage(f.c,f.x,f.y);frames[f.key]={frame:{x:f.x,y:f.y,w:f.w,h:f.h},rotated:false,trimmed:true,spriteSourceSize:{x:f.x0,y:f.y0,w:f.w,h:f.h},sourceSize:{w:L.fw,h:L.fh},duration:R(1000/P.fps,3)}})}
+    cut.forEach(f=>{sc.drawImage(f.c,f.x,f.y);frames[f.key]={frame:{x:f.x,y:f.y,w:f.w,h:f.h},rotated:false,trimmed:true,spriteSourceSize:{x:f.x0,y:f.y0,w:f.w,h:f.h},sourceSize:{w:L.fw,h:L.fh},duration:R(frameMs(),3)}})}
   const json={frames,animations:{[nm]:names},meta:{app:"particle-dissolve",version:"3.0",effect:P.fx,image:nm+"_sheet.png",format:"RGBA8888",size:{w:L.w,h:L.h},scale:String(P.scale),fps:P.fps,frameCount:L.n,packed:pack,columns:L.cols,rows:L.rows,frameSize:{w:L.fw,h:L.fh},padding:P.pad,paddingX:padX(),paddingY:padY(),sourceImage:{w:S.W,h:S.H},loop:!!S.loop,reversed:!!(P.reverse&&!S.loop),blend:P.fx==="glint"&&P.gOnly?"add":"normal"}};
   return{sheet,json};
 }
@@ -546,7 +551,7 @@ function buildSpine(){
       const tr=[],sc=[],ro=[],al=[{time:0,value:0}];let on=false;
       sampleKeys(D,(t,tm)=>{const st=starAt(b,t);if(!st){if(on){al.push({time:tm,value:0});on=false}return}const k=Math.max(0.001,P.stSize*b.sz*st.sc*s/px);
         if(!on){al.push({time:tm,value:1});on=true}tr.push({time:tm,x:R((st.x-W/2)*s),y:R((H/2-st.y)*s)});sc.push({time:tm,x:R(k,4),y:R(k,4)});ro.push({time:tm,value:R(-st.rot,2)})});
-      ab[id]={translate:tr,scale:sc,rotate:ro};as[id]={alpha:al}});
+      al.forEach(k=>k.curve="stepped");ab[id]={translate:tr,scale:sc,rotate:ro};as[id]={alpha:al}}); // a star is either there or not: no fade between the keys
     return spineWrap(bones,back.concat([{name:"img",bone:"img",attachment:nm}],front),att,{slots:as,bones:ab},iw,ih,false,imgs);
   }
   if(P.fx==="aura"){
@@ -604,8 +609,8 @@ function buildRaw(){
     particles:S.order.map(p=>({src:[p.x,p.y,p.w,p.h],t0:R(p.t0,4),tEnd:R(p.tEnd,4),v:[R(p.vx),R(p.vy)],g:R(p.g),spin:R(p.rs||0),alpha:p.keys.map(k=>[R(k[0],4),R(k[1],3)])}))};
 }
 const nextFrame=()=>new Promise(r=>setTimeout(r,0));
-async function run(fn,label){if(busy)return;busy=true;$("app").classList.add("exporting");const was=new Map([...document.querySelectorAll(".exports button")].map(b=>[b,b.disabled]));was.forEach((d,b)=>b.disabled=true);say("Собираю "+label+"…");await new Promise(r=>setTimeout(r,30));
-  try{const r=await fn();say("Готово: "+label+(typeof r==="string"?" — "+r:""))}catch(e){say(e.message)}finally{busy=false;$("app").classList.remove("exporting");use(cur);was.forEach((d,b)=>b.disabled=d);if(typeof wgtSoon==="function")wgtSoon()}}
+async function run(fn,label){if(busy)return;busy=true;const cur0=cur;$("app").classList.add("exporting");const was=new Map([...document.querySelectorAll(".exports button")].map(b=>[b,b.disabled]));was.forEach((d,b)=>b.disabled=true);say("Собираю "+label+"…");await new Promise(r=>setTimeout(r,30));
+  try{const r=await fn();say("Готово: "+label+(typeof r==="string"?" — "+r:""))}catch(e){say(e.message)}finally{busy=false;$("app").classList.remove("exporting");use(cur);was.forEach((d,b)=>b.disabled=d);if(cur!==cur0)buildPanel();if(typeof wgtSoon==="function")wgtSoon()}}
 $("pack").addEventListener("change",()=>stats());
 $("ex_sheet").onclick=()=>run(async()=>{const b=buildSheet(),n=outName(),L0=sheetLayout();if(b.sheets){const files=[];for(const q of b.sheets)files.push({name:q.name+".png",data:await outPng(q.sheet)},{name:q.name+".json",data:txt(JSON.stringify(q.json))});
     await save(zip(files),n+"_spritesheet.zip");return "листов: "+b.sheets.length+" — "+b.sheets.map(q=>q.sheet.width+"×"+q.sheet.height).join(", ")+" (одним листом было бы больше 8192 px)"}const info=b.sheet.width+"×"+b.sheet.height+(b.sheet.width*b.sheet.height<L0.w*L0.h?" вместо "+L0.w+"×"+L0.h:"");
@@ -631,12 +636,15 @@ async function buildSpineSeq(){use(cur);const L=sheetLayout(),fps=P.fps,sc=P.sca
   else if(FX[P.fx].kit){const K=KIT[P.kit],tr=(L2,li)=>({name:("layer"+String(li+1).padStart(2,"0")+"_"+L2.y).replace(/[^\w]+/g,"_"),solo:li}),back=[],front=[];K.L.forEach((L2,li)=>{if(L2.y==="sym")return;((L2.z||0)<0?back:front).push(tr(L2,li))});
     tracks=[...back,...(P.kOnly?[]:[{name:"symbol",solo:-2}]),...front]}
   const fr=mk(L.fw,L.fh),fc=fr.getContext("2d",{willReadFrequently:true}),gw=96,gh=Math.max(8,Math.round(96*L.fh/L.fw)),gc=mk(gw,gh),gx=gc.getContext("2d",{willReadFrequently:true}),kx=L.fw/gw,ky=L.fh/gh;
-  const imgs=[],bones=[{name:"root"}],slots=[],att={},tl={},bt={},T=Math.round(L.n/fps*1e4)/1e4,tm=i=>Math.round(i/fps*1e4)/1e4,hx=v=>Math.max(0,Math.min(255,Math.round(v*255))).toString(16).padStart(2,"0");let done=0,rigid=0;
-  // drops keys that the straight line between their neighbours already gives
-  const thin=(keys,fs,eps)=>{if(keys.length<3)return keys;const out=[keys[0]];for(let i=1;i<keys.length-1;i++){const a=out[out.length-1],b=keys[i],c=keys[i+1],u=(b.time-a.time)/((c.time-a.time)||1);if(fs.some((f,k)=>Math.abs(a[f]+(c[f]-a[f])*u-b[f])>eps[k]))out.push(b)}out.push(keys[keys.length-1]);return out};
+  const imgs=[],bones=[{name:"root"}],slots=[],att={},tl={},bt={},T=Math.round((S.loop?S.duration:L.n/fps)*1e4)/1e4,tm=i=>Math.round((S.loop?i*S.duration/L.n:i/fps)*1e4)/1e4,hx=v=>Math.max(0,Math.min(255,Math.round(v*255))).toString(16).padStart(2,"0");let done=0,rigid=0;
+  // drops keys that a straight line already gives: every dropped key is checked against the segment it finally lies on, so the error stays within eps
+  const thin=(keys,fs,eps)=>{if(keys.length<3)return keys;const out=[keys[0]];let ai=0;
+    for(let ci=2;ci<keys.length;ci++){const a=keys[ai],c=keys[ci];let bad=false;for(let j=ai+1;j<ci&&!bad;j++){const b=keys[j],u=(b.time-a.time)/((c.time-a.time)||1);bad=fs.some((f,k)=>Math.abs(a[f]+(c[f]-a[f])*u-b[f])>eps[k])}
+      if(bad){ai=ci-1;out.push(keys[ai])}}
+    out.push(keys[keys.length-1]);return out};
   for(const tk of tracks){const seen=new Map(),keys=[],recs=[],timg=[],tatt={};let last;
     const step=tk.step||1,es=tk.es||1;let prev=null;
-    for(let i=0;i<L.n;i++){if(step>1&&i%step){recs.push(prev);if(++done%3===0){say("Spine: кадр "+done+" из "+L.n*tracks.length);await nextFrame()}continue}use(cur);KSOLO=tk.solo;try{fc.setTransform(1,0,0,1,0,0);fc.clearRect(0,0,L.fw,L.fh);(tk.draw||(tk.solo==null?render:renderOne))(fc,rt(Math.min(S.duration,i/fps)),sc)}finally{KSOLO=null;use(cur)}
+    for(let i=0;i<L.n;i++){if(step>1&&i%step){recs.push(prev);if(++done%3===0){say("Spine: кадр "+done+" из "+L.n*tracks.length);await nextFrame()}continue}use(cur);KSOLO=tk.solo;try{fc.setTransform(1,0,0,1,0,0);fc.clearRect(0,0,L.fw,L.fh);(tk.draw||(tk.solo==null?render:renderOne))(fc,rt(frameT(i)),sc)}finally{KSOLO=null;use(cur)}
       const d=fc.getImageData(0,0,L.fw,L.fh).data;let x0=L.fw,y0=L.fh,x1=-1,y1=-1;for(let y=0,p=3;y<L.fh;y++)for(let x=0;x<L.fw;x++,p+=4)if(d[p]>2){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
       let name=null,rec=null;if(x1>=0){const w=x1-x0+1,h=y1-y0+1,u=new Uint32Array(d.buffer,d.byteOffset,d.length>>2);let hsh=2166136261>>>0;for(let y=y0;y<=y1;y++){const r=y*L.fw;for(let x=x0;x<=x1;x++){hsh^=u[r+x];hsh=Math.imul(hsh,16777619)>>>0}}const hk=hsh+"_"+x0+"_"+y0+"_"+w+"_"+h;name=seen.get(hk);
         if(!name){name=tk.name+"/"+tk.name+"_"+seen.size;seen.set(hk,name);const c=spCut(fr,x0,y0,w,h,es);timg.push({name,canvas:c,x0,y0,w,h});tatt[name]=spAttSz({x:R(x0+w/2-L.fw/2),y:R(L.fh/2-(y0+h/2))},c,w,h)}
@@ -666,9 +674,9 @@ async function buildSpineSeq(){use(cur);const L=sheetLayout(),fps=P.fps,sc=P.sca
   for(const tk of tracks){const sl=slots.find(q=>q.name===tk.name);if(!sl)continue;if(tk.blend)sl.blend=tk.blend;
     if(tk.op!=null&&tk.op<1){const st=tl[tk.name];if(st&&st.rgba)st.rgba=st.rgba.map(k=>Object.assign({},k,{color:k.color.slice(0,6)+hx(parseInt(k.color.slice(6),16)/255*tk.op)}));else sl.color="ffffff"+hx(tk.op)}}
   const anim={};if(Object.keys(tl).length)anim.slots=tl;if(Object.keys(bt).length)anim.bones=bt;
-  const json={skeleton:{hash:"seq"+P.seed+"_"+imgs.length,spine:(v=>!v||v==="4.3.23"?"4.2.43":v)($("spver").value.trim()),x:R(-L.fw/2),y:R(-L.fh/2),width:L.fw,height:L.fh,images:"./images/",audio:""},bones,slots,skins:[{name:"default",attachments:att}],animations:{[P.fx.replace(/[^\w\-]+/g,"_")]:anim}};
+  const json={skeleton:{hash:"seq"+P.seed+"_"+imgs.length,spine:(v=>!v||v==="4.3.23"?"4.2.43":v)($("spver").value.trim()),x:R(-L.fw/2),y:R(-L.fh/2),width:L.fw,height:L.fh,fps:P.fps,images:"./images/",audio:""},bones,slots,skins:[{name:"default",attachments:att}],animations:{[P.fx.replace(/[^\w\-]+/g,"_")]:anim}};
   return{json,imgs,name:nm,T,slots:slots.length,rigid}}
-const spSeqOn=()=>!(FX[P.fx].sp||(FX[P.fx].spine&&!P.reverse&&!$("spSeq").checked));
+const spSeqOn=()=>!(FX[P.fx].sp||(FX[P.fx].spine&&!revOn()&&!$("spSeq").checked));
 // viewerFiles() — the current effect as a Spine runtime loads it (skeleton .json + packed .atlas) — lives in spine-out.js
 // "Check": the Spine export of the current effect is built and opened straight away by our own Spine player, from the very files that would be saved
 $("slotBtn").onclick=()=>run(async()=>{use(cur);const src=FX[cur].name,from=cur,t0=PL.t,v=await viewerFiles(),files={};v.files.forEach(f=>{files[f.name]=f.data});const sp=await spRead(files,v.name);if(!sp)throw new Error("выгрузка не прочиталась как скелет Spine");
@@ -707,7 +715,7 @@ function gifWork(frames,w,h,delay,ncol,onp){return new Promise((res,rej)=>{let w
   wk.onmessage=e=>{if(e.data.g){wk.terminate();res(e.data.g)}else onp(e.data.p)};wk.onerror=e=>{wk.terminate();rej(new Error("Не удалось собрать GIF"))};wk.postMessage({frames,w,h,delay,ncol},frames.map(f=>f.buffer))})}
 async function renderFrames(what,each){const L=sheetLayout(),c=mk(L.fw,L.fh),x=c.getContext("2d",{willReadFrequently:true}),frames=[];
   if(L.fw*L.fh*L.n>90e6)throw new Error("Слишком много пикселей — уменьшите Scale или FPS");
-  for(let i=0;i<L.n;i++){use(cur);x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,L.fw,L.fh);render(x,rt(Math.min(S.duration,i/P.fps)),P.scale);frames.push(each?await each(c):x.getImageData(0,0,L.fw,L.fh).data);say(what+": кадр "+(i+1)+" из "+L.n);await nextFrame()}return{L,frames}}
+  for(let i=0;i<L.n;i++){use(cur);x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,L.fw,L.fh);render(x,rt(frameT(i)),P.scale);frames.push(each?await each(c):x.getImageData(0,0,L.fw,L.fh).data);say(what+": кадр "+(i+1)+" из "+L.n);await nextFrame()}return{L,frames}}
 // a GIF frame lasts a whole number of hundredths of a second, so frames are drawn at the rate the GIF really plays (24 fps → 25, 15 fps → 14.3) to keep the length right
 function gifRate(fps){const d=Math.max(2,Math.round(100/fps));return{d,fps:100/d}}
 $("ex_gif").onclick=()=>run(async()=>{const ncol=parseInt(P.gifColors)||128,kf=P.fps,r=gifRate(kf);P.fps=r.fps;let L,frames;try{({L,frames}=await renderFrames("GIF"))}finally{P.fps=kf}
@@ -719,8 +727,8 @@ $("ex_video").onclick=()=>run(async()=>{const types=["video/mp4;codecs=avc1.42E0
   const fps=P.fps,bg=/light|checker-l/.test($("bgsel").value)?"#ffffff":"#000000",{L,frames}=await renderFrames("Видео",c=>createImageBitmap(c));
   const c=mk(L.fw+(L.fw&1),L.fh+(L.fh&1)),x=c.getContext("2d"),st=c.captureStream(0),tr=st.getVideoTracks()[0],rec=new MediaRecorder(st,{mimeType:mime,videoBitsPerSecond:Math.min(12e6,Math.max(2e6,c.width*c.height*fps*0.2))}),chunks=[];rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};const done=new Promise(r=>{rec.onstop=r});
   const put=i=>{x.fillStyle=bg;x.fillRect(0,0,c.width,c.height);x.drawImage(frames[i],0,0);if(tr.requestFrame)tr.requestFrame()};put(0);rec.start();const t0=performance.now();
-  for(let i=0;i<L.n;i++){put(i);say("Видео: запись "+Math.round((i+1)/L.n*100)+"%");const w=t0+(i+1)*1000/fps-performance.now();if(w>0)await new Promise(r=>setTimeout(r,w))}
-  await new Promise(r=>setTimeout(r,150));rec.stop();await done;frames.forEach(f=>f.close&&f.close());
+  for(let i=0;i<L.n;i++){put(i);say("Видео: запись "+Math.round((i+1)/L.n*100)+"%");const w=t0+(i+1)*frameMs()-performance.now();if(w>0)await new Promise(r=>setTimeout(r,w))}
+  await new Promise(r=>setTimeout(r,15));rec.stop();await done;frames.forEach(f=>f.close&&f.close());
   await save(new Blob(chunks,{type:mime.split(";")[0]}),outName()+(mime.includes("mp4")?".mp4":".webm"))},"видео");
 $("ex_json").onclick=()=>run(async()=>{if(FX[P.fx].sp)return spExport();await save(new Blob([JSON.stringify(buildRaw())],{type:"application/json"}),outName()+"_particles.json")},"JSON частиц");
 

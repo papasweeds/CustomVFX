@@ -13,7 +13,7 @@ const mbTxt=b=>b>=1048576?(b/1048576).toFixed(b>=10485760?0:1).replace(".",",")+
 async function wgtSample(groups,run,tok){const L=sheetLayout(),fr=mk(L.fw,L.fh),fc=fr.getContext("2d",{willReadFrequently:true}),pack=$("pack").checked;let bytes=0,cnt=0;
   run=Math.min(run,L.n);groups=Math.max(1,Math.min(groups,Math.floor(L.n/run)));
   for(let g=0;g<groups;g++){const i0=Math.min(L.n-run,Math.floor(L.n*(g+0.5)/groups-run/2)),cuts=[];
-    for(let i=i0;i<i0+run;i++){if(tok!==WGT.tok||busy)return null;use(cur);fc.setTransform(1,0,0,1,0,0);fc.clearRect(0,0,L.fw,L.fh);render(fc,rt(Math.min(S.duration,i/P.fps)),P.scale);
+    for(let i=i0;i<i0+run;i++){if(tok!==WGT.tok||busy)return null;use(cur);fc.setTransform(1,0,0,1,0,0);fc.clearRect(0,0,L.fw,L.fh);render(fc,rt(frameT(i)),P.scale);
       let x0=0,y0=0,x1=L.fw-1,y1=L.fh-1;if(pack){const d=fc.getImageData(0,0,L.fw,L.fh).data;x0=L.fw;y0=L.fh;x1=y1=-1;for(let y=0,p=3;y<L.fh;y++)for(let x=0;x<L.fw;x++,p+=4)if(d[p]>0){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}if(x1<0)x0=y0=x1=y1=0}
       const c=mk(x1-x0+1,y1-y0+1);c.getContext("2d").drawImage(fr,-x0,-y0);cuts.push(c)}
     const sw=cuts.reduce((a,c)=>a+c.width+2,0),sh=Math.max(...cuts.map(c=>c.height)),st=mk(sw,sh),sx=st.getContext("2d");let x=0;for(const c of cuts){sx.drawImage(c,x,0);x+=c.width+2}

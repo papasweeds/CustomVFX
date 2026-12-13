@@ -13,9 +13,10 @@ async function spModel(kind){use(cur);const f=FX[P.fx];
   kind=kind||(f.sp?"sp":spSeqOn()?"seq":"bones");
   if(kind==="sp"){const E=SPFX[f.sp],K=E&&E.K;if(!K||!K.raw)throw new Error("Эффект ещё загружается");const nm=clean(f.name)||"effect",imgs=[],ph=[];
     for(const p in K.img){const im=K.img[p];if(im)(im._ph?ph:imgs).push({name:p,src:im})}
-    return{kind,name:nm,file:nm+"_spine",json:(j=>{if(j.skeleton)j.skeleton.images="./images/";return j})(spBake(E)),imgs,ph,missing:ph.map(i=>i.name),T:null,slots:K.names?K.names.length:0,rigid:0}}
+    return{kind,name:nm,file:nm+"_spine",json:(j=>{if(j.skeleton)j.skeleton.images="./images/";if(P.kPause>0)for(const an of Object.keys(j.animations||{})){let mx=0;const w=v=>{if(Array.isArray(v)){for(const k of v)if(k&&typeof k==="object"){if(typeof k.time==="number"&&k.time>mx)mx=k.time;for(const q in k)if(q!=="curve"&&typeof k[q]==="object")w(k[q])}}else if(v&&typeof v==="object")for(const q in v)w(v[q])};w(j.animations[an]);
+        const one={animations:{[an]:j.animations[an]},bones:j.bones};spPadEnd(one,Math.round((mx+P.kPause)*1e4)/1e4)}return j})(spBake(E)),imgs,ph,missing:ph.map(i=>i.name),T:null,slots:K.names?K.names.length:0,rigid:0}}
   if(kind==="seq"){const q=await buildSpineSeq();return{kind,name:q.name,file:q.name+"_spine",json:spPadEnd(q.json,q.T),imgs:q.imgs.map(i=>({name:i.name,src:i.canvas})),T:q.T,slots:q.slots,rigid:q.rigid}}
-  if(!f.spine||P.reverse)throw new Error("У этого эффекта нет выгрузки костями — только покадровая");
+  if(!f.spine||revOn())throw new Error("У этого эффекта нет выгрузки костями — только покадровая");
   const b=buildSpine(),nm=IMG.name,imgs=[{name:nm,src:scaledImage(S.src)}];if(b.round)imgs.push({name:nm+"_round",src:scaledImage(S.srcR)});for(const e of b.extra||[])imgs.push({name:e.name,src:e.canvas});
   return{kind,name:nm,file:outName()+"_spine",json:spPadEnd(b.json,Math.round(S.duration*1e4)/1e4),imgs,T:Math.round(S.duration*1e4)/1e4,slots:b.json.slots.length,rigid:b.json.slots.length}}
 const spCanvas=src=>{if(src.getContext)return src;const w=src.naturalWidth||src.width,h=src.naturalHeight||src.height,c=mk(w,h);c.getContext("2d").drawImage(src,0,0);return c};
