@@ -215,8 +215,8 @@ function buildPanel(){
     stars:"В Spine уходит всё: картинка и звёзды отдельными картинками, по кости на звезду.",
     aura:"В Spine уходит всё: картинка, контур, волны и мягкое свечение под ними (две доп. картинки, несколько костей).",
     dissolve0:"",
-    dissolve:"В Spine уходят частицы целиком, свечение — additive-слотами с картинкой _glow. Мерцание — только в спрайт-листе."}[P.fx]||
-    "В Spine уходят частицы (движение, окраска, размер, вращение, скругление), свечение — additive-слотами с картинкой _glow, языки пламени и искры — additive-слотами (кость на каждый). Окраска двухцветная (tint black); без неё в движке частицы будут темнее. Молнии электрической волны — additive-слотом bolts: картинка на каждый такт мерцания молний, кость следует за фронтом. Мерцание частиц — только в спрайт-листе.");
+    dissolve:"В Spine уходят частицы целиком, свечение — additive-слотами с картинкой _glow, мерцание — ступенчатыми ключами прозрачности."}[P.fx]||
+    "В Spine уходят частицы (движение, окраска, размер, вращение, скругление), свечение — additive-слотами с картинкой _glow, языки пламени и искры — additive-слотами (кость на каждый). Окраска двухцветная (tint black); без неё в движке частицы будут темнее. Молнии электрической волны — additive-слотом bolts: картинка на каждый такт мерцания молний, кость следует за фронтом. Мерцание частиц — ступенчатыми ключами прозрачности, 24 раза в секунду, как в превью.");
   if(layParse(P.lay).length)$("spnote").textContent+=" Слои с таймлайна попадают в спрайт-лист, GIF, видео и покадровый Spine — там каждый слой своими слотами, с режимом наложения и прозрачностью слоя; в Spine костями и JSON частиц уходит только основной эффект.";
   if(typeof tlBuild==="function")tlBuild();
 }
@@ -652,8 +652,16 @@ function buildSpine(){
       if(fb>fa+0.001){ka.push({time:R(fa,4),light:"ffffffa6",dark:"ffffff"},{time:R(fb,4),light:"ffffff"+hx(255*0.65*(1-(fb-fa)/0.1)),dark:"ffffff",curve:"stepped"},{time:R(fb+0.0001,4),light:"ffffff00",dark:"ffffff"});
         fslots.push({name:id+"f",bone:id,color:"ffffff00",dark:"ffffff",attachment:id,blend:"additive"});att[id+"f"]={[id]:mesh(nm)};as[id+"f"]={rgba2:ka}}}
     const ks=[],tl={};let prev=-1;
-    if(tint){if(P.heat>0&&p.t0-P.heat>0){prev=R(p.t0-P.heat,4);ks.push({time:prev,light:"ffffffff",dark:"000000"})}if(t0>prev){prev=t0;ks.push({time:t0,light:C+"ff",dark:DK})}}
-    for(const [t,a] of p.keys){const tt=R(t,4);if(tt<=prev)continue;prev=tt;ks.push(tint?{time:tt,light:C+hx(a*255),dark:DK}:{time:tt,value:R(a,3)})}
+    // flicker: the preview dims each flying piece by a random amount that changes 24 times a second; each step becomes a stepped key
+    let src=p.keys;
+    if(P.flicker>0&&parts){src=[];const j0=Math.floor(p.t0*24),j1=Math.floor(p.tEnd*24);
+      for(let j=j0;j<=j1;j++){const tA=Math.max(p.t0,j/24),tB=Math.min(p.tEnd,(j+1)/24);if(tB-tA<4e-4)continue;const f=1-P.flicker*hash(p.i*13.7+j*7.3),aA=alphaOf(p,tA),aB=alphaOf(p,tB-1e-4);
+        // within a step the piece's own fade goes on, so a step that fades gets an end key too (linear inside the step, a jump to the next one)
+        const m=Math.min(6,Math.ceil(Math.abs(aA-aB)/0.08));if(m>0&&tB-tA>2e-3){for(let q=0;q<m;q++){const tq=tA+(tB-2e-4-tA)*q/m;src.push([tq,alphaOf(p,tq)*f,0])}src.push([tB-2e-4,aB*f,1])}else src.push([tA,aA*f,1])}
+      src.push([p.tEnd,0,1])}
+    const st=(k,c)=>{if(c)k.curve="stepped";return k},a0=src[0]&&src[0].length>2&&R(src[0][0],4)<=t0?src[0][1]:1;
+    if(tint){if(P.heat>0&&p.t0-P.heat>0){prev=R(p.t0-P.heat,4);ks.push({time:prev,light:"ffffffff",dark:"000000"})}if(t0>prev){prev=t0;ks.push(st({time:t0,light:C+hx(a0*255),dark:DK},src[0]&&src[0][2]))}}
+    for(const [t,a,c] of src){const tt=R(t,4);if(tt<=prev)continue;prev=tt;ks.push(st(tint?{time:tt,light:C+hx(a*255),dark:DK}:{time:tt,value:R(a,3)},c))}
     if(ks.length<2)ks.push(tint?{time:R(prev+0.0001,4),light:C+"00",dark:DK}:{time:R(prev+0.0001,4),value:0});
     const l=ks[ks.length-1];if(tint)l.light=C+"00";else l.value=0;
     tl[tint?"rgba2":"alpha"]=ks;if(rnd)tl.attachment=[{time:t0,name:id+"r"}];
