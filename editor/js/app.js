@@ -215,8 +215,8 @@ function buildPanel(){
     stars:"В Spine уходит всё: картинка и звёзды отдельными картинками, по кости на звезду.",
     aura:"В Spine уходит всё: картинка, контур, волны и мягкое свечение под ними (две доп. картинки, несколько костей).",
     dissolve0:"",
-    dissolve:"В Spine уходят частицы целиком, свечение — additive-слотами с картинкой _glow, мерцание — ступенчатыми ключами прозрачности."}[P.fx]||
-    "В Spine уходят частицы (движение, окраска, размер, вращение, скругление), свечение — additive-слотами с картинкой _glow, языки пламени и искры — additive-слотами (кость на каждый). Окраска двухцветная (tint black); без неё в движке частицы будут темнее. Молнии электрической волны — additive-слотом bolts: картинка на каждый такт мерцания молний, кость следует за фронтом. Мерцание частиц — ступенчатыми ключами прозрачности, 24 раза в секунду, как в превью.");
+    dissolve:"В Spine уходят частицы целиком, свечение — размытым двойником каждой частицы (additive-слот с картинкой _glow, цвет — средний цвет частицы с окраской), мерцание — ступенчатыми ключами прозрачности."}[P.fx]||
+    "В Spine уходят частицы (движение, окраска, размер, вращение, скругление), свечение — размытым двойником каждой частицы (additive-слот с картинкой _glow, цвет — средний цвет частицы с окраской), языки пламени и искры — additive-слотами (кость на каждый). Окраска двухцветная (tint black); без неё в движке частицы будут темнее. Молнии электрической волны — additive-слотом bolts: картинка на каждый такт мерцания молний, кость следует за фронтом. Мерцание частиц — ступенчатыми ключами прозрачности, 24 раза в секунду, как в превью.");
   if(layParse(P.lay).length)$("spnote").textContent+=" Слои с таймлайна попадают в спрайт-лист, GIF, видео и покадровый Spine — там каждый слой своими слотами, с режимом наложения и прозрачностью слоя; в Spine костями и JSON частиц уходит только основной эффект.";
   if(typeof tlBuild==="function")tlBuild();
 }
@@ -623,7 +623,15 @@ function buildSpine(){
   }
   const parts=isParts(),rnd=parts&&P.round>0,tint=parts&&P.tintAmt>0;let C="ffffff";
   const glowOn=parts&&P.glow>0,gstep=Math.max(1,Math.ceil(S.order.length/140)),gslots=[],gname=nm+"_glow",extra=[];
-  if(glowOn){const gc=mk(64,64),gx=gc.getContext("2d"),gg=gx.createRadialGradient(32,32,0,32,32,32);gg.addColorStop(0,"rgba(255,255,255,1)");gg.addColorStop(0.4,"rgba(255,255,255,0.45)");gg.addColorStop(1,"rgba(255,255,255,0)");gx.fillStyle=gg;gx.fillRect(0,0,64,64);extra.push({name:gname,canvas:gc})}
+  // the preview's glow is a blur of all flying pieces added on top; blur adds up piece by piece, so each piece gets a blurred twin:
+  // one white picture (a piece-sized box blurred the way the preview blurs, at the glow's strength), coloured per piece with its mean colour and tint
+  let gb=null;
+  if(glowOn){const ws=S.order.map(p=>p.w).sort((a,b)=>a-b),hs=S.order.map(p=>p.h).sort((a,b)=>a-b),bw=Math.max(2,ws[ws.length>>1]*s),bh=Math.max(2,hs[hs.length>>1]*s),k=Math.max(2,P.glowR*s/3),m=Math.ceil(4*k);
+    const cw=Math.ceil(bw+2*m),ch=Math.ceil(bh+2*m),box=mk(cw,ch),bx=box.getContext("2d");bx.fillStyle="#fff";bx.fillRect((cw-bw)/2,(ch-bh)/2,bw,bh);
+    const down=(src,d)=>{const c=mk(Math.max(1,Math.ceil(cw/d)),Math.max(1,Math.ceil(ch/d))),x=c.getContext("2d");x.imageSmoothingEnabled=true;x.imageSmoothingQuality="high";x.drawImage(src,0,0,c.width,c.height);return c};
+    const G=down(box,k),G2=down(G,2),out=mk(cw,ch),ox=out.getContext("2d");ox.imageSmoothingEnabled=true;ox.globalCompositeOperation="lighter";
+    for(let g=P.glow;g>0;g-=1){ox.globalAlpha=Math.min(1,g)*0.8;ox.drawImage(G,0,0,G.width*k,G.height*k);ox.globalAlpha=Math.min(1,g)*0.6;ox.drawImage(G2,0,0,G2.width*2*k,G2.height*2*k)}
+    extra.push({name:gname,canvas:out});gb={bw,bh,cw,ch,data:S.srcR.getContext?S.srcR.getContext("2d").getImageData(0,0,W,H).data:null}}
   // the preview paints the tint over the piece (picture × (1 − amount) + colour × amount); in Spine that is two-colour tint:
   // light = 1 − amount + colour × amount, dark = colour × amount. A runtime without tint black keeps the light colour alone, as before
   let DK="000000";if(tint){const c=P.tintCol,v=i=>parseInt(c.substr(1+i*2,2),16)*P.tintAmt,m=i=>255-255*P.tintAmt+v(i);C=hx(m(0))+hx(m(1))+hx(m(2));DK=hx(v(0))+hx(v(1))+hx(v(2))}
@@ -666,9 +674,12 @@ function buildSpine(){
     const l=ks[ks.length-1];if(tint)l.light=C+"00";else l.value=0;
     tl[tint?"rgba2":"alpha"]=ks;if(rnd)tl.attachment=[{time:t0,name:id+"r"}];
     as[id]=tl;
-    if(glowOn&&i%gstep===0&&dt>0.12){const gid="g"+i,k=R((p.w+P.glowR*1.5)*Math.pow(gstep,0.25)*s/64,3);
-      gslots.push({name:gid,bone:id,attachment:gname,color:C+"00",blend:"additive"});att[gid]={[gname]:{width:64,height:64,scaleX:k,scaleY:k}};
-      as[gid]={alpha:[{time:t0,value:0},{time:R(p.t0+0.06,4),value:R(Math.min(1,P.glow*0.6),3)},{time:t1,value:0}]}}
+    if(gb){let r=0,g=0,b=0,a=0,n=0;const d=gb.data;
+      if(d)for(let y=Math.max(0,Math.floor(p.y));y<Math.min(H,Math.ceil(p.y+p.h));y++)for(let x=Math.max(0,Math.floor(p.x));x<Math.min(W,Math.ceil(p.x+p.w));x++){const o=(y*W+x)*4,al=d[o+3];r+=d[o]*al;g+=d[o+1]*al;b+=d[o+2]*al;a+=al;n++}
+      if(a>0){const cv=a/(n*255),tc=P.tintCol,ta=tint?P.tintAmt:0,mix=(v,j)=>v/a*(1-ta)+parseInt(tc.substr(1+j*2,2),16)*ta,col=hx(mix(r,0))+hx(mix(g,1))+hx(mix(b,2)),fm=1-P.flicker*0.5;
+        const gid="g"+i;gslots.push({name:gid,bone:id,attachment:gname,color:col+"00",blend:"additive"});att[gid]={[gname]:{width:gb.cw,height:gb.ch,scaleX:R(p.w*s/gb.bw,4),scaleY:R(p.h*s/gb.bh,4)}};
+        const gk=[{time:t0,color:col+hx(255*cv*fm)}];for(const [t,al] of p.keys){const tt=R(t,4);if(tt<=gk[gk.length-1].time)continue;gk.push({time:tt,color:col+hx(255*cv*fm*al)})}
+        gk[gk.length-1].color=col+"00";as[gid]={rgba:gk}}}
   });
   // sparks and flames (electric, fire, slash): a bone each with two additive slots, the soft edge colour and the small bright core, drawn over the pieces as in the preview
   const bslots=[],bimg={};
