@@ -693,11 +693,14 @@ function buildSpine(){
         const m=Math.min(6,Math.ceil(Math.abs(aA-aB)/0.08));if(m>0&&tB-tA>2e-3){for(let q=0;q<m;q++){const tq=tA+(tB-2e-4-tA)*q/m;src.push([tq,alphaOf(p,tq)*f,0])}src.push([tB-2e-4,aB*f,1])}else src.push([tA,aA*f,1])}
       src.push([p.tEnd,0,1])}
     const st=(k,c)=>{if(c)k.curve="stepped";return k},a0=src[0]&&src[0].length>2&&R(src[0][0],4)<=t0?src[0][1]:1;
-    if(tint){if(P.heat>0&&p.t0-P.heat>0){prev=R(p.t0-P.heat,4);ks.push({time:prev,light:"ffffffff",dark:"000000"})}if(t0>prev){prev=t0;ks.push(st({time:t0,light:C+hx(a0*255),dark:DK},src[0]&&src[0][2]))}}
-    for(const [t,a,c] of src){const tt=R(t,4);if(tt<=prev)continue;prev=tt;ks.push(st(tint?{time:tt,light:C+hx(a*255),dark:DK}:{time:tt,value:R(a,3)},c))}
-    if(ks.length<2)ks.push(tint?{time:R(prev+0.0001,4),light:C+"00",dark:DK}:{time:R(prev+0.0001,4),value:0});
-    const l=ks[ks.length-1];if(tint)l.light=C+"00";else l.value=0;
-    tl[tint?"rgba2":"alpha"]=ks;if(rnd)tl.attachment=[{time:t0,name:id+"r"}];
+    // tint as rgb2 (light and dark colour, a key or two) and transparency as its own alpha timeline: the flicker's many keys then carry one number instead of two colours,
+    // which makes the JSON about a third lighter; Spine 4.x reads both on the same slot
+    if(tint){const ck=[];if(P.heat>0&&p.t0-P.heat>0)ck.push({time:R(p.t0-P.heat,4),light:"ffffff",dark:"000000"});ck.push({time:t0,light:C,dark:DK});tl.rgb2=ck}
+    if(t0>prev){prev=t0;ks.push(st({time:t0,value:R(a0,3)},src[0]&&src[0][2]))}
+    for(const [t,a,c] of src){const tt=R(t,4);if(tt<=prev)continue;prev=tt;ks.push(st({time:tt,value:R(a,3)},c))}
+    if(ks.length<2)ks.push({time:R(prev+0.0001,4),value:0});
+    ks[ks.length-1].value=0;
+    tl.alpha=ks;if(rnd)tl.attachment=[{time:t0,name:id+"r"}];
     as[id]=tl;
     if(gb){let r=0,g=0,b=0,a=0,n=0;const d=gb.data;
       if(d)for(let y=Math.max(0,Math.floor(p.y));y<Math.min(H,Math.ceil(p.y+p.h));y++)for(let x=Math.max(0,Math.floor(p.x));x<Math.min(W,Math.ceil(p.x+p.w));x++){const o=(y*W+x)*4,al=d[o+3];r+=d[o]*al;g+=d[o+1]*al;b+=d[o+2]*al;a+=al;n++}
