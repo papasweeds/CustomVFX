@@ -8,8 +8,8 @@
 // animation would loop sooner than the preview; one key on the root bone at the full length keeps the timing (it changes nothing on screen), on whichever of its channels is not animated
 function spPadEnd(j,T){if(!T)return j;let mx=0;const walk=v=>{if(Array.isArray(v)){for(const k of v)if(k&&typeof k==="object"){if(typeof k.time==="number"&&k.time>mx)mx=k.time;for(const q in k)if(q!=="curve"&&typeof k[q]==="object")walk(k[q])}}else if(v&&typeof v==="object")for(const q in v)walk(v[q])};
   for(const an in j.animations||{}){mx=0;const A=j.animations[an];walk(A);if(mx>=T-1e-4)continue;const root=j.bones[0].name,tt=Math.round(T*1e4)/1e4;A.bones=A.bones||{};const B=A.bones[root]=A.bones[root]||{};
-    // a single key on a channel the root does not animate changes nothing (rotate/translate/shear add 0, scale multiplies by 1); if it animates all four, its last rotate value is held to the end
-    const free=["rotate","translate","scale","shear"].find(c=>!B[c]);if(free){B[free]=[{time:tt}];continue}
+    // a single key on a channel the root does not animate changes nothing (rotate/translate/shear add 0, scale multiplies by 1; translatex and the like count as that channel); if it animates all four, its last rotate value is held to the end
+    const free=["rotate","translate","scale","shear"].find(c=>!B[c]&&!B[c+"x"]&&!B[c+"y"]);if(free){B[free]=[{time:tt}];continue}
     const R=B.rotate,last=R[R.length-1];if(last&&typeof last==="object"){const c=JSON.parse(JSON.stringify(last));delete c.curve;c.time=tt;R.push(c)}}return j}
 // kind: "seq" (frames + rigid parts on bones), "bones" (built-in effect as bones), "sp" (a loaded Spine file with the panel edits)
 async function spModel(kind){use(cur);const f=FX[P.fx];

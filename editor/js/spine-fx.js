@@ -15,7 +15,7 @@ function loadSp(id){
   fetch(base+"skeleton.json").then(r=>{if(!r.ok)throw new Error("skeleton.json: "+r.status);return r.json()}).then(j=>{
     const K=SPL.parse(j);K.raw=j;K.names=j.slots.map(s=>s.name);
     return Promise.all([...K.paths].map(p=>new Promise(res=>{const im=new Image();im.onload=()=>{K.img[p]=im;res()};im.onerror=()=>res();im.src=base+"images/"+p.split("/").map(encodeURIComponent).join("/")+".png"})))
-      .then(()=>{K.bounds=SPL.bounds(K,40);E.K=K;E.state=2;for(const k in FX)if(FX[k].sp===id){CTX[k].dirty=true;CTX[k].poster=true}if(typeof cur!=="undefined"&&FX[cur]&&FX[cur].sp===id&&typeof buildPanel==="function")buildPanel()});
+      .then(()=>{spPlace(K);K.bounds=SPL.bounds(K,40);E.K=K;E.state=2;for(const k in FX)if(FX[k].sp===id){CTX[k].dirty=true;CTX[k].poster=true}if(typeof cur!=="undefined"&&FX[cur]&&FX[cur].sp===id&&typeof buildPanel==="function")buildPanel()});
   }).catch(e=>{E.state=3;E.err=e;E.failAt=Date.now();if(!E.told&&typeof cur!=="undefined"&&FX[cur]&&FX[cur].sp===id&&typeof toast==="function"){E.told=1;toast("Не удалось загрузить Spine-эффект «"+FX[cur].name+"». Проверьте сеть, я попробую ещё раз.",1)}});
 }
 // A Spine export from loose files, a folder or a .zip: skeleton .json plus pictures — an images folder, loose PNGs or an atlas (.atlas + its PNG pages)
@@ -50,9 +50,11 @@ async function spRead(files,fallbackName){
   return{j,bytes,lost,atlas,base,unsup:K0.unsup,total:K0.paths.size,anims:K0.anims.length,slots:K0.slots.length,dur:K0.dur,ver:(j.skeleton&&j.skeleton.spine)||"?"}}
 async function spBuild(j,bytes){const K=SPL.parse(j);K.raw=j;K.names=j.slots.map(s=>s.name);
   await Promise.all(Object.keys(bytes).map(p=>new Promise(res=>{const cut=SPCUT.get(bytes[p]);if(cut){K.img[p]=cut;return res()}const im=new Image(),u=URL.createObjectURL(new Blob([bytes[p]],{type:"image/png"}));im.onload=()=>{URL.revokeObjectURL(u);K.img[p]=im;res()};im.onerror=()=>{URL.revokeObjectURL(u);res()};im.src=u})));
-  // a lost picture is shown as an empty frame with a cross, so the animation still plays
-  K.atts.forEach(sl=>{for(const n in sl){const a=sl[n];if(!a||!a.path||K.img[a.path])continue;const w=Math.max(8,Math.min(1024,Math.round(a.w||64))),h=Math.max(8,Math.min(1024,Math.round(a.h||64))),c=document.createElement("canvas");c.width=w;c.height=h;c._ph=1;const g=c.getContext("2d"),lw=Math.max(1.5,Math.min(w,h)/40);g.fillStyle="rgba(255,60,160,.14)";g.fillRect(0,0,w,h);g.strokeStyle="rgba(255,60,160,.9)";g.lineWidth=lw;g.setLineDash([lw*4,lw*3]);g.strokeRect(lw/2,lw/2,w-lw,h-lw);g.setLineDash([]);g.beginPath();g.moveTo(0,0);g.lineTo(w,h);g.moveTo(w,0);g.lineTo(0,h);g.stroke();K.img[a.path]=c}});
-  K.bounds=SPL.bounds(K,40);return K}
+  spPlace(K);K.bounds=SPL.bounds(K,40);return K}
+// a lost picture is shown as an empty frame with a cross, so the animation still plays; the export lists these frames as missing.
+// Every picture of every skin counts, and each frame of a sequence by its own name.
+function spPlace(K){const size={};K.atts.forEach(sl=>{for(const n in sl){const a=sl[n];if(!a||!a.path)continue;for(const p of a.seq&&K.seqPath?Array.from({length:a.seq.n},(_,i)=>K.seqPath(a,i)):[a.path])size[p]=a}});
+  for(const p of K.paths){if(K.img[p])continue;const a=size[p]||{},w=Math.max(8,Math.min(1024,Math.round(a.w||64))),h=Math.max(8,Math.min(1024,Math.round(a.h||64))),c=document.createElement("canvas");c.width=w;c.height=h;c._ph=1;const g=c.getContext("2d"),lw=Math.max(1.5,Math.min(w,h)/40);g.fillStyle="rgba(255,60,160,.14)";g.fillRect(0,0,w,h);g.strokeStyle="rgba(255,60,160,.9)";g.lineWidth=lw;g.setLineDash([lw*4,lw*3]);g.strokeRect(lw/2,lw/2,w-lw,h-lw);g.setLineDash([]);g.beginPath();g.moveTo(0,0);g.lineTo(w,h);g.moveTo(w,0);g.lineTo(0,h);g.stroke();K.img[p]=c}}
 // No skeleton, only pictures (possibly next to a .spine project, which cannot be read): every folder of numbered PNGs becomes a frame-by-frame animation at 30 fps
 async function seqRead(files,fallbackName){
   const png=Object.keys(files).filter(n=>/\.png$/i.test(n)&&!/(^|\/)\./.test(n)),by={};if(!png.length)return null;
@@ -72,7 +74,8 @@ async function seqRead(files,fallbackName){
 function spEdits(E){if(E.edSrc!==P.spEd||!E.ed){E.edSrc=P.spEd;let ed={};try{ed=JSON.parse(P.spEd||"{}")||{}}catch(e){}E.ed=ed;const K=E.K;
     if(K){if(K.skin0==null)K.skin0=K.skin;const want=ed.skin||K.skin0;if(K.setSkin&&want&&want!==K.skin)K.setSkin(want);const sl=[];for(const n in ed.sl||{}){const i=K.names?K.names.indexOf(n):-1,o=ed.sl[n];if(i>=0)sl[i]={hide:!!o.hide,c:o.c?SPL.hex(o.c.replace("#","")+"ff").slice(0,3):null,a:o.a}}E.ov={an:ed.an||{},sl,solo:ed.solo&&K.anims.some(a=>a.name===ed.solo)?ed.solo:null};K.ov=E.ov;E.bnd=E.ov.solo||ed.skin?SPL.bounds(K,40):null}}
   return E.ed}
-function spDur(E){const K=E.K;if(!K)return E.m.duration||2;const edd=spEdits(E),an=edd.an||{};if(E.ov&&E.ov.solo){const A=K.anims.find(a=>a.name===E.ov.solo),o=an[A.name];return Math.max(0.05,A.dur/((o&&o.sp)||1))}let d=0,any=false;for(const A of K.anims){const o=an[A.name];if(o&&o.off)continue;any=true;d=Math.max(d,A.dur/((o&&o.sp)||1)+((o&&o.sh)||0))}return any&&d>0?d:K.dur}
+function spDur(E){const K=E.K;if(!K)return E.m.duration||2;const edd=spEdits(E),an=edd.an||{};if(E.ov&&E.ov.solo){const A=K.anims.find(a=>a.name===E.ov.solo),o=an[A.name];return Math.max(0.05,A.dur/((o&&o.sp)||1)+((o&&o.sh)||0))}let d=0,any=false;for(const A of K.anims){const o=an[A.name];if(o&&o.off)continue;any=true;d=Math.max(d,A.dur/((o&&o.sp)||1)+((o&&o.sh)||0))}// a skeleton whose animations are all of zero length (a still picture, one key at 0) still plays as a still for the library's length or 1 s
+  return any&&d>0?d:K.dur>0?K.dur:(E.m&&E.m.duration)||1}
 // writes the edits into a copy of the original skeleton JSON
 function spBake(E){const j=JSON.parse(JSON.stringify(E.K.raw)),ed=spEdits(E),r4=v=>Math.round(v*1e4)/1e4,mul=(hex,c,a)=>{const v=SPL.hex(hex||"ffffffff"),q=c?SPL.hex(c.replace("#","")+"ff"):[1,1,1,1],h=x=>Math.max(0,Math.min(255,Math.round(x*255))).toString(16).padStart(2,"0");return h(v[0]*q[0])+h(v[1]*q[1])+h(v[2]*q[2])+h(v[3]*(a==null?1:a))};
   // the panel's speed and shift of each animation, and «Растяжение времени ×» for all of them, go into the key times (and a sequence's frame delay)
