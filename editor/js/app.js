@@ -211,7 +211,7 @@ function buildPanel(){
     pop:"В Spine уходит картинка с ключами масштаба и поворота и белая вспышка (вторая копия картинки, additive, двухцветная окраска; без tint black она просто высветлит картинку). Кольцо и лучи — костями: кольцо из коротких полосок на кости радиуса, лучи — капсулы, обводка — тёмная копия под ними.",
     puff:"Пуф рисуется процедурно и выгружается спрайт-листом.",
     blast:"Огненный удар рисуется процедурно и выгружается спрайт-листом. Это цикл с паузой.",
-    slash:"В Spine уходят две половины с разлётом и вращением, белая вспышка в момент разреза (копии половин, additive, двухцветная окраска) и искры разреза (additive-слоты). Клинок и раскалённый край — только в спрайт-листе.",
+    slash:"В Spine уходят две половины с разлётом и вращением, белая вспышка в момент разреза (копии половин, additive, двухцветная окраска) и искры разреза (additive-слоты). Клинок — слот blade с картинкой на каждый кадр (30 в секунду), раскалённый край — своя картинка на каждой половине с ключами прозрачности, мерцает как в превью.",
     stars:"В Spine уходит всё: картинка и звёзды отдельными картинками, по кости на звезду.",
     aura:"В Spine уходит всё: картинка, контур, волны и мягкое свечение под ними (две доп. картинки, несколько костей).",
     dissolve0:"",
@@ -635,7 +635,7 @@ function buildSpine(){
   // the preview paints the tint over the piece (picture × (1 − amount) + colour × amount); in Spine that is two-colour tint:
   // light = 1 − amount + colour × amount, dark = colour × amount. A runtime without tint black keeps the light colour alone, as before
   let DK="000000";if(tint){const c=P.tintCol,v=i=>parseInt(c.substr(1+i*2,2),16)*P.tintAmt,m=i=>255-255*P.tintAmt+v(i);C=hx(m(0))+hx(m(1))+hx(m(2));DK=hx(v(0))+hx(v(1))+hx(v(2))}
-  const bones=[{name:"root"}],slots=[],att={},ab={},as={},fslots=[];
+  const bones=[{name:"root"}],slots=[],att={},ab={},as={},fslots=[],hslots=[],kslots=[];
   S.order.forEach((p,i)=>{
     const id="p"+i,cx=p.x+p.w/2,cy=p.y+p.h/2,ox=p.cr?p.cr[0]:0,oy=p.cr?p.cr[1]:0;
     const poly=p.poly?p.poly.map(q=>[Math.min(W,Math.max(0,q[0])),Math.min(H,Math.max(0,q[1]))]):[[p.x+p.w,p.y+p.h],[p.x,p.y+p.h],[p.x,p.y],[p.x+p.w,p.y]];
@@ -659,6 +659,14 @@ function buildSpine(){
     if(P.fx==="slash"&&p.tc!=null){const fa=p.tc,fb=Math.min(p.tc+0.1,p.t0),ka=[{light:"ffffff00",dark:"ffffff",curve:"stepped"}];
       if(fb>fa+0.001){ka.push({time:R(fa,4),light:"ffffffa6",dark:"ffffff"},{time:R(fb,4),light:"ffffff"+hx(255*0.65*(1-(fb-fa)/0.1)),dark:"ffffff",curve:"stepped"},{time:R(fb+0.0001,4),light:"ffffff00",dark:"ffffff"});
         fslots.push({name:id+"f",bone:id,color:"ffffff00",dark:"ffffff",attachment:id,blend:"additive"});att[id+"f"]={[id]:mesh(nm)};as[id+"f"]={rgba2:ka}}}
+    // the slash's hot line along the cut on each half: the strokes clipped to the half, on the half's bone; it flickers at 40 Hz through the hold and fades over the first 0.3 s of the flight
+    if(P.fx==="slash"&&p.tc!=null&&p.c){const g0=slashGeo(),hw=Math.max(1,Math.round(p.w*s)),hh=Math.max(1,Math.round(p.h*s)),hc=mk(hw,hh),hg=hc.getContext("2d"),Lh=(Math.hypot(W,H)/2+P.pad*0.5)*s,lx=(g0.c[0]-p.xr)*s,ly=(g0.c[1]-p.yr)*s;
+      slashHot(hg,lx-g0.d[0]*Lh,ly-g0.d[1]*Lh,lx+g0.d[0]*Lh,ly+g0.d[1]*Lh,1,s,false);hg.globalCompositeOperation="destination-in";hg.drawImage(p.c,0,0,hw,hh);
+      const hn=nm+"_hot"+i,hid=id+"h",ttEnd=Math.min(p.tEnd,p.t0+0.3),I=t=>t<p.t0?slashFl(t):c01(1-(t-p.t0)/0.3)*slashFl(t)*alphaOf(p,t),hk=[];
+      if(ttEnd>p.tc+0.001){extra.push({name:hn,canvas:hc});hslots.push({name:hid,bone:id,attachment:hn,color:"ffffff00"});att[hid]={[hn]:{width:hw,height:hh}};
+        for(let j=Math.floor(p.tc*40);j<=Math.floor(ttEnd*40);j++){const tA=Math.max(p.tc,j/40),tB=Math.min(ttEnd,(j+1)/40);if(tB-tA<4e-4)continue;
+          if(tA>=p.t0-1e-6)hk.push({time:R(tA,4),value:R(I(tA),3)},{time:R(tB-2e-4,4),value:R(I(tB-2e-4),3),curve:"stepped"});else hk.push({time:R(tA,4),value:R(I(tA),3),curve:"stepped"})}
+        hk.push({time:R(ttEnd,4),value:0});as[hid]={alpha:hk}}}
     const ks=[],tl={};let prev=-1;
     // flicker: the preview dims each flying piece by a random amount that changes 24 times a second; each step becomes a stepped key
     let src=p.keys;
@@ -699,6 +707,15 @@ function buildSpine(){
     else{const dx=q.vx*L*s,y1=-(q.vy*L+0.5*q.g*L*L)*s,va=-q.vy*s,vb=-(q.vy+q.g*L)*s,ta=R(q.t0+L/3,4),tb=R(q.t0+2*L/3,4);
       b.translate=[{time:t0,curve:[ta,R(dx/3),tb,R(2*dx/3),ta,R(va*L/3),tb,R(y1-vb*L/3)]},{time:t1,x:R(dx),y:R(y1)}]}
     ab[id]=b});
+  // the slash's blade (and the hot line growing along the cut just before it): drawn frame by frame at 30 fps, it lives under a quarter of a second
+  if(P.fx==="slash"){const tc=P.delay,T1=0.07,tS=tc-T1,tE=tc+0.16,fw=Math.round((W+2*P.pad)*s),fh=Math.round((H+2*P.pad)*s),g0=slashGeo(),Lb=Math.hypot(W,H)/2+P.pad*0.5,X=(P.pad+g0.c[0])*s,Y=(P.pad+g0.c[1])*s,ak=[{name:null}],ba={};
+    for(let i=0;;i++){const t=tS+i/30;if(t>=tE)break;const c=mk(fw,fh),g=c.getContext("2d");g.lineCap=g.lineJoin="round";
+      if(t<tc){const head=P.ease==="lin"?c01((t-tS)/T1):outCubic((t-tS)/T1);if(head>0){slashHot(g,X-g0.d[0]*Lb*s,Y-g0.d[1]*Lb*s,X+g0.d[0]*Lb*s*(2*head-1),Y+g0.d[1]*Lb*s*(2*head-1),slashFl(t),s,false);
+        g.globalCompositeOperation="destination-in";g.drawImage(S.src,P.pad*s,P.pad*s,W*s,H*s);g.globalCompositeOperation="source-over"}}
+      slashBlade(g,t,s);const T=ovTrim(c),tm=R(Math.max(0,t),4);
+      if(!T){if(ak[ak.length-1].name!==null)ak.push({time:tm,name:null});continue}
+      const an=nm+"_blade_"+i;extra.push({name:an,canvas:T.c});ba[an]=ovAtt(T);if(tm>(ak[ak.length-1].time||-1))ak.push({time:tm,name:an});else ak[ak.length-1].name=an}
+    if(ak.length>1){if(ak[ak.length-1].name!==null)ak.push({time:R(tE,4),name:null});bones.push({name:"blade",parent:"root"});kslots.push({name:"blade",bone:"blade"});att.blade=ba;as.blade={attachment:ak}}}
   // electric bolts: one picture per flicker tick (the zigzag is new every tick), additive, on a bone that follows the front within the tick; the slot's alpha is the bolts' strength
   const vslots=[];
   if(P.fx==="electric"&&P.boltN>0&&P.dir!=="all"&&P.sweep>0){
@@ -712,7 +729,7 @@ function buildSpine(){
     if(ak.length>1){if(ak[ak.length-1].name!==null)ak.push({time:R(tb,4),name:null});
       const al=[];for(let t=ta;;t+=1/30){const tt=Math.min(t,tb),F=boltFront(Math.min(tb-1e-6,tt)),v=F&&F.bsp>=0.06?F.bsp:0;al.push({time:R(tt,4),value:R(v,3)});if(tt>=tb)break}
       bones.push({name:"bolts",parent:"root"});vslots.push({name:"bolts",bone:"bolts",blend:"additive"});att.bolts=ba;as.bolts={attachment:ak,alpha:al};ab.bolts={translate:tr}}}
-  return spineWrap(bones,slots.concat(fslots,gslots,bslots,vslots),att,{slots:as,bones:ab},iw,ih,rnd,extra);
+  return spineWrap(bones,slots.concat(hslots,fslots,kslots,gslots,bslots,vslots),att,{slots:as,bones:ab},iw,ih,rnd,extra);
 }
 function buildRaw(){
   return{meta:{app:"particle-dissolve",version:"3.0",effect:P.fx,image:IMG.name+".png",width:S.W,height:S.H,scale:P.scale,cell:P.cell,padding:P.pad,softness:softPx(),duration:R(S.duration,4),fps:P.fps,

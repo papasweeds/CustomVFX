@@ -600,12 +600,32 @@ function renderPuff(ctx,t,s,fw,fh){
   ctx.imageSmoothingEnabled=P.smooth;
 }
 
+// the hot line along the cut: glow, bright and white strokes, painted over the picture (atop) or, for the Spine export, on an empty canvas
+const slashFl=t=>0.8+0.2*hash(Math.floor(t*40)+3);
+function slashHot(c2,x0,y0,x1,y1,I,s,atop){if(I<=0.01)return;c2.globalCompositeOperation=atop?"source-atop":"source-over";c2.lineCap="round";c2.lineJoin="round";c2.beginPath();c2.moveTo(x0,y0);c2.lineTo(x1,y1);
+  c2.strokeStyle=P.slGlow;c2.globalAlpha=0.35*I;c2.lineWidth=P.slW*3.2*s;c2.stroke();c2.globalAlpha=0.7*I;c2.lineWidth=P.slW*1.3*s;c2.stroke();
+  c2.strokeStyle="#ffffff";c2.globalAlpha=I;c2.lineWidth=P.slW*0.4*s;c2.stroke();c2.globalCompositeOperation="source-over";c2.globalAlpha=1}
+// the blade: a crescent that sweeps along the cut just before it, with speed lines
+function slashBlade(ctx,t,s){
+  const pad=P.pad,W=S.W,H=S.H,{a,c}=slashGeo(),tc=P.delay,lin=P.ease==="lin",L=Math.hypot(W,H)/2+pad*0.5,T1=0.07;
+  const head=lin?c01((t-(tc-T1))/T1):outCubic((t-(tc-T1))/T1),X=(pad+c[0])*s,Y=(pad+c[1])*s;
+  const tb=t-(tc-T1);
+  if(tb>=0&&tb<T1+0.16){
+    const tail=c01((tb-T1*0.5)/0.17),x1=(-L+2*L*head)*s,x0=(-L+2*L*(lin?tail:tail*tail))*s,len=x1-x0,fade=1-tail;
+    if(len>2){ctx.save();ctx.translate(X,Y);ctx.rotate(a);
+      const wd=P.slW*2.4*s*(0.35+0.65*fade),bend=P.slCurve*wd*2.2,mid=x0+len*0.62,cres=(k)=>{ctx.beginPath();ctx.moveTo(x0,0);ctx.quadraticCurveTo(mid,-bend-wd*k,x1,0);ctx.quadraticCurveTo(mid,-bend+wd*k*0.55,x0,0);ctx.closePath()};
+      ctx.globalAlpha=Math.min(1,fade*1.6);
+      cres(1);if(P.toonLineW>0){ctx.strokeStyle=P.toonLine;ctx.lineWidth=P.toonLineW*2*s;ctx.stroke()}ctx.fillStyle=P.slGlow;ctx.fill();
+      cres(0.5);ctx.fillStyle=P.slCol;ctx.fill();
+      ctx.strokeStyle=P.slCol;ctx.lineWidth=Math.max(1,P.slW*0.22*s);
+      for(let i=0;i<4;i++){const oy=(i<2?-1:1)*wd*(1.6+1.3*(i%2))-bend*0.5,sx=x1-len*(0.25+0.18*i),ex=x1-len*0.04*i;ctx.globalAlpha=fade*0.75*(1-0.15*i);ctx.beginPath();ctx.moveTo(sx,oy);ctx.lineTo(ex,oy);ctx.stroke()}
+      ctx.restore();ctx.globalAlpha=1}
+  }
+}
 function renderSlash(ctx,t,s,fw,fh){
   const pad=P.pad,W=S.W,H=S.H,K=IMG.K,pu=P.punch,{a,d,n,c}=slashGeo(),tc=P.delay,t0=tc+P.slHold,lin=P.ease==="lin",L=Math.hypot(W,H)/2+pad*0.5,T1=0.07;
   ctx.imageSmoothingEnabled=true;ctx.lineCap="round";ctx.lineJoin="round";
-  const fl=0.8+0.2*hash(Math.floor(t*40)+3),hot=(c2,x0,y0,x1,y1,I)=>{if(I<=0.01)return;c2.globalCompositeOperation="source-atop";c2.beginPath();c2.moveTo(x0,y0);c2.lineTo(x1,y1);
-    c2.strokeStyle=P.slGlow;c2.globalAlpha=0.35*I;c2.lineWidth=P.slW*3.2*s;c2.stroke();c2.globalAlpha=0.7*I;c2.lineWidth=P.slW*1.3*s;c2.stroke();
-    c2.strokeStyle="#ffffff";c2.globalAlpha=I;c2.lineWidth=P.slW*0.4*s;c2.stroke();c2.globalCompositeOperation="source-over";c2.globalAlpha=1};
+  const fl=slashFl(t),hot=(c2,x0,y0,x1,y1,I)=>slashHot(c2,x0,y0,x1,y1,I,s,true);
   const half=(q,px,py,rot,sc,al,I)=>{ctx.save();ctx.globalAlpha=al;ctx.translate((pad+px+q.w/2)*s,(pad+py+q.h/2)*s);ctx.rotate(rot);ctx.scale(sc,sc);ctx.drawImage(q.c,-q.w/2*s,-q.h/2*s,q.w*s,q.h*s);
     if(I>0){const lx=(c[0]-q.xr-q.w/2)*s,ly=(c[1]-q.yr-q.h/2)*s;hot(ctx,lx-d[0]*L*s,ly-d[1]*L*s,lx+d[0]*L*s,ly+d[1]*L*s,I*al)}ctx.restore()};
   const head=lin?c01((t-(tc-T1))/T1):outCubic((t-(tc-T1))/T1),X=(pad+c[0])*s,Y=(pad+c[1])*s;
@@ -621,18 +641,7 @@ function renderSlash(ctx,t,s,fw,fh){
   const fa=t>=tc&&t<tc+0.1?(1-(t-tc)/0.1)*0.65:t>=t0&&t<t0+0.08&&P.slHold>0.05?(1-(t-t0)/0.08)*0.4:0;
   if(fa>0&&t<t0+0.001){const O=layer("O",fw,fh);O.drawImage(ctx.canvas,0,0);O.globalCompositeOperation="source-in";O.fillStyle="#ffffff";O.fillRect(0,0,fw,fh);
     ctx.globalCompositeOperation="lighter";ctx.globalAlpha=fa;ctx.drawImage(O.canvas,0,0);ctx.globalCompositeOperation="source-over";ctx.globalAlpha=1}
-  const tb=t-(tc-T1);
-  if(tb>=0&&tb<T1+0.16){
-    const tail=c01((tb-T1*0.5)/0.17),x1=(-L+2*L*head)*s,x0=(-L+2*L*(lin?tail:tail*tail))*s,len=x1-x0,fade=1-tail;
-    if(len>2){ctx.save();ctx.translate(X,Y);ctx.rotate(a);
-      const wd=P.slW*2.4*s*(0.35+0.65*fade),bend=P.slCurve*wd*2.2,mid=x0+len*0.62,cres=(k)=>{ctx.beginPath();ctx.moveTo(x0,0);ctx.quadraticCurveTo(mid,-bend-wd*k,x1,0);ctx.quadraticCurveTo(mid,-bend+wd*k*0.55,x0,0);ctx.closePath()};
-      ctx.globalAlpha=Math.min(1,fade*1.6);
-      cres(1);if(P.toonLineW>0){ctx.strokeStyle=P.toonLine;ctx.lineWidth=P.toonLineW*2*s;ctx.stroke()}ctx.fillStyle=P.slGlow;ctx.fill();
-      cres(0.5);ctx.fillStyle=P.slCol;ctx.fill();
-      ctx.strokeStyle=P.slCol;ctx.lineWidth=Math.max(1,P.slW*0.22*s);
-      for(let i=0;i<4;i++){const oy=(i<2?-1:1)*wd*(1.6+1.3*(i%2))-bend*0.5,sx=x1-len*(0.25+0.18*i),ex=x1-len*0.04*i;ctx.globalAlpha=fade*0.75*(1-0.15*i);ctx.beginPath();ctx.moveTo(sx,oy);ctx.lineTo(ex,oy);ctx.stroke()}
-      ctx.restore();ctx.globalAlpha=1}
-  }
+  slashBlade(ctx,t,s);
   renderBlobs(ctx,t,s);
   ctx.imageSmoothingEnabled=P.smooth;
 }
