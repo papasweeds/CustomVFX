@@ -435,37 +435,51 @@ function renderBolts(ctx,t,s,o){
   }
   ctx.globalCompositeOperation="source-over";
 }
-function renderCrack(ctx,t,s){
-  const pad=P.pad,W=S.W,H=S.H,ix=P.impX/100*W,iy=P.impY/100*H,far=Math.max(Math.hypot(ix,iy),Math.hypot(W-ix,iy),Math.hypot(ix,H-iy),Math.hypot(W-ix,H-iy));
-  const ant=S.ant,tau=t-ant,k=P.crackTime>0?tau/P.crackTime:2,R=tau<0?-1:k>=1?far+1:(P.ease==="lin"?k:outCubic(k))*far;
-  let sq=1,ox=0,oy=0;
+// crack state at time t, shared by the preview and the bones export: impact point, how far the cracks reached, the shake and squash, the light's strength
+function crackGeo(){const W=S.W,H=S.H,ix=P.impX/100*W,iy=P.impY/100*H;return{ix,iy,far:Math.max(Math.hypot(ix,iy),Math.hypot(W-ix,iy),Math.hypot(ix,H-iy),Math.hypot(W-ix,H-iy))}}
+function crackR(t){const {far}=crackGeo(),tau=t-S.ant,k=P.crackTime>0?tau/P.crackTime:2;return tau<0?-1:k>=1?far+1:(P.ease==="lin"?k:outCubic(k))*far}
+function crackShake(t){const ant=S.ant,tau=t-ant;let sq=1,ox=0,oy=0;
   if(ant>0&&t<ant)sq=1-0.06*P.punch*Math.sin(Math.PI*t/ant);
   else if(tau>=0&&tau<0.7){const d=Math.exp(-9*tau);ox=P.shake*d*Math.sin(70*tau);oy=P.shake*d*Math.cos(55*tau)*0.6;sq=1+0.05*P.punch*d*Math.cos(32*tau)}
-  // light breaking out: builds while the cracks spread, flares at the split, dies as the pieces fall
-  let gI=0;
-  if(P.crGlow>0&&tau>=0){const build=c01(k)*0.7+0.5*c01((t-ant-P.crackTime)/Math.max(0.05,S.t0min-ant-P.crackTime)),spike=t>=S.t0min?0.7*Math.exp(-(t-S.t0min)*9):0,fade=1-c01((t-S.t0min)/(S.t0max-S.t0min+0.45));
-    gI=P.crGlow*(build+spike)*fade*(0.88+0.12*hash(Math.floor(t*30)+7))}
-  if(gI>0.01){const X=(pad+ix)*s,Y=(pad+iy)*s,Lm=Math.max(W,H)/2+pad,grow=P.ease==="lin"?c01((tau-P.crackTime*0.4)/0.35):outCubic((tau-P.crackTime*0.4)/0.35),rc=rgb(P.crGlowCol),col=a=>"rgba("+rc[0]+","+rc[1]+","+rc[2]+","+a+")";
-    if(P.crRays>0&&grow>0){const L=Lm*P.crRayLen*s,g=ctx.createRadialGradient(X,Y,0,X,Y,L);g.addColorStop(0,col(Math.min(1,1.2*gI)));g.addColorStop(0.45,col(Math.min(1,0.8*gI)));g.addColorStop(1,col(0));
-      ctx.beginPath();for(let i=0;i<P.crRays;i++){const h1=hash(i*9.1+P.seed),h2=hash(i*4.7+P.seed*3),a=i/P.crRays*6.2832+(h1-0.5)*0.5+t*0.25*(i%2?1:-1),hw=P.crRayW*Math.PI/180*(0.5+h2)*0.5,l=L*(0.55+0.45*h2)*grow;
-        ctx.moveTo(X,Y);ctx.lineTo(X+Math.cos(a-hw)*l,Y+Math.sin(a-hw)*l);ctx.lineTo(X+Math.cos(a+hw)*l,Y+Math.sin(a+hw)*l);ctx.closePath()}
-      ctx.fillStyle=g;ctx.fill()}
-    const g2=ctx.createRadialGradient(X,Y,0,X,Y,Lm*0.45*s);g2.addColorStop(0,col(Math.min(1,0.85*gI)));g2.addColorStop(1,col(0));ctx.fillStyle=g2;ctx.fillRect((pad+ix-Lm*0.45)*s,(pad+iy-Lm*0.45)*s,Lm*0.9*s,Lm*0.9*s)}
+  return{sq,ox,oy}}
+// light breaking out: builds while the cracks spread, flares at the split, dies as the pieces fall
+function crackGlowI(t){const ant=S.ant,tau=t-ant,k=P.crackTime>0?tau/P.crackTime:2;if(!(P.crGlow>0&&tau>=0))return 0;
+  const build=c01(k)*0.7+0.5*c01((t-ant-P.crackTime)/Math.max(0.05,S.t0min-ant-P.crackTime)),spike=t>=S.t0min?0.7*Math.exp(-(t-S.t0min)*9):0,fade=1-c01((t-S.t0min)/(S.t0max-S.t0min+0.45));
+  return P.crGlow*(build+spike)*fade*(0.88+0.12*hash(Math.floor(t*30)+7))}
+function crackGrow(t){const tau=t-S.ant;return P.ease==="lin"?c01((tau-P.crackTime*0.4)/0.35):outCubic((tau-P.crackTime*0.4)/0.35)}
+// ray i of the light: angle (canvas, clockwise), half width in radians and full length (before growing) in px of the frame
+function crackRay(i,t,s){const W=S.W,H=S.H,Lm=Math.max(W,H)/2+P.pad,L=Lm*P.crRayLen*s,h1=hash(i*9.1+P.seed),h2=hash(i*4.7+P.seed*3);
+  return{a:i/P.crRays*6.2832+(h1-0.5)*0.5+t*0.25*(i%2?1:-1),hw:P.crRayW*Math.PI/180*(0.5+h2)*0.5,l:L*(0.55+0.45*h2),L}}
+// the crack lines of the given pieces as one path (edges on the picture's border skipped, only those the cracks have reached)
+function crackPath(ctx,pieces,R,s,ox,oy){const W=S.W,H=S.H,{ix,iy}=crackGeo();ctx.beginPath();
+  for(const p of pieces){const n=p.poly.length;
+    for(let i=0;i<n;i++){const a=p.poly[i],b=p.poly[(i+1)%n];
+      if((a[0]<0.01&&b[0]<0.01)||(a[1]<0.01&&b[1]<0.01)||(a[0]>W-0.01&&b[0]>W-0.01)||(a[1]>H-0.01&&b[1]>H-0.01))continue;
+      if(Math.hypot((a[0]+b[0])/2-ix,(a[1]+b[1])/2-iy)>R)continue;
+      ctx.moveTo((ox+a[0])*s,(oy+a[1])*s);ctx.lineTo((ox+b[0])*s,(oy+b[1])*s)}}}
+function crackStroke(ctx,s){if(P.crackW>0){ctx.save();ctx.translate(s*0.8*IMG.K,s*0.8*IMG.K);ctx.strokeStyle="#ffffff";ctx.globalAlpha=0.3;ctx.lineWidth=P.crackW*s;ctx.stroke();ctx.restore();
+  ctx.strokeStyle=P.crackCol;ctx.globalAlpha=1;ctx.lineWidth=P.crackW*s;ctx.stroke()}}
+// the glow over the crack lines: two wide strokes in the light's colour (outer) and a thin white core; parts: 1 outer, 2 core, 3 both
+function crackGlowStroke(ctx,s,gI,parts){parts=parts||3;ctx.lineJoin="round";
+  if(parts&1){ctx.strokeStyle=P.crGlowCol;ctx.globalAlpha=Math.min(1,0.22*gI);ctx.lineWidth=P.crGlowW*3.2*s;ctx.stroke();ctx.globalAlpha=Math.min(1,0.55*gI);ctx.lineWidth=P.crGlowW*1.3*s;ctx.stroke()}
+  if(parts&2){ctx.strokeStyle="#ffffff";ctx.globalAlpha=Math.min(1,gI);ctx.lineWidth=Math.max(1,P.crGlowW*0.38*s);ctx.stroke()}}
+function crackLight(ctx,t,s,gI,rays,disc){const pad=P.pad,W=S.W,H=S.H,{ix,iy}=crackGeo(),X=(pad+ix)*s,Y=(pad+iy)*s,Lm=Math.max(W,H)/2+pad,grow=crackGrow(t),rc=rgb(P.crGlowCol),col=a=>"rgba("+rc[0]+","+rc[1]+","+rc[2]+","+a+")";
+  if(rays&&P.crRays>0&&grow>0){const L=Lm*P.crRayLen*s,g=ctx.createRadialGradient(X,Y,0,X,Y,L);g.addColorStop(0,col(Math.min(1,1.2*gI)));g.addColorStop(0.45,col(Math.min(1,0.8*gI)));g.addColorStop(1,col(0));
+    ctx.beginPath();for(let i=0;i<P.crRays;i++){const r=crackRay(i,t,s),l=r.l*grow;
+      ctx.moveTo(X,Y);ctx.lineTo(X+Math.cos(r.a-r.hw)*l,Y+Math.sin(r.a-r.hw)*l);ctx.lineTo(X+Math.cos(r.a+r.hw)*l,Y+Math.sin(r.a+r.hw)*l);ctx.closePath()}
+    ctx.fillStyle=g;ctx.fill()}
+  if(disc){const g2=ctx.createRadialGradient(X,Y,0,X,Y,Lm*0.45*s);g2.addColorStop(0,col(Math.min(1,0.85*gI)));g2.addColorStop(1,col(0));ctx.fillStyle=g2;ctx.fillRect((pad+ix-Lm*0.45)*s,(pad+iy-Lm*0.45)*s,Lm*0.9*s,Lm*0.9*s)}}
+function renderCrack(ctx,t,s){
+  const pad=P.pad,W=S.W,H=S.H,R=crackR(t),{sq,ox,oy}=crackShake(t),gI=crackGlowI(t);
+  if(gI>0.01)crackLight(ctx,t,s,gI,true,true);
   ctx.imageSmoothingEnabled=true;ctx.save();
   const mx=(pad+W/2)*s,my=(pad+H/2)*s;ctx.translate(mx+ox*s,my+oy*s);ctx.scale(sq,sq);ctx.translate(-mx,-my);
   for(const p of S.order)if(t<=p.t0){ctx.globalAlpha=1;ctx.drawImage(p.c,(pad+p.x)*s,(pad+p.y)*s,p.w*s,p.h*s)}
   if((P.crackW>0||gI>0.01)&&R>=0){
-    ctx.beginPath();
-    for(const p of S.order){if(t>p.t0)continue;const n=p.poly.length;
-      for(let i=0;i<n;i++){const a=p.poly[i],b=p.poly[(i+1)%n];
-        if((a[0]<0.01&&b[0]<0.01)||(a[1]<0.01&&b[1]<0.01)||(a[0]>W-0.01&&b[0]>W-0.01)||(a[1]>H-0.01&&b[1]>H-0.01))continue;
-        if(Math.hypot((a[0]+b[0])/2-ix,(a[1]+b[1])/2-iy)>R)continue;
-        ctx.moveTo((pad+a[0])*s,(pad+a[1])*s);ctx.lineTo((pad+b[0])*s,(pad+b[1])*s)}}
+    crackPath(ctx,S.order.filter(p=>t<=p.t0),R,s,pad,pad);
     ctx.globalCompositeOperation="source-atop";ctx.lineCap="round";
-    if(P.crackW>0){ctx.save();ctx.translate(s*0.8*IMG.K,s*0.8*IMG.K);ctx.strokeStyle="#ffffff";ctx.globalAlpha=0.3;ctx.lineWidth=P.crackW*s;ctx.stroke();ctx.restore();
-      ctx.strokeStyle=P.crackCol;ctx.globalAlpha=1;ctx.lineWidth=P.crackW*s;ctx.stroke()}
-    if(gI>0.01){ctx.lineJoin="round";ctx.strokeStyle=P.crGlowCol;ctx.globalAlpha=Math.min(1,0.22*gI);ctx.lineWidth=P.crGlowW*3.2*s;ctx.stroke();ctx.globalAlpha=Math.min(1,0.55*gI);ctx.lineWidth=P.crGlowW*1.3*s;ctx.stroke();
-      ctx.strokeStyle="#ffffff";ctx.globalAlpha=Math.min(1,gI);ctx.lineWidth=Math.max(1,P.crGlowW*0.38*s);ctx.stroke()}
+    crackStroke(ctx,s);
+    if(gI>0.01)crackGlowStroke(ctx,s,gI);
     ctx.globalCompositeOperation="source-over";ctx.globalAlpha=1;
   }
   ctx.restore();

@@ -207,7 +207,7 @@ function buildPanel(){
   $("spnote").textContent=(revOn()?"В режиме «задом наперёд» работает только спрайт-лист. ":"")+(FX[P.fx].sp?"Spine-эффект. «Spine» выгружает skeleton JSON с вашими правками анимаций и слотов и папку images, «JSON» — только сам JSON. Положение, размер, общий оттенок и свечение попадают только в спрайт-лист, GIF и видео.":FX[P.fx].kit?"VFX-пресет рисуется процедурно и выгружается спрайт-листом. С галочкой «Только эффект» получается чистый слой эффекта без символа.":FX[P.fx].tf?"В Spine уходит всё: кость картинки с ключами сдвига, масштаба, поворота, наклона (shear) и затемнения и кость мягкой тени. Наклон сверен с рантаймом Spine 4.2.":FX[P.fx].toon?"Огонь рисуется процедурно и выгружается спрайт-листом. С галочкой «Только огонь» получается отдельный слой — клади его под символ или поверх.":{
     toon:"Мультяшный огонь рисуется процедурно и выгружается спрайт-листом. С галочкой «Только огонь» получается отдельный слой.",
     glint:"Блики выгружаются спрайт-листом. С галочкой «Только блик» получается отдельный слой — накладывай его в режиме Add.",
-    crack:"В Spine уходят осколки с падением и вращением. Трещины, свечение, лучи, тряска и оттяжка — только в спрайт-листе.",
+    crack:"В Spine уходят осколки с падением и вращением, тряска и оттяжка (кость shake над осколками), трещины (пока растут — короткой последовательностью картинок, потом своей картинкой на каждом осколке, со свечением и белой серединкой) и свет за картинкой (каждый луч — своя кость, вращается и растёт, плюс мягкий круг).",
     pop:"В Spine уходит картинка с ключами масштаба и поворота и белая вспышка (вторая копия картинки, additive, двухцветная окраска; без tint black она просто высветлит картинку). Кольцо и лучи — костями: кольцо из коротких полосок на кости радиуса, лучи — капсулы, обводка — тёмная копия под ними.",
     puff:"Пуф рисуется процедурно и выгружается спрайт-листом.",
     blast:"Огненный удар рисуется процедурно и выгружается спрайт-листом. Это цикл с паузой.",
@@ -635,17 +635,34 @@ function buildSpine(){
   // the preview paints the tint over the piece (picture × (1 − amount) + colour × amount); in Spine that is two-colour tint:
   // light = 1 − amount + colour × amount, dark = colour × amount. A runtime without tint black keeps the light colour alone, as before
   let DK="000000";if(tint){const c=P.tintCol,v=i=>parseInt(c.substr(1+i*2,2),16)*P.tintAmt,m=i=>255-255*P.tintAmt+v(i);C=hx(m(0))+hx(m(1))+hx(m(2));DK=hx(v(0))+hx(v(1))+hx(v(2))}
-  const bones=[{name:"root"}],slots=[],att={},ab={},as={},fslots=[],hslots=[],kslots=[];
+  const bones=[{name:"root"}],slots=[],att={},ab={},as={},fslots=[],hslots=[],kslots=[],rslots=[];
+  // cracks: the shake and squash on a "shake" bone that carries the pieces; the light's strength over time; the crack lines and their glow per piece
+  const crk=P.fx==="crack",cg=crk?crackGeo():null,tA=crk?S.ant+Math.max(0,P.crackTime):0;let gRef=0,gk=null;
+  if(crk){bones.push({name:"shake",parent:"root"});const tr=[],sc=[],push=t=>{const q=crackShake(t),tm=R(t,4);if(tr.length&&tm<=tr[tr.length-1].time)return;tr.push({time:tm,x:R(q.ox*s,2),y:R(-q.oy*s,2)});sc.push({time:tm,x:R(q.sq,4),y:R(q.sq,4)})};
+    if(S.ant>0)for(let j=0;j<=10;j++)push(S.ant*j/10*0.9999);for(let j=0;j<=60;j++)push(S.ant+j/120);tr.push({time:R(S.ant+0.5+1/120,4)});sc.push({time:R(S.ant+0.5+1/120,4)});ab.shake={translate:tr,scale:sc};
+    const gE=S.t0max+0.45;for(let j=0;j<=400;j++)gRef=Math.max(gRef,crackGlowI(S.ant+(gE-S.ant)*j/400));
+    // the light flickers 30 times a second: each step is a straight line from its start to its end, then a jump
+    // value = the layer's own strength, min(1, mul × light), so each picture is drawn at full strength and keyed like the preview's layer
+    if(gRef>0.01)gk=(a,b,mul)=>{const out=[];for(let j=Math.floor(a*30);j<=Math.floor(b*30);j++){const t0=Math.max(a,j/30),t1=Math.min(b,(j+1)/30);if(t1-t0<4e-4)continue;
+      const v=t=>{const g=crackGlowI(t);return g>0.01?R(Math.min(1,g*mul),3):0};out.push({time:R(t0,4),value:v(t0)},{time:R(t1-2e-4,4),value:v(t1-2e-4),curve:"stepped"})}
+      out.push({time:R(b,4),value:0});return out}}
   S.order.forEach((p,i)=>{
     const id="p"+i,cx=p.x+p.w/2,cy=p.y+p.h/2,ox=p.cr?p.cr[0]:0,oy=p.cr?p.cr[1]:0;
     const poly=p.poly?p.poly.map(q=>[Math.min(W,Math.max(0,q[0])),Math.min(H,Math.max(0,q[1]))]):[[p.x+p.w,p.y+p.h],[p.x,p.y+p.h],[p.x,p.y],[p.x+p.w,p.y]];
     const uvs=[],vs=[],tri3=[],edges=[],n=poly.length;
     poly.forEach((q,k)=>{uvs.push(R(q[0]/W,5),R(q[1]/H,5));vs.push(R((q[0]+ox-cx)*s),R((cy-q[1]-oy)*s));edges.push(k*2,((k+1)%n)*2)});
     for(let k=1;k<n-1;k++)tri3.push(0,k,k+1);
-    bones.push({name:id,parent:"root",x:R((cx-W/2)*s),y:R((H/2-cy)*s)});
+    bones.push({name:id,parent:crk?"shake":"root",x:R((cx-W/2)*s),y:R((H/2-cy)*s)});
     slots.push(tint?{name:id,bone:id,dark:"000000",attachment:id}:{name:id,bone:id,attachment:id});
     const mesh=path=>({type:"mesh",path,uvs,triangles:tri3,vertices:vs,hull:n,edges,width:iw,height:ih});
     att[id]={[id]:mesh(nm)};if(rnd)att[id][id+"r"]=mesh(nm+"_round");
+    // the crack lines on this piece, clipped to it (a line between two pieces is half on each, so when one falls the other keeps its half, as in the preview);
+    // shown once the cracks have spread, gone when the piece falls; the glow over them is a second picture whose strength follows the light
+    if(crk&&R(p.t0,4)>tA){const pw=Math.max(1,Math.ceil(p.w*s)),ph=Math.max(1,Math.ceil(p.h*s)),line=f=>{const c=mk(pw,ph),x=c.getContext("2d");crackPath(x,[p],cg.far+1,s,-p.x,-p.y);x.lineCap="round";f(x);x.globalAlpha=1;x.globalCompositeOperation="destination-in";x.drawImage(p.c,0,0,p.w*s,p.h*s);return ovTrim(c)},
+      put=(sid,T,an,keys)=>{if(!T)return;extra.push({name:an,canvas:T.c});slots.push({name:sid,bone:id,attachment:an,color:"ffffff00"});att[sid]={[an]:{x:R(T.x0+T.w/2-p.w*s/2,2),y:R(p.h*s/2-T.y0-T.h/2,2),width:T.w,height:T.h}};as[sid]={alpha:keys}},t0=R(p.t0,4);
+      if(P.crackW>0)put(id+"l",line(x=>crackStroke(x,s)),nm+"_crack"+i,[{time:R(tA,4),value:1,curve:"stepped"},{time:t0,value:0}]);
+      // outer glow drawn at 1/0.55 (its wider stroke then at 0.4, as in the preview) and keyed min(1, 0.55 × light); the white core at full and keyed min(1, light)
+      if(gk){put(id+"lg",line(x=>crackGlowStroke(x,s,1/0.55,1)),nm+"_crackglow"+i,gk(tA,p.t0,0.55));put(id+"lc",line(x=>crackGlowStroke(x,s,1,2)),nm+"_crackcore"+i,gk(tA,p.t0,1))}}
     const dt=p.tEnd-p.t0,t0=R(p.t0,4),t1=R(p.tEnd,4);
     const dx=p.vx*dt*s,y1=-(p.vy*dt+0.5*p.g*dt*dt)*s,va=-p.vy*s,vb=-(p.vy+p.g*dt)*s,ta=R(p.t0+dt/3,4),tb=R(p.t0+2*dt/3,4);
     const b={translate:[{time:t0,curve:[ta,R(dx/3),tb,R(2*dx/3),ta,R(va*dt/3),tb,R(y1-vb*dt/3)]},{time:t1,x:R(dx),y:R(y1)}]};
@@ -729,7 +746,23 @@ function buildSpine(){
     if(ak.length>1){if(ak[ak.length-1].name!==null)ak.push({time:R(tb,4),name:null});
       const al=[];for(let t=ta;;t+=1/30){const tt=Math.min(t,tb),F=boltFront(Math.min(tb-1e-6,tt)),v=F&&F.bsp>=0.06?F.bsp:0;al.push({time:R(tt,4),value:R(v,3)});if(tt>=tb)break}
       bones.push({name:"bolts",parent:"root"});vslots.push({name:"bolts",bone:"bolts",blend:"additive"});att.bolts=ba;as.bolts={attachment:ak,alpha:al};ab.bolts={translate:tr}}}
-  return spineWrap(bones,slots.concat(hslots,fslots,kslots,gslots,bslots,vslots),att,{slots:as,bones:ab},iw,ih,rnd,extra);
+  if(crk){const pad=P.pad,fw=Math.ceil((W+2*pad)*s),fh=Math.ceil((H+2*pad)*s);
+    // while the cracks spread, the lines over the whole picture as a short sequence on the shake bone, 30 pictures a second
+    if(P.crackTime>0&&(P.crackW>0||gk)){const ak=[],ba={},n=Math.ceil(P.crackTime*30);
+      for(let j=0;j<n;j++){const ta=S.ant+j/30,tm=Math.min(tA,ta+1/60),Rr=crackR(tm),gI=crackGlowI(tm);if(Rr<0)continue;const c=mk(fw,fh),x=c.getContext("2d");
+        crackPath(x,S.order,Rr,s,pad,pad);x.lineCap="round";crackStroke(x,s);if(gI>0.01)crackGlowStroke(x,s,gI);x.globalAlpha=1;x.globalCompositeOperation="destination-in";x.drawImage(S.src,pad*s,pad*s,W*s,H*s);
+        const T=ovTrim(c),an=nm+"_cracks_"+j;if(!T){ak.push({time:R(ta,4),name:null});continue}extra.push({name:an,canvas:T.c});ba[an]=ovAtt(T);ak.push({time:R(ta,4),name:an})}
+      if(ak.some(k=>k.name)){ak.push({time:R(tA,4),name:null});bones.push({name:"cracks",parent:"shake"});kslots.push({name:"cracks",bone:"cracks"});att.cracks=ba;as.cracks={attachment:ak}}}
+    // the light behind the picture: each ray a picture on its own bone at the impact point that turns and grows like the preview's; the soft disc over them
+    if(gk){const X=(cg.ix-W/2)*s,Y=(H/2-cg.iy)*s,tS=S.ant,tE=S.t0max+0.45,Lm=Math.max(W,H)/2+pad,rc=rgb(P.crGlowCol),col=a=>"rgba("+rc[0]+","+rc[1]+","+rc[2]+","+a+")";
+      if(P.crRays>0){const g0=S.ant+P.crackTime*0.4,gs=[];for(let j=0;j<=12;j++){const t=g0+0.35*j/12,v=R(crackGrow(t),4);gs.push({time:R(t,4),x:v,y:v})}gs.unshift({time:0,x:0,y:0,curve:"stepped"});
+        for(let i=0;i<P.crRays;i++){const r=crackRay(i,0,s),cw=Math.max(2,Math.ceil(r.l)+2),hh=Math.max(1,Math.ceil(r.l*Math.sin(r.hw))+1),ch=2*hh,c=mk(cw,ch),x=c.getContext("2d"),g=x.createRadialGradient(0,hh,0,0,hh,r.L);
+          g.addColorStop(0,col(1));g.addColorStop(0.45,col(0.8/1.2));g.addColorStop(1,col(0));x.beginPath();x.moveTo(0,hh);x.lineTo(Math.cos(-r.hw)*r.l,hh+Math.sin(-r.hw)*r.l);x.lineTo(Math.cos(r.hw)*r.l,hh+Math.sin(r.hw)*r.l);x.closePath();x.fillStyle=g;x.fill();
+          const id="crray"+i,an=nm+"_ray"+i,deg=t=>R(-crackRay(i,t,s).a*180/Math.PI,3);extra.push({name:an,canvas:c});bones.push({name:id,parent:"root",x:R(X,2),y:R(Y,2)});
+          rslots.push({name:id,bone:id,attachment:an,color:"ffffff00"});att[id]={[an]:{x:R(cw/2,2),width:cw,height:ch}};as[id]={alpha:gk(tS,tE,1.2)};ab[id]={rotate:[{time:0,value:deg(0)},{time:R(tE,4),value:deg(tE)}],scale:gs}}}
+      const D=Math.max(2,Math.ceil(Lm*0.9*s)),c=mk(D,D),x=c.getContext("2d"),g=x.createRadialGradient(D/2,D/2,0,D/2,D/2,D/2);g.addColorStop(0,col(1));g.addColorStop(1,col(0));x.fillStyle=g;x.fillRect(0,0,D,D);
+      extra.push({name:nm+"_disc",canvas:c});bones.push({name:"crdisc",parent:"root",x:R(X,2),y:R(Y,2)});rslots.push({name:"crdisc",bone:"crdisc",attachment:nm+"_disc",color:"ffffff00"});att.crdisc={[nm+"_disc"]:{width:D,height:D}};as.crdisc={alpha:gk(tS,tE,0.85)}}}
+  return spineWrap(bones,rslots.concat(slots,hslots,fslots,kslots,gslots,bslots,vslots),att,{slots:as,bones:ab},iw,ih,rnd,extra);
 }
 function buildRaw(){
   return{meta:{app:"particle-dissolve",version:"3.0",effect:P.fx,image:IMG.name+".png",width:S.W,height:S.H,scale:P.scale,cell:P.cell,padding:P.pad,softness:softPx(),duration:R(S.duration,4),fps:P.fps,
