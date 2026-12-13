@@ -62,7 +62,7 @@ function drawTile(k,t){
   const b=tbuf.getContext("2d");b.setTransform(1,0,0,1,0,0);b.clearRect(0,0,fw,fh);render(b,rt(t),ts);
   x.clearRect(0,0,TILE,TILE);x.drawImage(tbuf,(TILE-fw)>>1,(TILE-fh)>>1);
 }
-function selectFx(k){if(!own(FX,k))return;edit=null;cur=k;ensure(k);PL.t=0;PL.hold=0;$("fx").value=k;$("fxname").textContent=FX[k].name;fitScale();buildPanel();stats();fit();for(const f in tiles)tiles[f].el.classList.toggle("on",f===k);pList();
+function selectFx(k){if(!own(FX,k))return;tick.err=0;edit=null;cur=k;ensure(k);PL.t=0;PL.hold=0;$("fx").value=k;$("fxname").textContent=FX[k].name;fitScale();buildPanel();stats();fit();for(const f in tiles)tiles[f].el.classList.toggle("on",f===k);pList();
   try{history.replaceState(null,"","#"+k);if(parent!==window)parent.postMessage({cvfx:"fx",id:k},location.origin)}catch(e){}}
 const GALG=[["Основные","Основные эффекты"],["Огонь","Мультяшный огонь"],["Движение","Движение символа"],["3D","Псевдо-3D"],["Боевые","Боевые VFX — вихри, молния, руны, удары"],["Орбы","Магические орбы — циклы"],["UI и удары","UI и удары — взрывы, дым, баффы, рамки"],["Загруженные","Загруженные из файла"]];
 const galGroup=k=>FX[k].kit||FX[k].sp?({combat:4,orb:5,ui:6}[FX[k].grp]??7):FX[k].toon?1:FX[k].tf?(FX[k].name[0]==="3"?3:2):0;
@@ -609,8 +609,12 @@ function buildRaw(){
     particles:S.order.map(p=>({src:[p.x,p.y,p.w,p.h],t0:R(p.t0,4),tEnd:R(p.tEnd,4),v:[R(p.vx),R(p.vy)],g:R(p.g),spin:R(p.rs||0),alpha:p.keys.map(k=>[R(k[0],4),R(k[1],3)])}))};
 }
 const nextFrame=()=>new Promise(r=>setTimeout(r,0));
+// every Spine file the export draws (the effect itself and its layers) is loaded first, so no poster ends up in the frames
+async function spReady(){if(typeof SPFX==="undefined")return;const ids=new Set();if(FX[P.fx].sp)ids.add(FX[P.fx].sp);for(const l of layParse(P.lay))if(!l.off&&own(FX,l.fx)&&FX[l.fx].sp)ids.add(FX[l.fx].sp);
+  for(const id of ids){const E=SPFX[id];if(!E||E.state===2)continue;say("Жду загрузку Spine…");if(E.state===3){E.failAt=0;E.tries=Math.min(E.tries||0,2)}loadSp(id);for(let n=0;E.state<2&&n<200;n++)await new Promise(r=>setTimeout(r,100));
+    if(E.state!==2)throw new Error("Не загрузился Spine-эффект «"+((Object.values(FX).find(f=>f.sp===id)||{}).name||id)+"» — проверьте сеть и попробуйте ещё раз")}}
 async function run(fn,label){if(busy)return;busy=true;const cur0=cur;$("app").classList.add("exporting");const was=new Map([...document.querySelectorAll(".exports button")].map(b=>[b,b.disabled]));was.forEach((d,b)=>b.disabled=true);say("Собираю "+label+"…");await new Promise(r=>setTimeout(r,30));
-  try{const r=await fn();say("Готово: "+label+(typeof r==="string"?" — "+r:""))}catch(e){say(e.message)}finally{busy=false;$("app").classList.remove("exporting");use(cur);was.forEach((d,b)=>b.disabled=d);if(cur!==cur0)buildPanel();if(typeof wgtSoon==="function")wgtSoon()}}
+  try{await spReady();const r=await fn();say("Готово: "+label+(typeof r==="string"?" — "+r:""))}catch(e){say(e.message)}finally{busy=false;$("app").classList.remove("exporting");use(cur);was.forEach((d,b)=>b.disabled=d);if(cur!==cur0)buildPanel();if(typeof wgtSoon==="function")wgtSoon()}}
 $("pack").addEventListener("change",()=>stats());
 $("ex_sheet").onclick=()=>run(async()=>{const b=buildSheet(),n=outName(),L0=sheetLayout();if(b.sheets){const files=[];for(const q of b.sheets)files.push({name:q.name+".png",data:await outPng(q.sheet)},{name:q.name+".json",data:txt(JSON.stringify(q.json))});
     await save(zip(files),n+"_spritesheet.zip");return "листов: "+b.sheets.length+" — "+b.sheets.map(q=>q.sheet.width+"×"+q.sheet.height).join(", ")+" (одним листом было бы больше 8192 px)"}const info=b.sheet.width+"×"+b.sheet.height+(b.sheet.width*b.sheet.height<L0.w*L0.h?" вместо "+L0.w+"×"+L0.h:"");
