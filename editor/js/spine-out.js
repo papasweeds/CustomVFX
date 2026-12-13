@@ -29,7 +29,10 @@ function spNotes(m){const j=m.json,an=Object.keys(j.animations||{});
   const what=m.kind==="seq"?"Внутри: "+m.slots+" слот(ов). "+m.rigid+" из них — одна картинка на своей кости с ключами Translate / Scale / Color (процедурная анимация), остальные — покадровые ключи Attachment; кадры лежат в images/<слот>/<слот>_N.png, как в обычном проекте с секвенциями. Их можно сдвигать по времени, красить, скрывать и удалять.\n"
     :m.kind==="bones"?"Внутри: "+m.slots+" слот(ов) на своих костях, движение — ключами костей и цвета слотов, картинок "+m.imgs.length+".\n"
     :"Внутри: загруженный Spine-эффект с правками из панели редактора (скорость и сдвиг анимаций, скрытые и перекрашенные слоты), картинок "+m.imgs.length+".\n";
-  return how+what+(m.T?"Длительность "+m.T+" с, ":"")+(m.kind==="seq"?P.fps+" к/с, ":"")+"анимации: "+an.join(", ")+", версия данных "+((j.skeleton&&j.skeleton.spine)||"не указана")+".\n"}
+  // two-colour tint (slot "dark" or rgb2/rgba2 keys) and additive slots need the engine's support: said once, so a developer knows what to switch on
+  let dark=(j.slots||[]).some(sl=>sl&&sl.dark),add=(j.slots||[]).some(sl=>sl&&sl.blend&&sl.blend!=="normal");if(!dark)for(const a of an){const S2=(j.animations[a]||{}).slots||{};for(const n in S2)if(S2[n]&&(S2[n].rgb2||S2[n].rgba2)){dark=true;break}if(dark)break}
+  const eng=(dark?"Часть слотов окрашена двумя цветами (Tint Black, у слота есть тёмный цвет): в движке включите поддержку two-color tint, иначе тёмный цвет пропадёт и останется только светлый.\n":"")+(add?"Есть слоты в режиме смешивания Additive/Screen/Multiply — рендер движка должен их поддерживать.\n":"");
+  return how+what+eng+(m.T?"Длительность "+m.T+" с, ":"")+(m.kind==="seq"?P.fps+" к/с, ":"")+"анимации: "+an.join(", ")+", версия данных "+((j.skeleton&&j.skeleton.spine)||"не указана")+".\n"}
 // the archive for editing in Spine: skeleton .json, images/<name>.png, notes; the same layout for all three kinds
 async function spEditFiles(m,onp){const files=[{name:m.name+".json",data:txt(JSON.stringify(m.json))}];let n=0;
   for(const im of m.imgs){files.push({name:"images/"+im.name+".png",data:await pngBytes(spCanvas(im.src))});if(++n%8===0){onp&&onp(n,m.imgs.length);await nextFrame()}}
