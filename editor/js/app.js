@@ -553,8 +553,9 @@ function buildSpine(){
   }
   if(FX[P.fx].tf){
     const D=S.duration,tr=[],sc=[],ro=[],shr=[],col=[];
-    sampleKeys(D,(t,tm)=>{const st=tfState(t),g=hx(255*(1-st.shade));tr.push({time:tm,x:R(st.x*s),y:R(-st.y*s)});sc.push({time:tm,x:R(st.sx,4),y:R(st.sy,4)});ro.push({time:tm,value:R(-st.rot,3)});
-      shr.push({time:tm,x:R(-Math.atan(st.kx)*180/Math.PI,3),y:0});col.push({time:tm,color:g+g+g+hx(255*st.al)})});
+    // the preview slants the picture's vertical axis and keeps its height (x += kx·y); in Spine that is shearY = atan(kx) with scaleY × √(1+kx²)
+    sampleKeys(D,(t,tm)=>{const st=tfState(t),g=hx(255*(1-st.shade));tr.push({time:tm,x:R(st.x*s),y:R(-st.y*s)});sc.push({time:tm,x:R(st.sx,4),y:R(st.sy*Math.hypot(1,st.kx),4)});ro.push({time:tm,value:R(-st.rot,3)});
+      shr.push({time:tm,x:0,y:R(Math.atan(st.kx)*180/Math.PI,3)});col.push({time:tm,color:g+g+g+hx(255*st.al)})});
     return spineWrap([{name:"root"},{name:"img",parent:"root"}],[{name:"img",bone:"img",attachment:nm}],{img:{[nm]:{width:iw,height:ih}}},{slots:{img:{rgba:col}},bones:{img:{translate:tr,scale:sc,rotate:ro,shear:shr}}},iw,ih,false);
   }
   if(P.fx==="stars"){
