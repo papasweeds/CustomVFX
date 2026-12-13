@@ -211,7 +211,7 @@ function buildPanel(){
     pop:"В Spine уходит картинка с ключами масштаба и поворота и белая вспышка (вторая копия картинки, additive, двухцветная окраска; без tint black она просто высветлит картинку). Кольцо и лучи — только в спрайт-листе.",
     puff:"Пуф рисуется процедурно и выгружается спрайт-листом.",
     blast:"Огненный удар рисуется процедурно и выгружается спрайт-листом. Это цикл с паузой.",
-    slash:"В Spine уходят две половины с разлётом и вращением и искры разреза (additive-слоты). Клинок, его след и вспышка — только в спрайт-листе.",
+    slash:"В Spine уходят две половины с разлётом и вращением, белая вспышка в момент разреза (копии половин, additive, двухцветная окраска) и искры разреза (additive-слоты). Клинок и раскалённый край — только в спрайт-листе.",
     stars:"В Spine уходит всё: картинка и звёзды отдельными картинками, по кости на звезду.",
     aura:"В Spine уходит всё: картинка, контур и волны одной доп. картинкой (несколько костей).",
     dissolve0:"",
@@ -594,7 +594,7 @@ function buildSpine(){
   // the preview paints the tint over the piece (picture × (1 − amount) + colour × amount); in Spine that is two-colour tint:
   // light = 1 − amount + colour × amount, dark = colour × amount. A runtime without tint black keeps the light colour alone, as before
   let DK="000000";if(tint){const c=P.tintCol,v=i=>parseInt(c.substr(1+i*2,2),16)*P.tintAmt,m=i=>255-255*P.tintAmt+v(i);C=hx(m(0))+hx(m(1))+hx(m(2));DK=hx(v(0))+hx(v(1))+hx(v(2))}
-  const bones=[{name:"root"}],slots=[],att={},ab={},as={};
+  const bones=[{name:"root"}],slots=[],att={},ab={},as={},fslots=[];
   S.order.forEach((p,i)=>{
     const id="p"+i,cx=p.x+p.w/2,cy=p.y+p.h/2,ox=p.cr?p.cr[0]:0,oy=p.cr?p.cr[1]:0;
     const poly=p.poly?p.poly.map(q=>[Math.min(W,Math.max(0,q[0])),Math.min(H,Math.max(0,q[1]))]):[[p.x+p.w,p.y+p.h],[p.x,p.y+p.h],[p.x,p.y],[p.x+p.w,p.y]];
@@ -614,6 +614,10 @@ function buildSpine(){
     if(sh>0||pk>0){const sk=[{time:t0}],kv=(u,m)=>{const v=R((1-sh*u/dt)*m,3);return{time:R(p.t0+u,4),x:v,y:v}};
       if(pk>0&&dt>0.16)sk.push(kv(0.07,1+pk),kv(0.14,1));sk.push({time:t1,x:R(1-sh,3),y:R(1-sh,3)});b.scale=sk}
     ab[id]=b;
+    // the slash's white flash at the cut: each half once more, additive, painted white by two-colour tint, fading over 0.1 s (and gone when the halves fly)
+    if(P.fx==="slash"&&p.tc!=null){const fa=p.tc,fb=Math.min(p.tc+0.1,p.t0),ka=[{light:"ffffff00",dark:"ffffff",curve:"stepped"}];
+      if(fb>fa+0.001){ka.push({time:R(fa,4),light:"ffffffa6",dark:"ffffff"},{time:R(fb,4),light:"ffffff"+hx(255*0.65*(1-(fb-fa)/0.1)),dark:"ffffff",curve:"stepped"},{time:R(fb+0.0001,4),light:"ffffff00",dark:"ffffff"});
+        fslots.push({name:id+"f",bone:id,color:"ffffff00",dark:"ffffff",attachment:id,blend:"additive"});att[id+"f"]={[id]:mesh(nm)};as[id+"f"]={rgba2:ka}}}
     const ks=[],tl={};let prev=-1;
     if(tint){if(P.heat>0&&p.t0-P.heat>0){prev=R(p.t0-P.heat,4);ks.push({time:prev,light:"ffffffff",dark:"000000"})}if(t0>prev){prev=t0;ks.push({time:t0,light:C+"ff",dark:DK})}}
     for(const [t,a] of p.keys){const tt=R(t,4);if(tt<=prev)continue;prev=tt;ks.push(tint?{time:tt,light:C+hx(a*255),dark:DK}:{time:tt,value:R(a,3)})}
@@ -643,7 +647,7 @@ function buildSpine(){
     else{const dx=q.vx*L*s,y1=-(q.vy*L+0.5*q.g*L*L)*s,va=-q.vy*s,vb=-(q.vy+q.g*L)*s,ta=R(q.t0+L/3,4),tb=R(q.t0+2*L/3,4);
       b.translate=[{time:t0,curve:[ta,R(dx/3),tb,R(2*dx/3),ta,R(va*L/3),tb,R(y1-vb*L/3)]},{time:t1,x:R(dx),y:R(y1)}]}
     ab[id]=b});
-  return spineWrap(bones,slots.concat(gslots,bslots),att,{slots:as,bones:ab},iw,ih,rnd,extra);
+  return spineWrap(bones,slots.concat(fslots,gslots,bslots),att,{slots:as,bones:ab},iw,ih,rnd,extra);
 }
 function buildRaw(){
   return{meta:{app:"particle-dissolve",version:"3.0",effect:P.fx,image:IMG.name+".png",width:S.W,height:S.H,scale:P.scale,cell:P.cell,padding:P.pad,softness:softPx(),duration:R(S.duration,4),fps:P.fps,
