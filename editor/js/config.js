@@ -2,7 +2,7 @@
 // own keys only: names like "__proto__" or "constructor" in a loaded file are never taken for an effect or a setting
 const own=(o,k)=>o!=null&&typeof k==="string"&&Object.prototype.hasOwnProperty.call(o,k);
 // Defaults, effect table, control groups
-const DEFAULT_IMG="assets/scarab.png?v=12130235";
+const DEFAULT_IMG="assets/scarab.png?v=12130236";
 const BASE={ease:"snap",punch:0.6,reverse:false,
   cell:6,maxParts:500,round:0,shrink:0,life:0,pspin:0,seed:1,dir:"down",delay:0.3,sweep:1.2,jitter:0.18,gravity:1400,gvar:0.35,spread:60,kick:40,
   tintCol:"#ffffff",tintAmt:0,heat:0,glow:0,glowR:12,flicker:0,

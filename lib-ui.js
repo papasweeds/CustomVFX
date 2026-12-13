@@ -12,6 +12,7 @@
     const K="cvfx.tray."+key;let S=[];
     try{const v=JSON.parse(localStorage.getItem(K)||"[]");if(Array.isArray(v))S=v.filter(x=>typeof x==="string")}catch(e){}
     const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+    addEventListener("storage",e=>{if(e.key!==K)return;try{const v=JSON.parse(e.newValue||"[]");if(Array.isArray(v))S=v.filter(x=>typeof x==="string")}catch(x){}});
     return{
       has:id=>S.includes(id),
       min(id){if(!S.includes(id)){S.push(id);save()}},

@@ -11,9 +11,12 @@
   const KEY="cvfx.fxlib.v1";let ST={move:{},names:{},cats:{}};const TRAY=window.cvfxTray?cvfxTray("fxlib"):null;
   try{const v=JSON.parse(localStorage.getItem(KEY)||"{}");for(const k of["move","names","cats"])if(v&&v[k]&&typeof v[k]==="object")ST[k]=v[k]}catch(e){}
   const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(ST))}catch(e){}};
+  // another open tab's renames and moves are taken over, so this tab never writes them away
+  addEventListener("storage",e=>{if(e.key!==KEY||!e.newValue)return;try{const v=JSON.parse(e.newValue);for(const k of["move","names","cats"])ST[k]=v&&v[k]&&typeof v[k]==="object"&&!Array.isArray(v[k])?v[k]:{}}catch(x){return}
+    if(lib&&fx&&!PVW&&!menu&&!dragId&&!host.querySelector(".fl-t input"))build()});
   const L=()=>{try{return JSON.parse(localStorage.getItem("cvfx.prefs.v1")||"{}").lang||"ru"}catch(e){return"ru"}};
-  const TR={en:{"Просмотр":"Preview","код":"code","Поиск по названию":"Search by name","Все типы":"All kinds","Наборные (JSON)":"Kit (JSON)","Встроенные":"Built-in","Ничего не найдено":"Nothing found","Скачать раскладку":"Download layout","Открыть в редакторе":"Open in the editor","Экспортировать":"Export","Добавить свой символ…":"Add own symbol…","Заменить свой символ…":"Replace own symbol…","Убрать свой символ":"Remove own symbol","Ждём редактор…":"Waiting for the editor…","Редактор не ответил. Обновите страницу.":"The editor did not answer. Reload the page.","Не удалось загрузить категории":"Could not load the categories","Прочее":"Other","На всю страницу":"Full page","Назад ко всем":"Back to all","свой символ":"own symbol","символ убран":"symbol removed","Переименовать":"Rename","Переименовать раздел":"Rename the section","Раздел":"Section","Закрыть":"Close","Предыдущий":"Previous","Следующий":"Next","Другие разделы":"Other sections","Свёрнуто":"Minimised","Имя эффекта":"Effect name"},
-    uk:{"Просмотр":"Перегляд","код":"код","Поиск по названию":"Пошук за назвою","Все типы":"Усі типи","Наборные (JSON)":"Наборні (JSON)","Встроенные":"Вбудовані","Ничего не найдено":"Нічого не знайдено","Скачать раскладку":"Завантажити розкладку","Открыть в редакторе":"Відкрити в редакторі","Экспортировать":"Експортувати","Добавить свой символ…":"Додати свій символ…","Заменить свой символ…":"Замінити свій символ…","Убрать свой символ":"Прибрати свій символ","Ждём редактор…":"Чекаємо на редактор…","Редактор не ответил. Обновите страницу.":"Редактор не відповів. Оновіть сторінку.","Не удалось загрузить категории":"Не вдалося завантажити категорії","Прочее":"Інше","На всю страницу":"На всю сторінку","Назад ко всем":"Назад до всіх","свой символ":"свій символ","символ убран":"символ прибрано","Переименовать":"Перейменувати","Переименовать раздел":"Перейменувати розділ","Раздел":"Розділ","Закрыть":"Закрити","Предыдущий":"Попередній","Следующий":"Наступний","Другие разделы":"Інші розділи","Свёрнуто":"Згорнуто","Имя эффекта":"Назва ефекту"}};
+  const TR={en:{"Не удалось открыть картинку":"Could not open the picture","Просмотр":"Preview","код":"code","Поиск по названию":"Search by name","Все типы":"All kinds","Наборные (JSON)":"Kit (JSON)","Встроенные":"Built-in","Ничего не найдено":"Nothing found","Скачать раскладку":"Download layout","Открыть в редакторе":"Open in the editor","Экспортировать":"Export","Добавить свой символ…":"Add own symbol…","Заменить свой символ…":"Replace own symbol…","Убрать свой символ":"Remove own symbol","Ждём редактор…":"Waiting for the editor…","Редактор не ответил. Обновите страницу.":"The editor did not answer. Reload the page.","Не удалось загрузить категории":"Could not load the categories","Прочее":"Other","На всю страницу":"Full page","Назад ко всем":"Back to all","свой символ":"own symbol","символ убран":"symbol removed","Переименовать":"Rename","Переименовать раздел":"Rename the section","Раздел":"Section","Закрыть":"Close","Предыдущий":"Previous","Следующий":"Next","Другие разделы":"Other sections","Свёрнуто":"Minimised","Имя эффекта":"Effect name"},
+    uk:{"Не удалось открыть картинку":"Не вдалося відкрити картинку","Просмотр":"Перегляд","код":"код","Поиск по названию":"Пошук за назвою","Все типы":"Усі типи","Наборные (JSON)":"Наборні (JSON)","Встроенные":"Вбудовані","Ничего не найдено":"Нічого не знайдено","Скачать раскладку":"Завантажити розкладку","Открыть в редакторе":"Відкрити в редакторі","Экспортировать":"Експортувати","Добавить свой символ…":"Додати свій символ…","Заменить свой символ…":"Замінити свій символ…","Убрать свой символ":"Прибрати свій символ","Ждём редактор…":"Чекаємо на редактор…","Редактор не ответил. Обновите страницу.":"Редактор не відповів. Оновіть сторінку.","Не удалось загрузить категории":"Не вдалося завантажити категорії","Прочее":"Інше","На всю страницу":"На всю сторінку","Назад ко всем":"Назад до всіх","свой символ":"свій символ","символ убран":"символ прибрано","Переименовать":"Перейменувати","Переименовать раздел":"Перейменувати розділ","Раздел":"Розділ","Закрыть":"Закрити","Предыдущий":"Попередній","Следующий":"Наступний","Другие разделы":"Інші розділи","Свёрнуто":"Згорнуто","Имя эффекта":"Назва ефекту"}};
   const t=s=>{const d=TR[L()];return d&&d[s]||s},el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
   const KIND={spine:["Spine","sp"],json:["JSON","js"],code:["код","cd"]};
   const I=d=>"<svg viewBox='0 0 20 20' aria-hidden='true'>"+d+"</svg>";
@@ -42,7 +45,8 @@
     all(st){return this.run(st,"readonly",s=>s.getAll()).catch(()=>[])}};
   const SYMS={};let symsP=null;// id -> {blob,at,applied}; given to the editor the first time the effect is drawn
   const syms=()=>symsP||(symsP=DB.all("sym").then(a=>{(a||[]).forEach(o=>{if(o&&o.id&&o.blob)SYMS[o.id]={blob:o.blob,at:o.at||0,applied:false}})}));
-  async function symReady(id){await syms();const s=SYMS[id],A=api();if(s&&!s.applied&&A){try{await A.setSym(id,s.blob)}catch(e){}s.applied=true}}
+  async function symReady(id){await syms();const s=SYMS[id],A=api();if(s&&!s.applied&&A){await A.setSym(id,s.blob);s.applied=true}}
+  setTimeout(()=>{try{if(localStorage.getItem("cvfx.fxlib.pclean")==="1")return;DB.run("poster","readwrite",s=>{const rq=s.openCursor();rq.onsuccess=()=>{const c=rq.result;if(!c)return;if(String(c.key).includes("|"))c.delete();c.continue()};return null}).then(()=>{try{localStorage.setItem("cvfx.fxlib.pclean","1")}catch(e){}}).catch(()=>{})}catch(e){}},8000);
   const pkey=it=>it.id+"|"+PV+"|"+(it.v||"")+"|"+(SYMS[it.id]?SYMS[it.id].at:0);
   // ---- names and categories (a name given here wins over the editor's and library.json's)
   const nameOf=it=>ST.names[it.id]||(lib&&lib.names&&lib.names[it.id])||it.name;
@@ -58,16 +62,16 @@
   function want(it){if(PIC[it.id]||queue.some(x=>x.id===it.id))return;queue.push(it);pump()}
   async function pump(){if(busy)return;busy=true;
     try{while(queue.length){if(host.hidden){await sleep(400);continue}if(performance.now()-lastScroll<260||hovering||PVW){await sleep(150);continue}
-      const it=queue.shift();if(PIC[it.id])continue;await syms();const key=pkey(it),hit=await DB.get("poster",key);
-      if(hit&&hit.blob){show(it.id,URL.createObjectURL(hit.blob));continue}
+      const it=queue.shift();if(PIC[it.id])continue;await syms();const key=pkey(it),hit=await DB.get("poster",it.id);
+      if(hit&&hit.blob&&hit.k===key){show(it.id,URL.createObjectURL(hit.blob));continue}
       if(it.sp&&!SYMS[it.id]&&await spPoster(it))continue;
       const A=api();if(!A){queue.unshift(it);await sleep(500);continue}
       // a poster that could not be drawn is tried again later and never kept, so a card never stays blank for good
-      let ok=false;try{await symReady(it.id);ok=await A.load(it.id)}catch(e){}
+      let ok=false,symOk=true;try{await symReady(it.id)}catch(e){symOk=false}try{ok=await A.load(it.id)}catch(e){}
       const c=document.createElement("canvas");c.width=c.height=200;
       if(ok)try{ok=A.frame(it.id,0,c,it.poster||0.5)>0}catch(e){ok=false}
       if(!ok){it._pt=(it._pt||0)+1;if(it._pt<3)queue.push(it);continue}
-      const blob=await new Promise(r=>c.toBlob(r,"image/webp",0.85));if(blob){DB.put("poster",{id:key,blob});show(it.id,URL.createObjectURL(blob))}
+      const blob=await new Promise(r=>c.toBlob(r,"image/webp",0.85));if(blob){if(symOk)DB.put("poster",{id:it.id,k:key,blob});show(it.id,URL.createObjectURL(blob))}
       await sleep(40)}}finally{busy=false}}
   function spPoster(it){return new Promise(res=>{const im=new Image();im.onload=()=>{show(it.id,im.src);res(true)};im.onerror=()=>res(false);im.src="effects/spine/"+encodeURIComponent(it.sp)+"/poster.png"})}
   function show(id,url){PIC[id]=url;host.querySelectorAll(".fl-card").forEach(c=>{if(c.dataset.id===id)setPic(c,url)})}
@@ -76,7 +80,7 @@
   const hc=document.createElement("canvas");hc.className="fl-live";
   let htok=0;// every hover start gets its own number, so leaving and coming back while an effect loads never runs two loops
   async function hoverStart(a,it){hoverStop();const A=api();if(!A)return;hovering=it.id;const my=it.id,tk=++htok;
-    try{await symReady(my);await A.load(my)}catch(e){return}if(hovering!==my||tk!==htok)return;
+    try{await symReady(my).catch(()=>{});await A.load(my)}catch(e){return}if(hovering!==my||tk!==htok)return;
     const pic=a.querySelector(".fl-pic"),px=Math.min(280,Math.round(pic.clientWidth*(window.devicePixelRatio||1)))||160;if(hc.width!==px){hc.width=hc.height=px}pic.appendChild(hc);ht0=performance.now();
     const loop=now=>{if(hovering!==my||tk!==htok)return;try{A.frame(my,(now-ht0)/1000,hc)}catch(e){return hoverStop()}hraf=requestAnimationFrame(loop)};hraf=requestAnimationFrame(loop)}
   function hoverStop(){hovering=null;cancelAnimationFrame(hraf);if(hc.parentNode)hc.remove()}
@@ -108,7 +112,7 @@
     U.pv.hidden=U.nx.hidden=order().length<2;if(!dlg.open){dlg.showModal();U.x.focus()}else if(document.activeElement===U.nm)U.x.focus();
     const cv=U.cv,g=cv.getContext("2d"),px=Math.round(Math.min(560,cv.clientWidth||420)*Math.min(2,devicePixelRatio||1));if(cv.width!==px){cv.width=cv.height=px}g.clearRect(0,0,px,px);
     if(PIC[it.id]){const im=new Image();im.onload=()=>{if(PVW===me&&!me.live)g.drawImage(im,0,0,px,px)};im.src=PIC[it.id]}
-    const A=api();if(!A)return;try{await symReady(it.id);await A.load(it.id)}catch(e){return}if(PVW!==me)return;me.live=true;cancelAnimationFrame(praf);const t0=performance.now();
+    const A=api();if(!A)return;try{await symReady(it.id).catch(()=>{});await A.load(it.id)}catch(e){return}if(PVW!==me)return;me.live=true;cancelAnimationFrame(praf);const t0=performance.now();
     const loop=now=>{if(PVW!==me)return;try{A.frame(it.id,(now-t0)/1000,cv)}catch(e){return}praf=requestAnimationFrame(loop)};praf=requestAnimationFrame(loop)}
   // ---- right-click menu
   let mOpen=null,mAt={id:"",t:0};function menuOff(back){if(menu){menu.remove();menu=null;if(back&&mOpen&&document.body.contains(mOpen))mOpen.focus();mOpen=null}}
@@ -122,7 +126,10 @@
     document.body.appendChild(menu);const r=menu.getBoundingClientRect();menu.style.left=Math.max(8,Math.min(x,innerWidth-r.width-8))+"px";menu.style.top=Math.max(8,Math.min(y,innerHeight-r.height-8))+"px";menu.querySelector("button").focus();
     menu.addEventListener("keydown",e=>{if(e.key!=="ArrowDown"&&e.key!=="ArrowUp")return;e.preventDefault();const bs=[...menu.querySelectorAll("button")],i=bs.indexOf(document.activeElement);bs[(i+(e.key==="ArrowDown"?1:-1)+bs.length)%bs.length].focus()})}
   function go(it,pane){const A=api();if(A)A.open(it.id,pane);const b=document.querySelector("nav [data-tab=editor]");if(b)b.click()}
-  function pickSym(it){const f=el("input");f.type="file";f.accept="image/*";f.onchange=()=>{const file=f.files[0];if(file&&/^image\//.test(file.type))setSym(it,file)};f.click()}
+  async function asRaster(f){try{(await createImageBitmap(f)).close();return f}catch(e){}
+    const u=URL.createObjectURL(f);try{const im=new Image();im.src=u;await im.decode();const w=im.naturalWidth||512,h=im.naturalHeight||512,k=Math.min(1024/Math.max(w,h),4),c=document.createElement("canvas");
+      c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(h*k));c.getContext("2d").drawImage(im,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(r,"image/png"))}catch(e){return null}finally{URL.revokeObjectURL(u)}}
+  function pickSym(it){const f=el("input");f.type="file";f.accept="image/*";f.onchange=async()=>{const file=f.files[0];if(!file||!/^image\//.test(file.type))return;const b=await asRaster(file);if(b)setSym(it,b);else toast(t("Не удалось открыть картинку"))};f.click()}
   async function setSym(it,blob){await syms();if(blob){const at=Date.now();SYMS[it.id]={blob,at,applied:false};await DB.put("sym",{id:it.id,blob,at})}else{delete SYMS[it.id];await DB.del("sym",it.id);const A=api();if(A)try{await A.setSym(it.id,null)}catch(e){}}
     if(/^blob:/.test(PIC[it.id]||""))URL.revokeObjectURL(PIC[it.id]);delete PIC[it.id];host.querySelectorAll(".fl-card").forEach(c=>{if(c.dataset.id===it.id){const im=c.querySelector(".fl-pic img");if(im)im.remove();c.querySelector(".fl-pic").classList.add("ph");c.classList.toggle("own",!!blob)}});
     if(PVW&&PVW.it===it)openPv(it);want(it);toast("«"+nameOf(it)+"»: "+(blob?t("свой символ")+" ✓":t("символ убран")))}

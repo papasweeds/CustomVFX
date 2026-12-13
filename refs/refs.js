@@ -6,6 +6,9 @@
   const KEY="cvfx.refs.v1";let ST={edits:{},added:[]};try{const v=JSON.parse(localStorage.getItem(KEY)||"{}");if(v&&typeof v==="object"){ST.edits=v.edits&&typeof v.edits==="object"?v.edits:{};ST.added=Array.isArray(v.added)?v.added.filter(i=>i&&typeof i.id==="string"&&typeof i.title==="string"):[]}}catch(e){}
   const safeU=u=>typeof u==="string"&&/^https?:\/\//i.test(u.trim())?u.trim():"";
   const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(ST))}catch(e){}};
+  // another open tab's notes and added slots are taken over, so this tab never writes them away
+  addEventListener("storage",e=>{if(e.key!==KEY||!e.newValue)return;try{const v=JSON.parse(e.newValue);ST.edits=v&&v.edits&&typeof v.edits==="object"&&!Array.isArray(v.edits)?v.edits:{};ST.added=v&&Array.isArray(v.added)?v.added.filter(i=>i&&typeof i.id==="string"&&typeof i.title==="string"):[]}catch(x){return}
+    if(data&&!open&&!dragId&&!document.getElementById("rfAdd")&&!document.querySelector("#refs .fl-t input,#refs input:focus,#refs textarea:focus"))build()});
   const ACC={ok:["Открывается","ok"],vpn:["Только с VPN","vpn"],blocked:["Не открывается","no"],unknown:["Доступ не проверен","un"]};
   const SECT=[["mascot","Маскот / персонаж"],["poses","Позы и эмоции маскота"],["bg","Фон"],["board","Доска (игровое поле)"],["symbols","Символы"],["fonts","Шрифты и цифры"],["modals","Модалки и окна"],["preview","Превью и интро"],["trans","Переходы и анимации"],["bonus","Бонусная игра"],["ui","Интерфейс и кнопки"],["other","Прочее"]];
   const I=d=>"<svg viewBox='0 0 20 20' aria-hidden='true'>"+d+"</svg>";
