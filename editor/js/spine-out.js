@@ -144,10 +144,13 @@ async function outPng(c){if(!png8On())return pngBytes(c);const d=c.getContext("2
 // MaxRects, best short side fit, no rotation: rectangles already include the padding
 function mrBin(W,H){let free=[{x:0,y:0,w:W,h:H}];
   return{insert(w,h){let best=null,bs=Infinity,bl=Infinity;for(const f of free)if(w<=f.w&&h<=f.h){const a=f.w-w,b=f.h-h,s=Math.min(a,b),l=Math.max(a,b);if(s<bs||(s===bs&&l<bl)){best={x:f.x,y:f.y,w,h};bs=s;bl=l}}
-      if(!best)return null;const nf=[];for(const f of free){if(best.x>=f.x+f.w||best.x+w<=f.x||best.y>=f.y+f.h||best.y+h<=f.y){nf.push(f);continue}
-        if(best.x>f.x)nf.push({x:f.x,y:f.y,w:best.x-f.x,h:f.h});if(best.x+w<f.x+f.w)nf.push({x:best.x+w,y:f.y,w:f.x+f.w-best.x-w,h:f.h});
-        if(best.y>f.y)nf.push({x:f.x,y:f.y,w:f.w,h:best.y-f.y});if(best.y+h<f.y+f.h)nf.push({x:f.x,y:best.y+h,w:f.w,h:f.y+f.h-best.y-h})}
-      free=nf.filter((a,i)=>!nf.some((b,j)=>j!==i&&a.x>=b.x&&a.y>=b.y&&a.x+a.w<=b.x+b.w&&a.y+a.h<=b.y+b.h&&(j<i||a.x!==b.x||a.y!==b.y||a.w!==b.w||a.h!==b.h)));return best}}}
+      if(!best)return null;const nf=[],nw=[];for(const f of free){if(best.x>=f.x+f.w||best.x+w<=f.x||best.y>=f.y+f.h||best.y+h<=f.y){nf.push(f);continue}
+        const add=r=>{r.n=1;nf.push(r);nw.push(r)};
+        if(best.x>f.x)add({x:f.x,y:f.y,w:best.x-f.x,h:f.h});if(best.x+w<f.x+f.w)add({x:best.x+w,y:f.y,w:f.x+f.w-best.x-w,h:f.h});
+        if(best.y>f.y)add({x:f.x,y:f.y,w:f.w,h:best.y-f.y});if(best.y+h<f.y+f.h)add({x:f.x,y:best.y+h,w:f.w,h:f.y+f.h-best.y-h})}
+      // the rectangles kept from before never contain one another, so only pairs with a new one are checked (same result, far fewer checks)
+      const ix=new Map();nf.forEach((r,i)=>ix.set(r,i));const inside=(a,b)=>a.x>=b.x&&a.y>=b.y&&a.x+a.w<=b.x+b.w&&a.y+a.h<=b.y+b.h,same=(a,b)=>a.x===b.x&&a.y===b.y&&a.w===b.w&&a.h===b.h;
+      free=nf.filter((a,i)=>!(a.n?nf:nw).some(b=>{const j=ix.get(b);return j!==i&&inside(a,b)&&(j<i||!same(a,b))}));for(const r of free)delete r.n;return best}}}
 // items [{w,h,...}] → pages [{w,h,items}] each item gets x,y; pages no bigger than max, cut to what is used
 function packPages(items,max,pad){const pages=[],ord=items.slice().sort((a,b)=>Math.max(b.w,b.h)-Math.max(a.w,a.h)||b.w*b.h-a.w*a.h);
   for(const it of ord){if(it.w>max||it.h>max)throw new Error("картинка «"+it.name+"» "+it.w+"×"+it.h+" больше страницы "+max+" px — выберите страницу крупнее или уменьшите Scale");
