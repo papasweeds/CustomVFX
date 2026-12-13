@@ -536,6 +536,9 @@ function scaledImage(src){
   const s=P.scale,c=mk(Math.max(1,Math.round(S.W*s)),Math.max(1,Math.round(S.H*s))),x=c.getContext("2d");x.imageSmoothingEnabled=P.smooth;x.drawImage(src,0,0,c.width,c.height);return c;
 }
 function spineWrap(bones,slots,att,anim,iw,ih,rnd,extra){extra=extra||[];
+  // every timeline strictly in time order: a key that rounds onto the previous one's time moves a tenth of a millisecond later, so both stay (Spine reads equal times badly)
+  for(const g of [anim.slots,anim.bones])for(const n in g||{})for(const tn in g[n]){const ks=g[n][tn];if(!Array.isArray(ks))continue;let prev=-1;
+    for(const k of ks){let t=k.time??0;if(t<=prev){t=R(prev+0.0001,4);k.time=t}prev=t}}
   const s=P.scale,nm=IMG.name,cw=(S.W+2*P.pad)*s,ch=(S.H+2*P.pad)*s;
   const json={skeleton:{hash:"pd"+P.seed+"_"+bones.length,spine:$("spver").value.trim()||"4.3.23",x:R(-cw/2),y:R(-ch/2),width:R(cw),height:R(ch),images:"./images/",audio:""},
     bones,slots,skins:[{name:"default",attachments:att}],animations:{[P.fx]:anim}};
@@ -622,7 +625,8 @@ function buildSpine(){
     return spineWrap(bones,slots,att,{slots:as,bones:ab},iw,ih,false,imgs);
   }
   const parts=isParts(),rnd=parts&&P.round>0,tint=parts&&P.tintAmt>0;let C="ffffff";
-  const glowOn=parts&&P.glow>0,gstep=Math.max(1,Math.ceil(S.order.length/140)),gslots=[],gname=nm+"_glow",extra=[];
+  // over 600 pieces only every gstep-th piece gets a glow twin, √gstep times larger, so the runtime does not draw thousands of extra additive quads
+  const glowOn=parts&&P.glow>0&&S.order.length>0,gstep=Math.max(1,Math.ceil(S.order.length/600)),gup=Math.sqrt(gstep),gslots=[],gname=nm+"_glow",extra=[];
   // the preview's glow is a blur of all flying pieces added on top; blur adds up piece by piece, so each piece gets a blurred twin:
   // one white picture (a piece-sized box blurred the way the preview blurs, at the glow's strength), coloured per piece with its mean colour and tint
   let gb=null;
@@ -637,9 +641,9 @@ function buildSpine(){
   let DK="000000";if(tint){const c=P.tintCol,v=i=>parseInt(c.substr(1+i*2,2),16)*P.tintAmt,m=i=>255-255*P.tintAmt+v(i);C=hx(m(0))+hx(m(1))+hx(m(2));DK=hx(v(0))+hx(v(1))+hx(v(2))}
   const bones=[{name:"root"}],slots=[],att={},ab={},as={},fslots=[],hslots=[],kslots=[],rslots=[];
   // cracks: the shake and squash on a "shake" bone that carries the pieces; the light's strength over time; the crack lines and their glow per piece
-  const crk=P.fx==="crack",cg=crk?crackGeo():null,tA=crk?S.ant+Math.max(0,P.crackTime):0;let gRef=0,gk=null;
-  if(crk){bones.push({name:"shake",parent:"root"});const tr=[],sc=[],push=t=>{const q=crackShake(t),tm=R(t,4);if(tr.length&&tm<=tr[tr.length-1].time)return;tr.push({time:tm,x:R(q.ox*s,2),y:R(-q.oy*s,2)});sc.push({time:tm,x:R(q.sq,4),y:R(q.sq,4)})};
-    if(S.ant>0)for(let j=0;j<=10;j++)push(S.ant*j/10*0.9999);for(let j=0;j<=60;j++)push(S.ant+j/120);tr.push({time:R(S.ant+0.5+1/120,4)});sc.push({time:R(S.ant+0.5+1/120,4)});ab.shake={translate:tr,scale:sc};
+  const crk=P.fx==="crack",cg=crk?crackGeo():null,tA=crk?S.ant+Math.max(0,P.crackTime):0,shk=[],shEnd=S.ant+0.5+1/120;let gRef=0,gk=null;
+  if(crk){bones.push({name:"shake",parent:"root"});const tr=[],sc=[],push=t=>{const q=crackShake(t),tm=R(t,4);if(tr.length&&tm<=tr[tr.length-1].time)return;shk.push([t,q]);tr.push({time:tm,x:R(q.ox*s,2),y:R(-q.oy*s,2)});sc.push({time:tm,x:R(q.sq,4),y:R(q.sq,4)})};
+    if(S.ant>0)for(let j=0;j<=10;j++)push(S.ant*j/10*0.9999);for(let j=0;j<=60;j++)push(S.ant+j/120);tr.push({time:R(shEnd,4)});sc.push({time:R(shEnd,4)});ab.shake={translate:tr,scale:sc};
     const gE=S.t0max+0.45;for(let j=0;j<=400;j++)gRef=Math.max(gRef,crackGlowI(S.ant+(gE-S.ant)*j/400));
     // the light flickers 30 times a second: each step is a straight line from its start to its end, then a jump
     // value = the layer's own strength, min(1, mul × light), so each picture is drawn at full strength and keyed like the preview's layer
@@ -652,7 +656,9 @@ function buildSpine(){
     const uvs=[],vs=[],tri3=[],edges=[],n=poly.length;
     poly.forEach((q,k)=>{uvs.push(R(q[0]/W,5),R(q[1]/H,5));vs.push(R((q[0]+ox-cx)*s),R((cy-q[1]-oy)*s));edges.push(k*2,((k+1)%n)*2)});
     for(let k=1;k<n-1;k++)tri3.push(0,k,k+1);
-    bones.push({name:id,parent:crk?"shake":"root",x:R((cx-W/2)*s),y:R((H/2-cy)*s)});
+    // a piece that starts falling while the shake still runs hangs on the root and carries the shake in its own keys up to its start (the preview shakes only pieces at rest)
+    const early=crk&&p.t0<shEnd;
+    bones.push({name:id,parent:crk&&!early?"shake":"root",x:R((cx-W/2)*s),y:R((H/2-cy)*s)});
     slots.push(tint?{name:id,bone:id,dark:"000000",attachment:id}:{name:id,bone:id,attachment:id});
     const mesh=path=>({type:"mesh",path,uvs,triangles:tri3,vertices:vs,hull:n,edges,width:iw,height:ih});
     att[id]={[id]:mesh(nm)};if(rnd)att[id][id+"r"]=mesh(nm+"_round");
@@ -661,8 +667,8 @@ function buildSpine(){
     if(crk&&R(p.t0,4)>tA){const pw=Math.max(1,Math.ceil(p.w*s)),ph=Math.max(1,Math.ceil(p.h*s)),line=f=>{const c=mk(pw,ph),x=c.getContext("2d");crackPath(x,[p],cg.far+1,s,-p.x,-p.y);x.lineCap="round";f(x);x.globalAlpha=1;x.globalCompositeOperation="destination-in";x.drawImage(p.c,0,0,p.w*s,p.h*s);return ovTrim(c)},
       put=(sid,T,an,keys)=>{if(!T)return;extra.push({name:an,canvas:T.c});slots.push({name:sid,bone:id,attachment:an,color:"ffffff00"});att[sid]={[an]:{x:R(T.x0+T.w/2-p.w*s/2,2),y:R(p.h*s/2-T.y0-T.h/2,2),width:T.w,height:T.h}};as[sid]={alpha:keys}},t0=R(p.t0,4);
       if(P.crackW>0)put(id+"l",line(x=>crackStroke(x,s)),nm+"_crack"+i,[{time:R(tA,4),value:1,curve:"stepped"},{time:t0,value:0}]);
-      // outer glow drawn at 1/0.55 (its wider stroke then at 0.4, as in the preview) and keyed min(1, 0.55 × light); the white core at full and keyed min(1, light)
-      if(gk){put(id+"lg",line(x=>crackGlowStroke(x,s,1/0.55,1)),nm+"_crackglow"+i,gk(tA,p.t0,0.55));put(id+"lc",line(x=>crackGlowStroke(x,s,1,2)),nm+"_crackcore"+i,gk(tA,p.t0,1))}}
+      // each glow stroke its own picture drawn at full strength and keyed with its own strength in the preview: widest min(1, 0.22 × light), middle min(1, 0.55 × light), white core min(1, light)
+      if(gk){put(id+"lw",line(x=>crackGlowStroke(x,s,1/0.22,1)),nm+"_crackwide"+i,gk(tA,p.t0,0.22));put(id+"lg",line(x=>crackGlowStroke(x,s,1/0.55,4)),nm+"_crackglow"+i,gk(tA,p.t0,0.55));put(id+"lc",line(x=>crackGlowStroke(x,s,1,2)),nm+"_crackcore"+i,gk(tA,p.t0,1))}}
     const dt=p.tEnd-p.t0,t0=R(p.t0,4),t1=R(p.tEnd,4);
     const dx=p.vx*dt*s,y1=-(p.vy*dt+0.5*p.g*dt*dt)*s,va=-p.vy*s,vb=-(p.vy+p.g*dt)*s,ta=R(p.t0+dt/3,4),tb=R(p.t0+2*dt/3,4);
     const b={translate:[{time:t0,curve:[ta,R(dx/3),tb,R(2*dx/3),ta,R(va*dt/3),tb,R(y1-vb*dt/3)]},{time:t1,x:R(dx),y:R(y1)}]};
@@ -671,6 +677,8 @@ function buildSpine(){
     const sh=parts?P.shrink:0,pk=(parts?0.6:0.25)*P.punch;
     if(sh>0||pk>0){const sk=[{time:t0}],kv=(u,m)=>{const v=R((1-sh*u/dt)*m,3);return{time:R(p.t0+u,4),x:v,y:v}};
       if(pk>0&&dt>0.16)sk.push(kv(0.07,1+pk),kv(0.14,1));sk.push({time:t1,x:R(1-sh,3),y:R(1-sh,3)});b.scale=sk}
+    if(early){const bx=(cx-W/2)*s,by=(H/2-cy)*s,pt=[],ps=[];for(const [t,q] of shk){if(t>=p.t0-1e-4)break;pt.push({time:R(t,4),x:R(q.ox*s+(q.sq-1)*bx,2),y:R(-q.oy*s+(q.sq-1)*by,2)});ps.push({time:R(t,4),x:R(q.sq,4),y:R(q.sq,4)})}
+      if(pt.length){const tt=b.translate;if(tt[0].time===0&&pt[0].time===0)tt.shift();b.translate=pt.concat(tt);b.scale=ps.concat(b.scale||[{time:t0}])}}
     ab[id]=b;
     // the slash's white flash at the cut: each half once more, additive, painted white by two-colour tint, fading over 0.1 s (and gone when the halves fly)
     if(P.fx==="slash"&&p.tc!=null){const fa=p.tc,fb=Math.min(p.tc+0.1,p.t0),ka=[{light:"ffffff00",dark:"ffffff",curve:"stepped"}];
@@ -702,10 +710,10 @@ function buildSpine(){
     ks[ks.length-1].value=0;
     tl.alpha=ks;if(rnd)tl.attachment=[{time:t0,name:id+"r"}];
     as[id]=tl;
-    if(gb){let r=0,g=0,b=0,a=0,n=0;const d=gb.data;
+    if(gb&&i%gstep===0){let r=0,g=0,b=0,a=0,n=0;const d=gb.data;
       if(d)for(let y=Math.max(0,Math.floor(p.y));y<Math.min(H,Math.ceil(p.y+p.h));y++)for(let x=Math.max(0,Math.floor(p.x));x<Math.min(W,Math.ceil(p.x+p.w));x++){const o=(y*W+x)*4,al=d[o+3];r+=d[o]*al;g+=d[o+1]*al;b+=d[o+2]*al;a+=al;n++}
       if(a>0){const cv=a/(n*255),tc=P.tintCol,ta=tint?P.tintAmt:0,mix=(v,j)=>v/a*(1-ta)+parseInt(tc.substr(1+j*2,2),16)*ta,col=hx(mix(r,0))+hx(mix(g,1))+hx(mix(b,2)),fm=1-P.flicker*0.5;
-        const gid="g"+i;gslots.push({name:gid,bone:id,attachment:gname,color:col+"00",blend:"additive"});att[gid]={[gname]:{width:gb.cw,height:gb.ch,scaleX:R(p.w*s/gb.bw,4),scaleY:R(p.h*s/gb.bh,4)}};
+        const gid="g"+i;gslots.push({name:gid,bone:id,attachment:gname,color:col+"00",blend:"additive"});att[gid]={[gname]:{width:gb.cw,height:gb.ch,scaleX:R(p.w*s/gb.bw*gup,4),scaleY:R(p.h*s/gb.bh*gup,4)}};
         const gk=[{time:t0,color:col+hx(255*cv*fm)}];for(const [t,al] of p.keys){const tt=R(t,4);if(tt<=gk[gk.length-1].time)continue;gk.push({time:tt,color:col+hx(255*cv*fm*al)})}
         gk[gk.length-1].color=col+"00";as[gid]={rgba:gk}}}
   });
@@ -718,47 +726,50 @@ function buildSpine(){
     bones.push({name:id,parent:"root",x:R((q.x-W/2)*s),y:R((H/2-q.y)*s)});
     bslots.push({name:id+"o",bone:id,attachment:a2,color:"ffffff00",blend:"additive"},{name:id+"i",bone:id,attachment:a1,color:"ffffff00",blend:"additive"});
     att[id+"o"]={[a2]:{width:64,height:64,scaleX:R(sz/64,4),scaleY:R(sz/64,4)}};att[id+"i"]={[a1]:{width:64,height:64,scaleX:R(sz/128,4),scaleY:R(sz/128,4)}};
-    const us=[0,0.1*L];for(let u=1/15;u<L-0.02;u+=1/15)if(u>0.1*L+0.02)us.push(u);us.push(L);us.sort((x,y)=>x-y);
+    // a spark born before 0 (a very small delay) starts at time 0 already part-way through its life: keys from that point, its path sampled
+    const u0=Math.max(0,-q.t0);if(u0>=L-1e-3)return;
+    let us=[0,0.1*L];for(let u=1/15;u<L-0.02;u+=1/15)if(u>0.1*L+0.02)us.push(u);us.push(L);us.sort((x,y)=>x-y);if(u0>0)us=[u0].concat(us.filter(u=>u>u0+1e-3));
     const ao=[],ai=[];
     for(const u of us){const f=u/L,[x,y]=pos(u),al=(1-f)*Math.min(1,f*10)*edgeA(x,y,x,y),tm=R(q.t0+u,4);ao.push({time:tm,value:R(al*0.7,3)});ai.push({time:tm,value:R(al,3)})}
     as[id+"o"]={alpha:ao};as[id+"i"]={alpha:ai};
-    const b={scale:[{time:t0},{time:t1,x:0.5,y:0.5}]};
-    if(q.wob){b.translate=us.map(u=>{const [x,y]=pos(u);return{time:R(q.t0+u,4),x:R((x-q.x)*s),y:R((q.y-y)*s)}})}
+    const v0=R(1-0.5*u0/L,4),b={scale:[u0>0?{time:R(q.t0+u0,4),x:v0,y:v0}:{time:t0},{time:t1,x:0.5,y:0.5}]};
+    if(q.wob||u0>0){b.translate=us.map(u=>{const [x,y]=pos(u);return{time:R(q.t0+u,4),x:R((x-q.x)*s),y:R((q.y-y)*s)}})}
     else{const dx=q.vx*L*s,y1=-(q.vy*L+0.5*q.g*L*L)*s,va=-q.vy*s,vb=-(q.vy+q.g*L)*s,ta=R(q.t0+L/3,4),tb=R(q.t0+2*L/3,4);
       b.translate=[{time:t0,curve:[ta,R(dx/3),tb,R(2*dx/3),ta,R(va*L/3),tb,R(y1-vb*L/3)]},{time:t1,x:R(dx),y:R(y1)}]}
     ab[id]=b});
   // the slash's blade (and the hot line growing along the cut just before it): drawn frame by frame at 30 fps, it lives under a quarter of a second
   if(P.fx==="slash"){const tc=P.delay,T1=0.07,tS=tc-T1,tE=tc+0.16,fw=Math.round((W+2*P.pad)*s),fh=Math.round((H+2*P.pad)*s),g0=slashGeo(),Lb=Math.hypot(W,H)/2+P.pad*0.5,X=(P.pad+g0.c[0])*s,Y=(P.pad+g0.c[1])*s,ak=[{name:null}],ba={};
-    for(let i=0;;i++){const t=tS+i/30;if(t>=tE)break;const c=mk(fw,fh),g=c.getContext("2d");g.lineCap=g.lineJoin="round";
+    const c=mk(fw,fh),g=c.getContext("2d");
+    for(let i=0;;i++){const t=tS+i/30;if(t>=tE)break;g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation="source-over";g.clearRect(0,0,fw,fh);g.lineCap=g.lineJoin="round";
       if(t<tc){const head=P.ease==="lin"?c01((t-tS)/T1):outCubic((t-tS)/T1);if(head>0){slashHot(g,X-g0.d[0]*Lb*s,Y-g0.d[1]*Lb*s,X+g0.d[0]*Lb*s*(2*head-1),Y+g0.d[1]*Lb*s*(2*head-1),slashFl(t),s,false);
         g.globalCompositeOperation="destination-in";g.drawImage(S.src,P.pad*s,P.pad*s,W*s,H*s);g.globalCompositeOperation="source-over"}}
       slashBlade(g,t,s);const T=ovTrim(c),tm=R(Math.max(0,t),4);
       if(!T){if(ak[ak.length-1].name!==null)ak.push({time:tm,name:null});continue}
-      const an=nm+"_blade_"+i;extra.push({name:an,canvas:T.c});ba[an]=ovAtt(T);if(tm>(ak[ak.length-1].time||-1))ak.push({time:tm,name:an});else ak[ak.length-1].name=an}
+      const an=nm+"_blade_"+i;extra.push({name:an,canvas:T.c});ba[an]=ovAtt(T);if(tm>(ak[ak.length-1].time??0))ak.push({time:tm,name:an});else ak[ak.length-1].name=an}
     if(ak.length>1){if(ak[ak.length-1].name!==null)ak.push({time:R(tE,4),name:null});bones.push({name:"blade",parent:"root"});kslots.push({name:"blade",bone:"blade"});att.blade=ba;as.blade={attachment:ak}}}
   // electric bolts: one picture per flicker tick (the zigzag is new every tick), additive, on a bone that follows the front within the tick; the slot's alpha is the bolts' strength
   const vslots=[];
   if(P.fx==="electric"&&P.boltN>0&&P.dir!=="all"&&P.sweep>0){
-    const rate=P.boltRate,ta=P.delay,tb=P.delay+P.sweep,fw=Math.round((W+2*P.pad)*s),fh=Math.round((H+2*P.pad)*s),k0=Math.floor(ta*rate),k1=Math.floor(tb*rate),ak=[{name:null}],tr=[],ba={};
+    const rate=P.boltRate,ta=P.delay,tb=P.delay+P.sweep,fw=Math.round((W+2*P.pad)*s),fh=Math.round((H+2*P.pad)*s),k0=Math.floor(ta*rate),k1=Math.floor(tb*rate),ak=[{name:null}],tr=[],ba={},BC=mk(fw,fh);
     const dpos=(t,F0)=>{const F=boltFront(Math.min(tb-1e-6,Math.max(ta,t)));const d=F?F.pos-F0.pos:0;return F0.hz?{x:0,y:R(-d*s)}:{x:R(d*s),y:0}};
     for(let k=k0;k<=k1;k++){const tA=Math.max(ta,k/rate),tB=Math.min(tb,(k+1)/rate);if(tB-tA<0.0003)continue;const tm=(tA+tB)/2,F=boltFront(tm);
-      const c=F&&F.ext?mk(fw,fh):null;if(c)renderBolts(c.getContext("2d"),tm,s,{tick:k,bsp:1});const T=c&&ovTrim(c);
+      let T=null;if(F&&F.ext){const g=BC.getContext("2d");g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation="source-over";g.clearRect(0,0,fw,fh);renderBolts(g,tm,s,{tick:k,bsp:1});T=ovTrim(BC)}
       if(!T){if(ak[ak.length-1].name!==null)ak.push({time:R(tA,4),name:null});continue}
-      const an=nm+"_bolt_"+(k-k0);extra.push({name:an,canvas:T.c});ba[an]=ovAtt(T);ak.push({time:R(tA,4),name:an});
+      const an=nm+"_bolt_"+(k-k0);extra.push({name:an,canvas:T.c});ba[an]=ovAtt(T);if(R(tA,4)>(ak[ak.length-1].time??0))ak.push({time:R(tA,4),name:an});else ak[ak.length-1].name=an;
       tr.push(Object.assign({time:R(tA,4)},dpos(tA,F)),Object.assign({time:R(tB-0.0001,4)},dpos(tB,F)))}
     if(ak.length>1){if(ak[ak.length-1].name!==null)ak.push({time:R(tb,4),name:null});
-      const al=[];for(let t=ta;;t+=1/30){const tt=Math.min(t,tb),F=boltFront(Math.min(tb-1e-6,tt)),v=F&&F.bsp>=0.06?F.bsp:0;al.push({time:R(tt,4),value:R(v,3)});if(tt>=tb)break}
+      const al=[],na=Math.ceil((tb-ta)*30-1e-9);for(let j=0;j<=na;j++){const tt=j===na?tb:ta+j/30,F=boltFront(Math.min(tb-1e-6,tt)),v=F&&F.bsp>=0.06?F.bsp:0;al.push({time:R(tt,4),value:R(v,3)})}
       bones.push({name:"bolts",parent:"root"});vslots.push({name:"bolts",bone:"bolts",blend:"additive"});att.bolts=ba;as.bolts={attachment:ak,alpha:al};ab.bolts={translate:tr}}}
   if(crk){const pad=P.pad,fw=Math.ceil((W+2*pad)*s),fh=Math.ceil((H+2*pad)*s);
     // while the cracks spread, the lines over the whole picture as a short sequence on the shake bone, 30 pictures a second
-    if(P.crackTime>0&&(P.crackW>0||gk)){const ak=[],ba={},n=Math.ceil(P.crackTime*30);
-      for(let j=0;j<n;j++){const ta=S.ant+j/30,tm=Math.min(tA,ta+1/60),Rr=crackR(tm),gI=crackGlowI(tm);if(Rr<0)continue;const c=mk(fw,fh),x=c.getContext("2d");
+    if(P.crackTime>0&&(P.crackW>0||gk)){const ak=[],ba={},n=Math.ceil(P.crackTime*30),c=mk(fw,fh),x=c.getContext("2d");
+      for(let j=0;j<n;j++){const ta=S.ant+j/30,tm=Math.min(tA,ta+1/60),Rr=crackR(tm),gI=crackGlowI(tm);if(Rr<0)continue;x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;x.globalCompositeOperation="source-over";x.clearRect(0,0,fw,fh);
         crackPath(x,S.order,Rr,s,pad,pad);x.lineCap="round";crackStroke(x,s);if(gI>0.01)crackGlowStroke(x,s,gI);x.globalAlpha=1;x.globalCompositeOperation="destination-in";x.drawImage(S.src,pad*s,pad*s,W*s,H*s);
         const T=ovTrim(c),an=nm+"_cracks_"+j;if(!T){ak.push({time:R(ta,4),name:null});continue}extra.push({name:an,canvas:T.c});ba[an]=ovAtt(T);ak.push({time:R(ta,4),name:an})}
       if(ak.some(k=>k.name)){ak.push({time:R(tA,4),name:null});bones.push({name:"cracks",parent:"shake"});kslots.push({name:"cracks",bone:"cracks"});att.cracks=ba;as.cracks={attachment:ak}}}
     // the light behind the picture: each ray a picture on its own bone at the impact point that turns and grows like the preview's; the soft disc over them
     if(gk){const X=(cg.ix-W/2)*s,Y=(H/2-cg.iy)*s,tS=S.ant,tE=S.t0max+0.45,Lm=Math.max(W,H)/2+pad,rc=rgb(P.crGlowCol),col=a=>"rgba("+rc[0]+","+rc[1]+","+rc[2]+","+a+")";
-      if(P.crRays>0){const g0=S.ant+P.crackTime*0.4,gs=[];for(let j=0;j<=12;j++){const t=g0+0.35*j/12,v=R(crackGrow(t),4);gs.push({time:R(t,4),x:v,y:v})}gs.unshift({time:0,x:0,y:0,curve:"stepped"});
+      if(P.crRays>0){const g0=S.ant+P.crackTime*0.4,gs=[];for(let j=0;j<=12;j++){const t=g0+0.35*j/12,v=R(crackGrow(t),4);gs.push({time:R(t,4),x:v,y:v})}if(gs[0].time>0)gs.unshift({time:0,x:0,y:0,curve:"stepped"});
         for(let i=0;i<P.crRays;i++){const r=crackRay(i,0,s),cw=Math.max(2,Math.ceil(r.l)+2),hh=Math.max(1,Math.ceil(r.l*Math.sin(r.hw))+1),ch=2*hh,c=mk(cw,ch),x=c.getContext("2d"),g=x.createRadialGradient(0,hh,0,0,hh,r.L);
           g.addColorStop(0,col(1));g.addColorStop(0.45,col(0.8/1.2));g.addColorStop(1,col(0));x.beginPath();x.moveTo(0,hh);x.lineTo(Math.cos(-r.hw)*r.l,hh+Math.sin(-r.hw)*r.l);x.lineTo(Math.cos(r.hw)*r.l,hh+Math.sin(r.hw)*r.l);x.closePath();x.fillStyle=g;x.fill();
           const id="crray"+i,an=nm+"_ray"+i,deg=t=>R(-crackRay(i,t,s).a*180/Math.PI,3);extra.push({name:an,canvas:c});bones.push({name:id,parent:"root",x:R(X,2),y:R(Y,2)});

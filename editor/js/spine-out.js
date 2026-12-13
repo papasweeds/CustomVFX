@@ -12,7 +12,8 @@ function spPadEnd(j,T){if(!T)return j;let mx=0;const walk=v=>{if(Array.isArray(v
     const free=["rotate","translate","scale","shear"].find(c=>!B[c]&&!B[c+"x"]&&!B[c+"y"]);if(free){B[free]=[{time:tt}];continue}
     const R=B.rotate,last=R[R.length-1];if(last&&typeof last==="object"){const c=JSON.parse(JSON.stringify(last));delete c.curve;c.time=tt;R.push(c)}}return j}
 // kind: "seq" (frames + rigid parts on bones), "bones" (built-in effect as bones), "sp" (a loaded Spine file with the panel edits)
-async function spModel(kind){use(cur);const f=FX[P.fx];
+async function spModel(kind){ensure(cur); // a change made this frame is rebuilt before the export reads the pieces
+  const f=FX[P.fx];
   kind=kind||(f.sp?"sp":spSeqOn()?"seq":"bones");
   if(kind==="sp"){const E=SPFX[f.sp],K=E&&E.K;if(!K||!K.raw)throw new Error("Эффект ещё загружается");const nm=clean(f.name)||"effect",imgs=[],ph=[];
     for(const p in K.img){const im=K.img[p];if(im)(im._ph?ph:imgs).push({name:p,src:im})}

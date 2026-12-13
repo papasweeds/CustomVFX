@@ -470,9 +470,9 @@ function crackPath(ctx,pieces,R,s,ox,oy){const W=S.W,H=S.H,{ix,iy}=crackGeo();ct
       ctx.moveTo((ox+a[0])*s,(oy+a[1])*s);ctx.lineTo((ox+b[0])*s,(oy+b[1])*s)}}}
 function crackStroke(ctx,s){if(P.crackW>0){ctx.save();ctx.translate(s*0.8*IMG.K,s*0.8*IMG.K);ctx.strokeStyle="#ffffff";ctx.globalAlpha=0.3;ctx.lineWidth=P.crackW*s;ctx.stroke();ctx.restore();
   ctx.strokeStyle=P.crackCol;ctx.globalAlpha=1;ctx.lineWidth=P.crackW*s;ctx.stroke()}}
-// the glow over the crack lines: two wide strokes in the light's colour (outer) and a thin white core; parts: 1 outer, 2 core, 3 both
-function crackGlowStroke(ctx,s,gI,parts){parts=parts||3;ctx.lineJoin="round";
-  if(parts&1){ctx.strokeStyle=P.crGlowCol;ctx.globalAlpha=Math.min(1,0.22*gI);ctx.lineWidth=P.crGlowW*3.2*s;ctx.stroke();ctx.globalAlpha=Math.min(1,0.55*gI);ctx.lineWidth=P.crGlowW*1.3*s;ctx.stroke()}
+// the glow over the crack lines: two wide strokes in the light's colour and a thin white core; parts (bits): 1 widest stroke, 4 middle stroke, 2 white core, 7 all
+function crackGlowStroke(ctx,s,gI,parts){parts=parts||7;ctx.lineJoin="round";
+  if(parts&5)ctx.strokeStyle=P.crGlowCol;if(parts&1){ctx.globalAlpha=Math.min(1,0.22*gI);ctx.lineWidth=P.crGlowW*3.2*s;ctx.stroke()}if(parts&4){ctx.globalAlpha=Math.min(1,0.55*gI);ctx.lineWidth=P.crGlowW*1.3*s;ctx.stroke()}
   if(parts&2){ctx.strokeStyle="#ffffff";ctx.globalAlpha=Math.min(1,gI);ctx.lineWidth=Math.max(1,P.crGlowW*0.38*s);ctx.stroke()}}
 function crackLight(ctx,t,s,gI,rays,disc){const pad=P.pad,W=S.W,H=S.H,{ix,iy}=crackGeo(),X=(pad+ix)*s,Y=(pad+iy)*s,Lm=Math.max(W,H)/2+pad,grow=crackGrow(t),rc=rgb(P.crGlowCol),col=a=>"rgba("+rc[0]+","+rc[1]+","+rc[2]+","+a+")";
   if(rays&&P.crRays>0&&grow>0){const L=Lm*P.crRayLen*s,g=ctx.createRadialGradient(X,Y,0,X,Y,L);g.addColorStop(0,col(Math.min(1,1.2*gI)));g.addColorStop(0.45,col(Math.min(1,0.8*gI)));g.addColorStop(1,col(0));
