@@ -128,8 +128,8 @@ function stats(){
   let h="Картинка <b>"+S.W+"×"+S.H+"</b>";
   if(FALL.includes(P.fx))h+=" · "+(P.fx==="crack"?"осколков":"частиц")+" <b>"+n+"</b>";
   h+=" · длительность <b>"+S.duration.toFixed(2)+" c</b> · спрайт-лист <b>"+L.n+"</b> кадров, <b>"+L.w+"×"+L.h+"</b>";
-  if(FX[P.fx].spine&&FALL.includes(P.fx)){const per=P.fx==="crack"?900:760+(P.tintAmt>0?260:0)+(P.round>0?330:0)+(P.punch>0?120:0)+(P.pspin>0?70:0),mb=n*per/1e6;
-    h+=" · Spine: <b>"+(n+1)+"</b> костей, ≈<b>"+mb.toFixed(2)+" МБ</b> JSON — "+(n<=300?"лёгкий":n<=800?"средний":"<span class='warn'>тяжёлый, уменьши «Макс. частиц»</span>")}
+  if(FX[P.fx].spine&&FALL.includes(P.fx)){const per=P.fx==="crack"?900:760+(P.tintAmt>0?260:0)+(P.round>0?330:0)+(P.punch>0?120:0)+(P.pspin>0?70:0),nb=S.blobs.length,mb=(n*per+S.blobs.reduce((m,q)=>m+(q.wob?1350:950),0))/1e6,nt=n+nb; // sparks and flames go in as a bone with two slots each
+    h+=" · Spine: <b>"+(nt+1)+"</b> костей, ≈<b>"+mb.toFixed(2)+" МБ</b> JSON — "+(nt<=300?"лёгкий":nt<=800?"средний":"<span class='warn'>тяжёлый, уменьши «Макс. частиц»"+(nb?" или число искр и языков":"")+"</span>")}
   if(L.w>8192||L.h>8192)h+=$("pack").checked?" · <span class='warn'>одним листом больше 8192 — выгрузится несколькими листами</span>":" · <span class='warn'>лист больше 8192 — уменьши Scale или FPS или включи плотную упаковку</span>";
   if(PQ<1)h+=" · превью <b>"+Math.round(PQ*100)+"%</b> — качество снижено ради плавности, на паузе и в экспорте полное";$("stats").innerHTML=h;
 }
@@ -582,7 +582,9 @@ function buildSpine(){
   const parts=isParts(),rnd=parts&&P.round>0,tint=parts&&P.tintAmt>0;let C="ffffff";
   const glowOn=parts&&P.glow>0,gstep=Math.max(1,Math.ceil(S.order.length/140)),gslots=[],gname=nm+"_glow",extra=[];
   if(glowOn){const gc=mk(64,64),gx=gc.getContext("2d"),gg=gx.createRadialGradient(32,32,0,32,32,32);gg.addColorStop(0,"rgba(255,255,255,1)");gg.addColorStop(0.4,"rgba(255,255,255,0.45)");gg.addColorStop(1,"rgba(255,255,255,0)");gx.fillStyle=gg;gx.fillRect(0,0,64,64);extra.push({name:gname,canvas:gc})}
-  if(tint){const c=P.tintCol,m=i=>255+(parseInt(c.substr(1+i*2,2),16)-255)*P.tintAmt;C=hx(m(0))+hx(m(1))+hx(m(2))}
+  // the preview paints the tint over the piece (picture × (1 − amount) + colour × amount); in Spine that is two-colour tint:
+  // light = 1 − amount + colour × amount, dark = colour × amount. A runtime without tint black keeps the light colour alone, as before
+  let DK="000000";if(tint){const c=P.tintCol,v=i=>parseInt(c.substr(1+i*2,2),16)*P.tintAmt,m=i=>255-255*P.tintAmt+v(i);C=hx(m(0))+hx(m(1))+hx(m(2));DK=hx(v(0))+hx(v(1))+hx(v(2))}
   const bones=[{name:"root"}],slots=[],att={},ab={},as={};
   S.order.forEach((p,i)=>{
     const id="p"+i,cx=p.x+p.w/2,cy=p.y+p.h/2,ox=p.cr?p.cr[0]:0,oy=p.cr?p.cr[1]:0;
@@ -591,7 +593,7 @@ function buildSpine(){
     poly.forEach((q,k)=>{uvs.push(R(q[0]/W,5),R(q[1]/H,5));vs.push(R((q[0]+ox-cx)*s),R((cy-q[1]-oy)*s));edges.push(k*2,((k+1)%n)*2)});
     for(let k=1;k<n-1;k++)tri3.push(0,k,k+1);
     bones.push({name:id,parent:"root",x:R((cx-W/2)*s),y:R((H/2-cy)*s)});
-    slots.push({name:id,bone:id,attachment:id});
+    slots.push(tint?{name:id,bone:id,dark:"000000",attachment:id}:{name:id,bone:id,attachment:id});
     const mesh=path=>({type:"mesh",path,uvs,triangles:tri3,vertices:vs,hull:n,edges,width:iw,height:ih});
     att[id]={[id]:mesh(nm)};if(rnd)att[id][id+"r"]=mesh(nm+"_round");
     const dt=p.tEnd-p.t0,t0=R(p.t0,4),t1=R(p.tEnd,4);
@@ -604,17 +606,35 @@ function buildSpine(){
       if(pk>0&&dt>0.16)sk.push(kv(0.07,1+pk),kv(0.14,1));sk.push({time:t1,x:R(1-sh,3),y:R(1-sh,3)});b.scale=sk}
     ab[id]=b;
     const ks=[],tl={};let prev=-1;
-    if(tint){if(P.heat>0&&p.t0-P.heat>0){prev=R(p.t0-P.heat,4);ks.push({time:prev,color:"ffffffff"})}if(t0>prev){prev=t0;ks.push({time:t0,color:C+"ff"})}}
-    for(const [t,a] of p.keys){const tt=R(t,4);if(tt<=prev)continue;prev=tt;ks.push(tint?{time:tt,color:C+hx(a*255)}:{time:tt,value:R(a,3)})}
-    if(ks.length<2)ks.push(tint?{time:R(prev+0.0001,4),color:C+"00"}:{time:R(prev+0.0001,4),value:0});
-    const l=ks[ks.length-1];if(tint)l.color=C+"00";else l.value=0;
-    tl[tint?"rgba":"alpha"]=ks;if(rnd)tl.attachment=[{time:t0,name:id+"r"}];
+    if(tint){if(P.heat>0&&p.t0-P.heat>0){prev=R(p.t0-P.heat,4);ks.push({time:prev,light:"ffffffff",dark:"000000"})}if(t0>prev){prev=t0;ks.push({time:t0,light:C+"ff",dark:DK})}}
+    for(const [t,a] of p.keys){const tt=R(t,4);if(tt<=prev)continue;prev=tt;ks.push(tint?{time:tt,light:C+hx(a*255),dark:DK}:{time:tt,value:R(a,3)})}
+    if(ks.length<2)ks.push(tint?{time:R(prev+0.0001,4),light:C+"00",dark:DK}:{time:R(prev+0.0001,4),value:0});
+    const l=ks[ks.length-1];if(tint)l.light=C+"00";else l.value=0;
+    tl[tint?"rgba2":"alpha"]=ks;if(rnd)tl.attachment=[{time:t0,name:id+"r"}];
     as[id]=tl;
-    if(glowOn&&i%gstep===0&&dt>0.12){const gid="g"+i,k=R((p.w+P.glowR*3)*Math.sqrt(gstep)*s/64,3);
+    if(glowOn&&i%gstep===0&&dt>0.12){const gid="g"+i,k=R((p.w+P.glowR*1.5)*Math.pow(gstep,0.25)*s/64,3);
       gslots.push({name:gid,bone:id,attachment:gname,color:C+"00",blend:"additive"});att[gid]={[gname]:{width:64,height:64,scaleX:k,scaleY:k}};
       as[gid]={alpha:[{time:t0,value:0},{time:R(p.t0+0.06,4),value:R(Math.min(1,P.glow*0.6),3)},{time:t1,value:0}]}}
   });
-  return spineWrap(bones,slots.concat(gslots),att,{slots:as,bones:ab},iw,ih,rnd,extra);
+  // sparks and flames (electric, fire, slash): a bone each with two additive slots, the soft edge colour and the small bright core, drawn over the pieces as in the preview
+  const bslots=[],bimg={};
+  S.blobs.forEach((q,i)=>{
+    const id="b"+i,t0=R(q.t0,4),t1=R(q.t0+q.life,4),L=q.life,sz=q.size*s;if(!(L>0)||!(sz>0))return;
+    const pic=c=>{const h=hex6(c);if(!bimg[h]){bimg[h]=nm+"_blob_"+h.slice(1);extra.push({name:bimg[h],canvas:sprite(h)})}return bimg[h]};
+    const a2=pic(q.c2),a1=pic(q.c1),pos=u=>[q.x+q.vx*u+Math.sin(u*9+q.ph)*q.wob,q.y+q.vy*u+0.5*q.g*u*u];
+    bones.push({name:id,parent:"root",x:R((q.x-W/2)*s),y:R((H/2-q.y)*s)});
+    bslots.push({name:id+"o",bone:id,attachment:a2,color:"ffffff00",blend:"additive"},{name:id+"i",bone:id,attachment:a1,color:"ffffff00",blend:"additive"});
+    att[id+"o"]={[a2]:{width:64,height:64,scaleX:R(sz/64,4),scaleY:R(sz/64,4)}};att[id+"i"]={[a1]:{width:64,height:64,scaleX:R(sz/128,4),scaleY:R(sz/128,4)}};
+    const us=[0,0.1*L];for(let u=1/15;u<L-0.02;u+=1/15)if(u>0.1*L+0.02)us.push(u);us.push(L);us.sort((x,y)=>x-y);
+    const ao=[],ai=[];
+    for(const u of us){const f=u/L,[x,y]=pos(u),al=(1-f)*Math.min(1,f*10)*edgeA(x,y,x,y),tm=R(q.t0+u,4);ao.push({time:tm,value:R(al*0.7,3)});ai.push({time:tm,value:R(al,3)})}
+    as[id+"o"]={alpha:ao};as[id+"i"]={alpha:ai};
+    const b={scale:[{time:t0},{time:t1,x:0.5,y:0.5}]};
+    if(q.wob){b.translate=us.map(u=>{const [x,y]=pos(u);return{time:R(q.t0+u,4),x:R((x-q.x)*s),y:R((q.y-y)*s)}})}
+    else{const dx=q.vx*L*s,y1=-(q.vy*L+0.5*q.g*L*L)*s,va=-q.vy*s,vb=-(q.vy+q.g*L)*s,ta=R(q.t0+L/3,4),tb=R(q.t0+2*L/3,4);
+      b.translate=[{time:t0,curve:[ta,R(dx/3),tb,R(2*dx/3),ta,R(va*L/3),tb,R(y1-vb*L/3)]},{time:t1,x:R(dx),y:R(y1)}]}
+    ab[id]=b});
+  return spineWrap(bones,slots.concat(gslots,bslots),att,{slots:as,bones:ab},iw,ih,rnd,extra);
 }
 function buildRaw(){
   return{meta:{app:"particle-dissolve",version:"3.0",effect:P.fx,image:IMG.name+".png",width:S.W,height:S.H,scale:P.scale,cell:P.cell,padding:P.pad,softness:softPx(),duration:R(S.duration,4),fps:P.fps,
