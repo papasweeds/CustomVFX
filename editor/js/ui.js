@@ -50,7 +50,8 @@ function trNode(n){if(li<0)return;
   for(const a of ["title","placeholder","aria-label"]){const v=n.getAttribute&&n.getAttribute(a);if(v&&D[v])n.setAttribute(a,D[v][li])}
   n.childNodes.forEach(trNode)}
 if(li>=0){trNode(document.body);new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(trNode))).observe(document.body,{childList:true,subtree:true})}
-PR.on.push((p,langChanged)=>{if(langChanged)location.reload()});
+// a new language needs a reload; inside the site the whole page reloads (header too), and a change from another tab waits for the next visit
+PR.on.push((p,langChanged,remote)=>{if(!langChanged||remote)return;if(parent!==window)try{parent.postMessage({cvfx:"lang"},location.origin);return}catch(e){}location.reload()});
 
 /* ---------- tiny UI sounds ---------- */
 let AC=null;

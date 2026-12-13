@@ -44,8 +44,9 @@
     get(st,id){return this.run(st,"readonly",s=>s.get(id)).catch(()=>null)},put(st,o){return this.run(st,"readwrite",s=>s.put(o)).catch(()=>null)},del(st,id){return this.run(st,"readwrite",s=>s.delete(id)).catch(()=>null)},
     all(st){return this.run(st,"readonly",s=>s.getAll()).catch(()=>[])}};
   const SYMS={};let symsP=null;// id -> {blob,at,applied}; given to the editor the first time the effect is drawn
-  const syms=()=>symsP||(symsP=DB.all("sym").then(a=>{(a||[]).forEach(o=>{if(o&&o.id&&o.blob)SYMS[o.id]={blob:o.blob,at:o.at||0,applied:false}})}));
-  async function symReady(id){await syms();const s=SYMS[id],A=api();if(s&&!s.applied&&A){await A.setSym(id,s.blob);s.applied=true}}
+  const syms=()=>symsP||(symsP=DB.all("sym").then(a=>{(a||[]).forEach(o=>{if(o&&o.id&&o.blob)SYMS[o.id]={blob:o.blob,at:o.at||0,applied:null}})}));
+  // applied holds the editor instance that has the symbol, so a reloaded editor gets it again
+  async function symReady(id){await syms();const s=SYMS[id],A=api();if(s&&s.applied!==A&&A){await A.setSym(id,s.blob);s.applied=A}}
   setTimeout(()=>{try{if(localStorage.getItem("cvfx.fxlib.pclean")==="1")return;DB.run("poster","readwrite",s=>{const rq=s.openCursor();rq.onsuccess=()=>{const c=rq.result;if(!c)return;if(String(c.key).includes("|"))c.delete();c.continue()};return null}).then(()=>{try{localStorage.setItem("cvfx.fxlib.pclean","1")}catch(e){}}).catch(()=>{})}catch(e){}},8000);
   const pkey=it=>it.id+"|"+PV+"|"+(it.v||"")+"|"+(SYMS[it.id]?SYMS[it.id].at:0);
   // ---- names and categories (a name given here wins over the editor's and library.json's)
@@ -130,7 +131,7 @@
     const u=URL.createObjectURL(f);try{const im=new Image();im.src=u;await im.decode();const w=im.naturalWidth||512,h=im.naturalHeight||512,k=Math.min(1024/Math.max(w,h),4),c=document.createElement("canvas");
       c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(h*k));c.getContext("2d").drawImage(im,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(r,"image/png"))}catch(e){return null}finally{URL.revokeObjectURL(u)}}
   function pickSym(it){const f=el("input");f.type="file";f.accept="image/*";f.onchange=async()=>{const file=f.files[0];if(!file||!/^image\//.test(file.type))return;const b=await asRaster(file);if(b)setSym(it,b);else toast(t("Не удалось открыть картинку"))};f.click()}
-  async function setSym(it,blob){await syms();if(blob){const at=Date.now();SYMS[it.id]={blob,at,applied:false};await DB.put("sym",{id:it.id,blob,at})}else{delete SYMS[it.id];await DB.del("sym",it.id);const A=api();if(A)try{await A.setSym(it.id,null)}catch(e){}}
+  async function setSym(it,blob){await syms();if(blob){const at=Date.now();SYMS[it.id]={blob,at,applied:null};await DB.put("sym",{id:it.id,blob,at})}else{delete SYMS[it.id];await DB.del("sym",it.id);const A=api();if(A)try{await A.setSym(it.id,null)}catch(e){}}
     if(/^blob:/.test(PIC[it.id]||""))URL.revokeObjectURL(PIC[it.id]);delete PIC[it.id];host.querySelectorAll(".fl-card").forEach(c=>{if(c.dataset.id===it.id){const im=c.querySelector(".fl-pic img");if(im)im.remove();c.querySelector(".fl-pic").classList.add("ph");c.classList.toggle("own",!!blob)}});
     if(PVW&&PVW.it===it)openPv(it);want(it);toast("«"+nameOf(it)+"»: "+(blob?t("свой символ")+" ✓":t("символ убран")))}
   function longPress(a,fn){let tm=0;a.addEventListener("touchstart",e=>{const p=e.touches[0];tm=setTimeout(()=>{tm=-1;fn(p.clientX,p.clientY)},520)},{passive:true});a.addEventListener("touchend",e=>{if(tm===-1){e.preventDefault();tm=0}else{clearTimeout(tm);tm=0}});a.addEventListener("touchmove",()=>{if(tm>0){clearTimeout(tm);tm=0}},{passive:true})}

@@ -20,5 +20,6 @@
   let cur=load();apply(cur);
   const api=window.CVFX_PREFS={DEF,on:[],get:()=>Object.assign({},cur),
     set(patch){const lang=cur.lang;cur=Object.assign({},cur,patch);try{localStorage.setItem(KEY,JSON.stringify(cur))}catch(e){}apply(cur);api.on.forEach(f=>f(cur,cur.lang!==lang))}};
-  addEventListener("storage",e=>{if(e.key!==KEY)return;const lang=cur.lang;cur=load();apply(cur);api.on.forEach(f=>f(cur,cur.lang!==lang))});
+  // a change made in another tab or frame: the third argument says so, so a page does not reload and lose its work because of another tab
+  addEventListener("storage",e=>{if(e.key!==KEY)return;const lang=cur.lang;cur=load();apply(cur);api.on.forEach(f=>f(cur,cur.lang!==lang,true))});
 })();

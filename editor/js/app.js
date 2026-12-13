@@ -276,7 +276,7 @@ async function unzip(buf){const dv=new DataView(buf),u8=new Uint8Array(buf),out=
 function addLocalTile(id){applyFx(id);addTile(id);tiles[id].g=7;galSec[7].lastChild.appendChild(tiles[id].el);galFilter();selectFx(id)}
 // ----- taking in effects: a file, several files, a folder or a zip, dropped on the preview or picked with "+"
 const UDB={open(){return this.p||(this.p=new Promise((res,rej)=>{const r=indexedDB.open("cvfx",1);r.onupgradeneeded=()=>r.result.createObjectStore("fx",{keyPath:"id"});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}))},
-  async tx(mode,fn){const db=await this.open();return new Promise((res,rej)=>{const t=db.transaction("fx",mode),q=fn(t.objectStore("fx"));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error)})},
+  async tx(mode,fn){const db=await this.open();return new Promise((res,rej)=>{const t=db.transaction("fx",mode),q=fn(t.objectStore("fx"));t.oncomplete=()=>res(q&&q.result);t.onerror=t.onabort=()=>rej(t.error||new Error("aborted"))})},
   put(o){return this.tx("readwrite",s=>s.put(o))},del(id){return this.tx("readwrite",s=>s.delete(id))},all(){return this.tx("readonly",s=>s.getAll())}};
 function askAdd(title,info){return new Promise(res=>{const d=$("fxdlg");if(d.open){toast("Сначала ответьте на открытый вопрос",1);return res(null)}$("fxh").textContent=title;$("fxtxt").textContent=info;d.returnValue="";d.onclose=()=>res(d.returnValue==="add"||d.returnValue==="once"?d.returnValue:null);d.showModal()})}
 async function userSpine(rec,sel){const K=await spBuild(rec.json,rec.imgs),id=registerSp({id:rec.id,name:rec.name,duration:K.dur,group:"user"},K);

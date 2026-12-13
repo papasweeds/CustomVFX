@@ -28,7 +28,7 @@
   };
   window.cvfxRename=function(node,value,save){if(!node||node.querySelector("input"))return;const keep=node.textContent,i=el("input","rn-in");i.value=value;i.maxLength=120;i.setAttribute("aria-label",t("Переименовать"));
     let done=false;const end=ok=>{if(done)return;done=true;const v=i.value.trim();i.remove();node.textContent=ok&&v&&v!==value?v:keep;if(ok&&v&&v!==value)save(v)};
-    const back=()=>{const h=node.closest("[tabindex]");if(h&&document.body.contains(h))h.focus({preventScroll:true})};
+    const was=document.activeElement,back=()=>{const h=node.closest("[tabindex]")||(was&&was!==document.body&&was.isConnected?was:null);if(h&&document.body.contains(h))h.focus({preventScroll:true})};
     i.onkeydown=e=>{e.stopPropagation();if(e.isComposing||e.keyCode===229)return;if(e.key==="Enter"){e.preventDefault();end(true);back()}else if(e.key==="Escape"){e.preventDefault();end(false);back()}};i.onblur=()=>{if(document.hasFocus())end(true)};
     ["click","pointerdown","dblclick","dragstart"].forEach(ev=>i.addEventListener(ev,e=>e.stopPropagation()));
     node.textContent="";node.appendChild(i);i.focus();i.select()};
