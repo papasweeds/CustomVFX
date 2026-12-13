@@ -659,12 +659,14 @@ async function buildSpineSeq(){use(cur);const L=sheetLayout(),fps=P.fps,sc=P.sca
     for(let ci=2;ci<keys.length;ci++){const a=keys[ai],c=keys[ci];let bad=false;for(let j=ai+1;j<ci&&!bad;j++){const b=keys[j],u=(b.time-a.time)/((c.time-a.time)||1);bad=fs.some((f,k)=>Math.abs(a[f]+(c[f]-a[f])*u-b[f])>eps[k])}
       if(bad){ai=ci-1;out.push(keys[ai])}}
     out.push(keys[keys.length-1]);return out};
+  // the frames kept for all tracks together stay within what a browser tab can hold (each timeline layer adds its own frames)
+  let keptPx=0;
   for(const tk of tracks){const seen=new Map(),keys=[],recs=[],timg=[],tatt={};let last;
     const step=tk.step||1,es=tk.es||1;let prev=null;
     for(let i=0;i<L.n;i++){if(step>1&&i%step){recs.push(prev);if(++done%3===0){say("Spine: кадр "+done+" из "+L.n*tracks.length);await nextFrame()}continue}use(cur);KSOLO=tk.solo;try{fc.setTransform(1,0,0,1,0,0);fc.clearRect(0,0,L.fw,L.fh);(tk.draw||(tk.solo==null?render:renderOne))(fc,rt(frameT(i)),sc)}finally{KSOLO=null;use(cur)}
       const d=fc.getImageData(0,0,L.fw,L.fh).data;let x0=L.fw,y0=L.fh,x1=-1,y1=-1;for(let y=0,p=3;y<L.fh;y++)for(let x=0;x<L.fw;x++,p+=4)if(d[p]>2){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
       let name=null,rec=null;if(x1>=0){const w=x1-x0+1,h=y1-y0+1,u=new Uint32Array(d.buffer,d.byteOffset,d.length>>2);let hsh=2166136261>>>0;for(let y=y0;y<=y1;y++){const r=y*L.fw;for(let x=x0;x<=x1;x++){hsh^=u[r+x];hsh=Math.imul(hsh,16777619)>>>0}}const hk=hsh+"_"+x0+"_"+y0+"_"+w+"_"+h;name=seen.get(hk);
-        if(!name){name=tk.name+"/"+tk.name+"_"+seen.size;seen.set(hk,name);const c=spCut(fr,x0,y0,w,h,es);timg.push({name,canvas:c,x0,y0,w,h});tatt[name]=spAttSz({x:R(x0+w/2-L.fw/2),y:R(L.fh/2-(y0+h/2))},c,w,h)}
+        if(!name){name=tk.name+"/"+tk.name+"_"+seen.size;seen.set(hk,name);const c=spCut(fr,x0,y0,w,h,es);if((keptPx+=c.width*c.height)>200e6)throw new Error("Слишком много разных кадров для Spine — уменьшите Scale, FPS или число слоёв на шкале");timg.push({name,canvas:c,x0,y0,w,h});tatt[name]=spAttSz({x:R(x0+w/2-L.fw/2),y:R(L.fh/2-(y0+h/2))},c,w,h)}
         gx.clearRect(0,0,gw,gh);gx.drawImage(fr,0,0,gw,gh);const g=gx.getImageData(0,0,gw,gh).data,al=new Uint8Array(gw*gh);let m=0,sx=0,sy=0;for(let q=0,y=0;y<gh;y++)for(let x=0;x<gw;x++,q++){const v=g[q*4+3];al[q]=v;m+=v;sx+=v*(x+0.5);sy+=v*(y+0.5)}
         if(m>0){const cx=sx/m,cy=sy/m;let rr=0;for(let q=0,y=0;y<gh;y++)for(let x=0;x<gw;x++,q++){const dx=(x+0.5-cx)*kx,dy=(y+0.5-cy)*ky;rr+=al[q]*(dx*dx+dy*dy)}rec={i,al,g:new Uint8ClampedArray(g),m,cx,cy,r:Math.sqrt(rr/m),name}}}
       recs.push(rec);prev=rec;if(name!==last||!keys.length){keys.push(i?{time:tm(i),name}:{name});last=name}
