@@ -75,14 +75,19 @@ function spEdits(E){if(E.edSrc!==P.spEd||!E.ed){E.edSrc=P.spEd;let ed={};try{ed=
 function spDur(E){const K=E.K;if(!K)return E.m.duration||2;const edd=spEdits(E),an=edd.an||{};if(E.ov&&E.ov.solo){const A=K.anims.find(a=>a.name===E.ov.solo),o=an[A.name];return Math.max(0.05,A.dur/((o&&o.sp)||1))}let d=0,any=false;for(const A of K.anims){const o=an[A.name];if(o&&o.off)continue;any=true;d=Math.max(d,A.dur/((o&&o.sp)||1)+((o&&o.sh)||0))}return any&&d>0?d:K.dur}
 // writes the edits into a copy of the original skeleton JSON
 function spBake(E){const j=JSON.parse(JSON.stringify(E.K.raw)),ed=spEdits(E),r4=v=>Math.round(v*1e4)/1e4,mul=(hex,c,a)=>{const v=SPL.hex(hex||"ffffffff"),q=c?SPL.hex(c.replace("#","")+"ff"):[1,1,1,1],h=x=>Math.max(0,Math.min(255,Math.round(x*255))).toString(16).padStart(2,"0");return h(v[0]*q[0])+h(v[1]*q[1])+h(v[2]*q[2])+h(v[3]*(a==null?1:a))};
-  // the panel's speed and shift of each animation, and «Растяжение времени ×» for all of them, go into the key times
+  // the panel's speed and shift of each animation, and «Растяжение времени ×» for all of them, go into the key times (and a sequence's frame delay)
   const kT=P.kT>0&&isFinite(P.kT)?P.kT:1;
   for(const n in j.animations||{}){const o=(ed.an&&ed.an[n])||{},A=j.animations[n];if(o.off){delete j.animations[n];continue}const sp=(o.sp||1)/kT,sh=(o.sh||0)*kT;if(Math.abs(sp-1)<1e-9&&!sh)continue;
-    const walk=v=>{if(Array.isArray(v)){for(const k of v)if(k&&typeof k==="object"&&!Array.isArray(k)){if("time" in k||sh)k.time=r4((k.time||0)/sp+sh);if(Array.isArray(k.curve))for(let i=0;i<k.curve.length;i+=2)k.curve[i]=r4(k.curve[i]/sp+sh);for(const q in k)if(q!=="curve"&&q!=="vertices"&&q!=="offsets")walk(k[q])}}else if(v&&typeof v==="object")for(const q in v)walk(v[q])};walk(A)}
+    // with a shift, the preview holds the first key until the animation starts, Spine would show the setup pose there:
+    // a timeline whose first key is at 0 gets a held copy of it at 0 (not events and physics resets, which would fire twice)
+    const hold=(v,nm)=>{const k0=v[0];if(!sh||nm==="events"||nm==="reset"||!k0||typeof k0!=="object"||Array.isArray(k0))return;
+      const c=JSON.parse(JSON.stringify(k0));c.time=0;if(nm==="sequence"){c.mode="hold";delete c.delay}else if(!("name" in c)&&nm!=="drawOrder")c.curve="stepped";else delete c.curve;v.unshift(c)};
+    const walk=(v,nm)=>{if(Array.isArray(v)){const k0=v[0];for(const k of v)if(k&&typeof k==="object"&&!Array.isArray(k)){if("time" in k||sh)k.time=r4((k.time||0)/sp+sh);if(typeof k.delay==="number")k.delay=r4(k.delay/sp);if(Array.isArray(k.curve))for(let i=0;i<k.curve.length;i+=2)k.curve[i]=r4(k.curve[i]/sp+sh);for(const q in k)if(q!=="curve"&&q!=="vertices"&&q!=="offsets")walk(k[q],q)}
+      if(k0&&typeof k0==="object"&&!Array.isArray(k0)&&sh>0&&Math.abs((+k0.time||0)-r4(sh))<1e-9)hold(v,nm)}else if(v&&typeof v==="object")for(const q in v)walk(v[q],q)};walk(A,"")}
   for(const n in ed.sl||{}){const o=ed.sl[n],s=j.slots.find(x=>x.name===n);if(!s)continue;
     if(o.hide){delete s.attachment;for(const an in j.animations||{}){const T=j.animations[an].slots&&j.animations[an].slots[n];if(T)delete T.attachment}}
     if(o.c||o.a!=null){s.color=mul(s.color,o.c,o.a);for(const an in j.animations||{}){const T=j.animations[an].slots&&j.animations[an].slots[n];if(!T)continue;
-      (T.rgba||[]).forEach(k=>{k.color=mul(k.color,o.c,o.a)});(T.rgb||[]).forEach(k=>{k.color=mul((k.color||"ffffff")+"ff",o.c,1).slice(0,6)});if(o.a!=null)(T.alpha||[]).forEach(k=>{k.value=r4((k.value??1)*o.a)})}}}
+      (T.rgba||[]).forEach(k=>{k.color=mul(k.color,o.c,o.a)});(T.rgb||[]).forEach(k=>{k.color=mul((k.color||"ffffff")+"ff",o.c,1).slice(0,6)});(T.rgba2||[]).forEach(k=>{k.light=mul(k.light,o.c,o.a)});(T.rgb2||[]).forEach(k=>{k.light=mul((k.light||"ffffff")+"ff",o.c,1).slice(0,6)});if(o.a!=null)(T.alpha||[]).forEach(k=>{k.value=r4((k.value??1)*o.a)})}}}
   return j}
 function buildSp(){const E=SPFX[P.sp];E.dur=spDur(E);const d=E.dur*P.kT;S.loop=!(P.kPause>0);S.tail=P.kPause>0?P.kPause:0;S.duration=Math.max(0.2,d+S.tail)}
 function renderSp(ctx,t,s,fw,fh){
