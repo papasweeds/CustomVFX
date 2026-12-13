@@ -114,7 +114,22 @@
     const e=await W.createEncoder(mime,MOD[mime]||ENC+(fmt==="mp3"?"mp3.wasm":"ogg.wasm"),m=>{MOD[mime]=m});e.configure(Object.assign({channels:ch,sampleRate:b.sampleRate},QL[ql][fmt]));
     const ds=[];for(let c=0;c<ch;c++)ds.push(b.getChannelData(c));const parts=[];let tot=0;const STEP=1152*32;
     for(let i=0;i<b.length;i+=STEP){const o=e.encode(ds.map(d=>d.subarray(i,Math.min(b.length,i+STEP))));if(o.length){parts.push(o.slice());tot+=o.length}}
-    const f=e.finalize();if(f.length){parts.push(f.slice());tot+=f.length}const out=new Uint8Array(tot);let k=0;for(const p of parts){out.set(p,k);k+=p.length}return out}
+    const f=e.finalize();if(f.length){parts.push(f.slice());tot+=f.length}const out=new Uint8Array(tot);let k=0;for(const p of parts){out.set(p,k);k+=p.length}return fmt==="mp3"?mp3Info(out,b.length):out}
+  // an "Info" frame with a LAME tag in front of the MP3: it records the encoder delay and the padding at the end, so players that read it
+  // (browsers, ffmpeg-based engines) start on the first real sample and stop on the last one; players that don't read it hear one silent frame
+  function mp3Info(m,len){try{if(m.length<4||m[0]!==255||(m[1]&0xE6)!==0xE2)return m;const ver=m[1]>>3&3,v1=ver===3,srI=m[2]>>2&3,brI=m[2]>>4,mono=(m[3]>>6)===3;
+      const SR=[[11025,12000,8000],null,[22050,24000,16000],[44100,48000,32000]][ver],BR=v1?[0,32,40,48,56,64,80,96,112,128,160,192,224,256,320]:[0,8,16,24,32,40,48,56,64,80,96,112,128,144,160];
+      if(!SR||srI>2||!brI||brI>14)return m;const sr=SR[srI],spf=v1?1152:576,size=Math.floor((v1?144000:72000)*BR[brI]/sr),side=v1?(mono?17:32):(mono?9:17),o=4+side;
+      if(size<o+156)return m;
+      let frames=0;for(let i=0;i+4<=m.length;){if(m[i]!==255||(m[i+1]&0xE0)!==0xE0)break;const b2=m[i+2],bi=b2>>4,si=b2>>2&3;if(!bi||bi>14||si>2)break;i+=Math.floor((v1?144000:72000)*BR[bi]/SR[si])+(b2>>1&1);frames++}
+      const delay=576,pad=Math.max(0,Math.min(4095,frames*spf-delay-len));if(!frames||frames*spf<len)return m;
+      const t=new Uint8Array(size),dv=new DataView(t.buffer),w=(at,str)=>{for(let i=0;i<str.length;i++)t[at+i]=str.charCodeAt(i)};
+      t[0]=255;t[1]=m[1]|1;t[2]=m[2]&0xFD;t[3]=m[3];w(o,"Info");dv.setUint32(o+4,15);dv.setUint32(o+8,frames);dv.setUint32(o+12,size+m.length);
+      for(let i=0;i<100;i++)t[o+16+i]=Math.floor(i*256/100);dv.setUint32(o+116,0);
+      const L=o+120;w(L,"LAME3.100");t[L+9]=0;t[L+10]=Math.min(255,Math.round(sr/2*0.92/100));t[L+21]=delay>>4;t[L+22]=(delay&15)<<4|pad>>8;t[L+23]=pad&255;
+      dv.setUint32(L+28,size+m.length);const crc=d=>{let c=0;for(const x of d){c^=x;for(let j=0;j<8;j++)c=c&1?(c>>>1)^0xA001:c>>>1}return c};
+      dv.setUint16(L+32,crc(m));dv.setUint16(L+34,crc(t.subarray(0,L+34)));
+      const r=new Uint8Array(size+m.length);r.set(t,0);r.set(m,size);return r}catch(e){return m}}
   const extOf=it=>((it.local?it.ext:(it.file||"").split(".").pop())||"").toLowerCase();
   async function exportItem(it,fmt,ql){const E=editOf(it),name=safe(it.name)+"."+fmt;
     if(isDef(E)&&extOf(it)===fmt&&!(fmt==="wav"&&ql==="max"))return{name,data:await raw(it)};// untouched sound in its own format: the file as it is
