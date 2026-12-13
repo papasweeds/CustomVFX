@@ -251,7 +251,15 @@ const pStore=()=>{try{localStorage.setItem(PKEY,JSON.stringify(UP))}catch(e){toa
 // presets and settings links: the main effect's values, plus each timeline layer's own values (in layP), so the layers come back as tuned
 function snapOf(p){const o={};for(const k in p){const v=p[k],t=typeof v;if(PSKIP.includes(k)||(t!=="number"&&t!=="string"&&t!=="boolean"))continue;o[k]=pxKey(k)&&t==="number"?+(v/IMG.K).toFixed(3):v}return o}
 function snap(){const p=CTX[cur].P,o=snapOf(p),lp={};for(const l of layParse(p.lay))if(CTX[l.fx]&&CTX[l.fx].P!==p)lp[l.fx]=snapOf(CTX[l.fx].P);if(Object.keys(lp).length)o.layP=JSON.stringify(lp);return o}
-function applyVals(p,o){for(const k in o){if(!own(o,k)||!own(p,k)||PSKIP.includes(k)||typeof o[k]!==typeof p[k]||(typeof o[k]==="number"&&!isFinite(o[k])))continue;p[k]=pxKey(k)?nice(o[k]*IMG.K):o[k]}if("pad" in o&&!("padX" in o))p.padX=p.padY=p.pad}
+// what the panel allows for each setting: a number within the slider's range (typed values may go to twice its end, sizes in px further, since their slider grows with the value,
+// for this picture's scale), a choice from the list. A link or preset from elsewhere is held to the same, so one bad value can't freeze the tab
+const RANGES=Object.create(null),grpKind=fx=>{const f=FX[fx]||{};return f.toon?"toon":f.tf?"tf":f.kit?"kit":f.sp?"sp":fx},
+  rangeOf=(fx,k)=>{const gk=grpKind(fx);let R=RANGES[gk];if(!R){R=RANGES[gk]=Object.create(null);for(const g of GROUPS){if((g.fx&&!g.fx.includes(gk))||(gk==="sp"&&g.t==="Движение"))continue;for(const it of g.items){
+    if(Array.isArray(it)){const [kk,,lo,hi]=it,r=R[kk];R[kk]=r&&r.lo!=null?{lo:Math.min(r.lo,lo),hi:Math.max(r.hi,hi)}:{lo,hi}}
+    else if(it&&it.type==="select"&&Array.isArray(it.opts)){const r=R[it.k]||(R[it.k]={opts:new Set()});if(r.opts)for(const q of it.opts)r.opts.add(q[0])}}}}return R[k]};
+function applyVals(p,o){for(const k in o){if(!own(o,k)||!own(p,k)||PSKIP.includes(k)||typeof o[k]!==typeof p[k]||(typeof o[k]==="number"&&!isFinite(o[k])))continue;const r=rangeOf(p.fx,k);
+  if(r&&r.opts&&typeof o[k]==="string"&&!r.opts.has(o[k]))continue;let v=pxKey(k)&&typeof o[k]==="number"?nice(o[k]*IMG.K):o[k];
+  if(r&&r.lo!=null&&typeof v==="number")v=Math.max(r.lo,Math.min(r.hi*(pxKey(k)?16*Math.max(1,IMG.K):2),v));p[k]=v}if("pad" in o&&!("padX" in o))p.padX=p.padY=p.pad}
 function applySnap(o){const p=CTX[cur].P;applyVals(p,o);if(typeof o.layP==="string"){let lp={};try{lp=JSON.parse(o.layP)||{}}catch(e){}for(const fx in lp)if(own(lp,fx)&&own(CTX,fx)&&CTX[fx].P!==p&&lp[fx]&&typeof lp[fx]==="object"){applyVals(CTX[fx].P,lp[fx]);CTX[fx].dirty=true;CTX[fx].poster=true}}use(cur);buildPanel();changed()}
 function pList(sel){const s=$("upre"),mine=UP.filter(p=>p.fx===cur);s.innerHTML="";const o0=document.createElement("option");o0.value="";o0.textContent=mine.length?"Выбрать пресет ("+mine.length+")":"Для этого эффекта пресетов нет";s.appendChild(o0);
   mine.forEach(p=>{const o=document.createElement("option");o.value=p.id;o.textContent=p.name;s.appendChild(o)});s.value=sel&&mine.some(p=>p.id===sel)?sel:"";$("pdel").disabled=!s.value;$("pcount").textContent=mine.length||""}
