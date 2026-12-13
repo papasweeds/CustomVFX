@@ -7,14 +7,14 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%279%27 fill=%27%2317171c%27/%3E%3Cpath d=%27M16 5l3 8 8 3-8 3-3 8-3-8-8-3 8-3z%27 fill=%27%232bb8ff%27/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="theme.css?v=12130227">
-<script src="prefs.js?v=12130227"></script>
+<link rel="stylesheet" href="theme.css?v=12130228">
+<script src="prefs.js?v=12130228"></script>
 <style>
   *{box-sizing:border-box}
   html,body{height:100%;margin:0;background:var(--bg);color:var(--tx);font:12.5px/1.4 var(--font);font-weight:var(--fw)}
   body{display:flex;flex-direction:column}
   header{display:flex;align-items:center;gap:8px;padding:0 12px;height:46px;background:var(--panel);border-bottom:1px solid var(--line);flex:none;position:relative;z-index:5}
-  .logo{font-weight:700;letter-spacing:.02em;margin-right:8px;font-size:13.5px}.logo span{color:var(--acc)}
+  .logo{font-weight:700;letter-spacing:.02em;margin-right:8px;font-size:13.5px}.logo span{color:var(--acc-tx,var(--acc))}
   nav{display:flex;gap:2px;padding:3px;background:var(--field);border-radius:999px;min-width:0;overflow-x:auto;scrollbar-width:none}nav::-webkit-scrollbar{display:none}
   button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
   nav button{white-space:nowrap;color:var(--mut);font-weight:var(--fwb);padding:0 13px;height:28px;border-radius:999px;transition:background .12s,color .12s}
@@ -38,7 +38,7 @@
   .rf-sec{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:14px 16px 16px;min-width:0}.rf-sec h3{margin:0 0 12px;font-size:14px;font-weight:var(--fwb);color:var(--tx)}
   .rf-grid{display:grid;grid-template-columns:repeat(var(--cols,4),minmax(0,1fr));gap:14px}
   .rf-hole{cursor:default}.rf-hole .rf-pic{background:none;border:1.5px dashed var(--b2,var(--line));display:grid;place-items:center;color:var(--dim)}.rf-hole svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;opacity:.6}
-  .rf-hole .rf-p{color:var(--dim);font-size:10.5px}.rf-hole:hover .rf-pic{transform:scale(1.04);box-shadow:none;border-color:var(--acc);color:var(--acc)}
+  .rf-hole .rf-p{color:var(--dim);font-size:10.5px}.rf-hole:hover .rf-pic{transform:scale(1.04);box-shadow:none;border-color:var(--acc);color:var(--acc-tx,var(--acc))}
   .rf-chips button{display:inline-flex;align-items:center;gap:6px}.rf-chips svg,.rf-ico svg,.rf-plus svg,.rf-go svg,.rd-back svg,.rd-add svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
   .rf-chips i{margin-left:0}.rf-sec h3{display:flex;align-items:center;gap:8px}.rf-sec h3 i{margin-left:0}.rf-ico{width:26px;height:26px;border-radius:8px;background:var(--field);display:grid;place-items:center;color:var(--tx);flex:none}
   .rf-plus{margin-left:auto;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:var(--mut);background:var(--field)}.rf-plus:hover{color:var(--acc-ink,#000);background:var(--acc)}
@@ -71,7 +71,7 @@
   .rd-grid figure img{width:100%;height:100%;object-fit:cover;display:block;cursor:zoom-in;transition:transform .2s}.rd-grid figure:hover img{transform:scale(1.05)}
   .rd-grid figure button{position:absolute;right:5px;top:5px;width:22px;height:22px;border-radius:50%;background:#000b;color:#fff;font-size:15px;line-height:1;display:grid;place-items:center;opacity:0}.rd-grid figure:hover button,.rd-grid figure button:focus-visible{opacity:1}
   .rd-add{aspect-ratio:4/3;border:1.5px dashed var(--b2,var(--line));border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;color:var(--dim);cursor:pointer;padding:6px;text-align:center;font-size:10.5px;line-height:1.25;transition:color .15s,border-color .15s,transform .2s}
-  .rd-add:hover{color:var(--acc);border-color:var(--acc);transform:scale(1.03)}.rd-add input{display:none}
+  .rd-add:hover{color:var(--acc-tx,var(--acc));border-color:var(--acc);transform:scale(1.03)}.rd-add input{display:none}
   .rd-del{margin:0 18px 30px;height:30px;padding:0 14px;border-radius:999px;background:none;border:1px solid var(--line);color:#ff5470}
   #rfAdd{width:min(92vw,400px);border:1px solid var(--line);border-radius:20px;background:var(--panel);color:var(--tx);padding:18px;box-shadow:0 30px 80px #000a}#rfAdd::backdrop{background:#0009}
   #rfAdd form{display:flex;flex-direction:column;gap:10px}#rfAdd h3{margin:0;font-size:16px}.rf-hint{margin:0;font-size:11.5px;color:var(--mut);line-height:1.4}#rfAdd input[type=file]{height:auto;padding:6px;font-size:11.5px}
@@ -146,7 +146,7 @@
   .sx-row.on .sx-play,.sx-play.big{background:var(--acc);color:var(--acc-ink,#000)}.sx-play svg{width:13px;height:13px}.sx-play.big{position:static;width:40px;height:40px}.sx-play.big svg{width:15px;height:15px}
   .sx-du{position:absolute;right:9px;bottom:11px;font-size:10.5px;color:var(--dim);font-variant-numeric:tabular-nums}
   .sx-n{display:block;font-size:11.5px;line-height:1.25;font-weight:var(--fwb);color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sx-row:hover .sx-n,.sx-row.on .sx-n{color:var(--tx)}
-  .sx-edd{font-style:normal;margin-left:4px;color:var(--acc)}
+  .sx-edd{font-style:normal;margin-left:4px;color:var(--acc-tx,var(--acc))}
   .sx-i{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:var(--dim)}.sx-i:hover{color:var(--tx);background:var(--panel)}
   .sx-i svg,.sx-tg svg,.fl-dl svg,.sx-vol svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
   .sx-i.fav{color:#ffc53d}.sx-i.fav svg{fill:currentColor}
@@ -173,7 +173,7 @@
   @media(max-width:760px){.sx-dl button{padding:0 6px}.sx-c{grid-template-columns:100px minmax(0,1fr) 40px}}
   @media(max-width:620px){.sx-vol{display:none}}@media(hover:none){.sx-sq .sx-i,.sx-ck{opacity:1}}
   .note{position:absolute;left:0;right:0;bottom:0;padding:8px 14px;background:var(--panel);border-top:1px solid var(--line);color:var(--mut);font-size:12px}
-  .note[hidden]{display:none}.note a{color:var(--acc)}
+  .note[hidden]{display:none}.note a{color:var(--acc-tx,var(--acc))}
 
   #lookBtn{display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 12px 0 9px;border-radius:999px;background:var(--field);color:var(--mut);transition:background .18s,color .18s}
   #lookBtn:hover{background:var(--hover);color:var(--tx)}
@@ -222,7 +222,7 @@
   #mpPlay:hover{opacity:1;transform:scale(1.06)}#mpPlay svg{width:15px;height:15px}
   .mp-n{margin:8px 2px 0;color:var(--dim);font-size:11px;line-height:1.4;text-align:center}
   /* one animated glyph per genre; they only move while that genre is playing */
-  .viz{width:22px;height:16px;position:relative;display:flex;align-items:flex-end;justify-content:center;gap:2px;color:var(--acc);flex:none;overflow:hidden}
+  .viz{width:22px;height:16px;position:relative;display:flex;align-items:flex-end;justify-content:center;gap:2px;color:var(--acc-tx,var(--acc));flex:none;overflow:hidden}
   .viz i{display:block;background:currentColor;border-radius:2px;animation-play-state:paused}
   .live .viz i{animation-play-state:running}
   .viz.lofi i{width:4px;height:100%;transform-origin:bottom;transform:scaleY(.35);animation:vBar var(--bt,.8s) ease-in-out infinite}
@@ -280,11 +280,11 @@
   <div id="vTint" hidden></div>
   <div class="note" id="note" hidden><span id="noteT">Spine Viewer сделал наш коллега — ссылка на автора появится здесь позже. Если окно пустое, откройте его</span> <a href="https://pixi-spine-viewer-42.vercel.app" target="_blank" rel="noopener" id="noteA">в отдельной вкладке</a>.<span id="noteX" hidden> <b id="noteN"></b> <button id="noteDl" type="button">Скачать файлы</button> <span id="noteH">— если анимация не появилась сама, перетащите json, atlas и png в окно.</span></span></div>
 </main>
-<script src="music.js?v=12130227"></script>
-<script src="lib-ui.js?v=12130227"></script>
-<script src="refs/refs.js?v=12130227"></script>
-<script src="fxlib/fxlib.js?v=12130227"></script>
-<script src="sfx/sfx.js?v=12130227"></script>
+<script src="music.js?v=12130228"></script>
+<script src="lib-ui.js?v=12130228"></script>
+<script src="refs/refs.js?v=12130228"></script>
+<script src="fxlib/fxlib.js?v=12130228"></script>
+<script src="sfx/sfx.js?v=12130228"></script>
 <script>
   const VIEWER="https://pixi-spine-viewer-42.vercel.app",$=id=>document.getElementById(id);
   const tabs=[...document.querySelectorAll("nav button[role=tab]")],fe=$("f-editor"),fv=$("f-viewer");
@@ -293,7 +293,7 @@
   // a tab typed into the address bar opens it
   addEventListener("hashchange",()=>{const h=location.hash.slice(1);if(tabs.some(b=>b.dataset.tab===h))show(h)});
   // ?fx=<id> opens the editor on that effect; the editor reports the current effect back so the address can be shared
-  const qs=new URLSearchParams(location.search),q=qs.get("fx"),qp=qs.get("p");fe.src="editor/?v=12130227"+(qs.get("selftest")&&/^(1|quick)$/.test(qs.get("selftest"))?"&selftest="+qs.get("selftest"):"")+(q?"#"+encodeURIComponent(q)+(qp&&/^[\w-]+$/.test(qp)?"~"+qp:""):"");
+  const qs=new URLSearchParams(location.search),q=qs.get("fx"),qp=qs.get("p");fe.src="editor/?v=12130228"+(qs.get("selftest")&&/^(1|quick)$/.test(qs.get("selftest"))?"&selftest="+qs.get("selftest"):"")+(q?"#"+encodeURIComponent(q)+(qp&&/^[\w-]+$/.test(qp)?"~"+qp:""):"");
   addEventListener("message",e=>{if(e.origin!==location.origin||e.source!==fe.contentWindow||!e.data||e.data.cvfx!=="fx"||typeof e.data.id!=="string")return;try{history.replaceState(null,"","?fx="+encodeURIComponent(e.data.id)+location.hash)}catch(err){}});
   if(location.hash==="#viewer")show("viewer");else if(location.hash==="#refs")show("refs");else if(location.hash==="#fxlib")show("fxlib");else if(location.hash==="#sfx")show("sfx");
   // loader goes away when the editor reports ready (or after a few seconds whatever happens)
