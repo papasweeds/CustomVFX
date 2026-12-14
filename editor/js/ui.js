@@ -86,7 +86,7 @@ function openPrefs(first,right){
   const [paI,paV]=rng("alpha",60,100,2,v=>100-v+"%");body.appendChild(row("Прозрачность панелей",paI,paV));
   body.appendChild(row("Звуки в туре",seg("snd",[[1,"Вкл"],[0,"Выкл"]])));
   if(!first){const io=document.createElement("div");io.className="seg";const mk=(t,fn)=>{const b=document.createElement("button");b.type="button";b.textContent=tr(t);b.onclick=fn;io.appendChild(b);return b};
-    const KEYS=["cvfx.prefs.v1","cvfx.fav.v1","cvfx.tabs.v1","cvfx.tl.v1","cvfx.view.v1","cvfx.presets.v1","cvfx.layout.v1","cvfx.music.v1","cvfx.names.v1","cvfx.spout.v1","cvfx.fxlib.v1","cvfx.refs.v1","cvfx.sfx.v1","cvfx.tray.fxlib","cvfx.tray.refs","cvfx.tray.sfx"];
+    const KEYS=["cvfx.prefs.v1","cvfx.fav.v1","cvfx.tabs.v1","cvfx.tl.v1","cvfx.view.v1","cvfx.presets.v1","cvfx.layout.v1","cvfx.music.v1","cvfx.names.v1","cvfx.spout.v1","cvfx.fxlib.v1","cvfx.refs.v1","cvfx.sfx.v1","cvfx.tray.fxlib","cvfx.tray.refs","cvfx.tray.sfx","cvfx.bg.v1"];
     // values that are not JSON (the gallery view is a bare word) travel as text in "raw"
     mk("Скачать файл",()=>{const o={type:"cvfx-settings",version:1,data:{},raw:{}};KEYS.forEach(k=>{let v=null;try{v=localStorage.getItem(k)}catch(e){}if(v==null)return;try{o.data[k]=JSON.parse(v)}catch(e){o.raw[k]=v}});
       const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(o,null,2)],{type:"application/json"}));a.download="customvfx-settings.json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)});

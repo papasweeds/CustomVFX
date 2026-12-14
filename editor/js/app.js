@@ -454,7 +454,10 @@ function tlHook(el,track,T,onMove,onClick){el.addEventListener("pointerdown",e=>
 })();
 buildPanel();
 $("smooth").onchange=e=>{for(const k in CTX){CTX[k].P.smooth=e.target.checked;CTX[k].poster=true}};
-$("bgsel").onchange=e=>{$("view").className="view "+e.target.value};
+// the chosen preview background is remembered in this browser
+{const bs=$("bgsel"),put=v=>{const vw=$("view"),keep=[...vw.classList].filter(c=>c!=="view"&&![...bs.options].some(o=>o.value===c));vw.className=["view",v].concat(keep).join(" ")};
+  try{const v=localStorage.getItem("cvfx.bg.v1");if(v&&[...bs.options].some(o=>o.value===v)){bs.value=v;put(v)}}catch(e){}
+  bs.onchange=e=>{put(e.target.value);try{localStorage.setItem("cvfx.bg.v1",e.target.value)}catch(x){}}}
 const ICO_PLAY="<svg viewBox=\"0 0 20 20\" aria-hidden=\"true\" class=\"fill\"><path d=\"M6 4.5v11l9-5.5z\"/></svg><span>Играть</span>",ICO_PAUSE="<svg viewBox=\"0 0 20 20\" aria-hidden=\"true\" class=\"fill\"><path d=\"M5.5 4.5h3v11h-3zM11.5 4.5h3v11h-3z\"/></svg><span>Пауза</span>";
 $("play").onclick=()=>{PL.playing=!PL.playing;$("play").innerHTML=PL.playing?ICO_PAUSE:ICO_PLAY;$("play").setAttribute("aria-label",PL.playing?"Пауза":"Играть")};$("play").innerHTML=ICO_PAUSE;
 $("restart").onclick=()=>{PL.t=0;PL.hold=0};
