@@ -33,7 +33,9 @@
   try{if(navigator.audioSession)navigator.audioSession.type="playback"}catch(e){}
   const BUF=new Map(),RAW=new Map(),REN=new Map();
   const items=()=>(lib?lib.items:[]).concat(LOCAL),byId=id=>items().find(i=>i.id===id);
-  function raw(it){if(it.bytes)return Promise.resolve(it.bytes);if(!RAW.has(it.id))RAW.set(it.id,fetch(BASE+it.file.split("/").map(encodeURIComponent).join("/")).then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer()}).then(b=>new Uint8Array(b)).catch(e=>{RAW.delete(it.id);throw e}));return RAW.get(it.id)}
+  function raw(it){if(it.bytes)return Promise.resolve(it.bytes);if(!RAW.has(it.id))RAW.set(it.id,fetch(BASE+it.file.split("/").map(encodeURIComponent).join("/")).then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer()}).then(b=>new Uint8Array(b)).catch(e=>{RAW.delete(it.id);throw e}));
+    // bytes fetched only for a download (no decoded sound beside them) are kept for the last 8 files, so a big batch download doesn't stay in memory
+    {let extra=0;for(const k of [...RAW.keys()].reverse())if(!BUF.has(k)&&++extra>8)RAW.delete(k)}return RAW.get(it.id)}
   // the sample rate written in a WAV, FLAC, OGG (Vorbis, Opus) or MP3 file, 0 when it can't be read
   function srOf(u){const s4=o=>String.fromCharCode(u[o],u[o+1],u[o+2],u[o+3]),le=o=>(u[o]|u[o+1]<<8|u[o+2]<<16|u[o+3]<<24)>>>0;if(!u||u.length<40)return 0;
     try{if(s4(0)==="RIFF"&&s4(8)==="WAVE"){let o=12;while(o+8<=u.length){const id=s4(o),n=le(o+4);if(id==="fmt ")return le(o+12);if(n>u.length)return 0;o+=8+n+(n&1)}return 0}
@@ -44,7 +46,8 @@
       {const be=o=>(u[o]<<24|u[o+1]<<16|u[o+2]<<8|u[o+3])>>>0;if(s4(4)==="ftyp"){const lim=Math.min(u.length-32,4<<20);for(let o=4;o<lim;o++)if(u[o]===109&&u[o+1]===100&&u[o+2]===104&&u[o+3]===100){const r=be(o+(u[o+4]===1?24:16));if(r>=3000&&r<=384000)return r}return 0}}
       if(s4(0)==="fLaC")return u[18]<<12|u[19]<<4|u[20]>>4;
       if(s4(0)==="OggS"){const o=27+u[26];if(o+16>u.length)return 0;if(u[o]===1&&String.fromCharCode(...u.subarray(o+1,o+7))==="vorbis")return le(o+12);if(s4(o)==="Opus")return 48000;return 0}
-      let o=0;if(u[0]===73&&u[1]===68&&u[2]===51)o=10+((u[6]&127)<<21|(u[7]&127)<<14|(u[8]&127)<<7|(u[9]&127));
+      // MP3 only when the file starts like one (an ID3 tag or a frame header): other formats can hold the same two bytes anywhere
+      let o=0;if(u[0]===73&&u[1]===68&&u[2]===51)o=10+((u[6]&127)<<21|(u[7]&127)<<14|(u[8]&127)<<7|(u[9]&127));else if(!(u[0]===255&&(u[1]&224)===224))return 0;
       for(const e=Math.min(u.length-3,o+65536);o<e;o++)if(u[o]===255&&(u[o+1]&224)===224){const v=u[o+1]>>3&3,i=u[o+2]>>2&3;if(v===1||i===3||(u[o+1]>>1&3)===0)continue;return[44100,48000,32000][i]/(v===3?1:v===2?2:4)}}catch(e){}return 0}
   // decodes at the file's own sample rate when it is known (the page's audio context would turn everything into the device rate)
   function decode(bytes,sr){if(sr>=3000&&sr<=384000){const O=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(O){try{const off=new O(1,1,sr),copy=bytes.slice().buffer;return new Promise((ok,no)=>{const p=off.decodeAudioData(copy,ok,no);if(p&&p.then)p.then(ok,no)}).catch(()=>decode(bytes,0))}catch(e){}}}
@@ -76,7 +79,7 @@
     if(E.norm){let pk=0;for(let c=0;c<r.numberOfChannels;c++){const d=r.getChannelData(c);for(let i=0;i<d.length;i++){const v=Math.abs(d[i]);if(v>pk)pk=v}}
       if(pk>0){const k=Math.pow(10,-1/20)/pk;for(let c=0;c<r.numberOfChannels;c++){const d=r.getChannelData(c);for(let i=0;i<d.length;i++)d[i]*=k}}}
     return r}
-  async function rendered(it){const b=await buf(it),E=editOf(it);if(isDef(E))return b;const k=it.id+JSON.stringify(E);if(!REN.has(k)){if(REN.size>12)REN.clear();REN.set(k,render(b,E))}return REN.get(k)}
+  async function rendered(it){const b=await buf(it),E=editOf(it);if(isDef(E))return b;const k=it.id+JSON.stringify(E);if(!REN.has(k)){if(REN.size>12)REN.clear();REN.set(k,render(b,E).catch(e=>{REN.delete(k);throw e}))}return REN.get(k)}
   function stop(){want++;if(src){try{src.onended=null;src.stop()}catch(e){}src=null}const was=playing;playing=null;cancelAnimationFrame(raf);if(was)paint(was.id);if(edOpen&&ED)drawBig()}
   // plays a buffer; map turns 0..1 of what is heard into 0..1 of the original, for the playhead in the editor
   function playBuf(id,b,from,opt){stop();const c=ctx();src=c.createBufferSource();src.buffer=b;src.connect(master);const o=opt||{};if(o.loop){src.loop=true;src.loopStart=0;src.loopEnd=b.duration}
@@ -111,10 +114,13 @@
   const catName=id=>id==="mine"?t("Мои файлы"):(cats().find(c=>c.id===id)||{name:id}).name;
 
   /* ---------- encoders ---------- */
-  function wav(b,bits){const nc=b.numberOfChannels,n=b.length,by=bits/8,size=44+n*nc*by,dv=new DataView(new ArrayBuffer(size)),ds=[];for(let c=0;c<nc;c++)ds.push(b.getChannelData(c));
-    const s=(o,x)=>{for(let i=0;i<x.length;i++)dv.setUint8(o+i,x.charCodeAt(i))};s(0,"RIFF");dv.setUint32(4,size-8,true);s(8,"WAVEfmt ");dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,nc,true);
-    dv.setUint32(24,b.sampleRate,true);dv.setUint32(28,b.sampleRate*nc*by,true);dv.setUint16(32,nc*by,true);dv.setUint16(34,bits,true);s(36,"data");dv.setUint32(40,n*nc*by,true);let o=44;
-    for(let i=0;i<n;i++)for(let c=0;c<nc;c++){const v=Math.max(-1,Math.min(1,ds[c][i]));if(bits===16){dv.setInt16(o,v<0?v*32768:v*32767,true);o+=2}else{const x=Math.round(v<0?v*8388608:v*8388607);dv.setUint8(o,x&255);dv.setUint8(o+1,x>>8&255);dv.setUint8(o+2,x>>16&255);o+=3}}
+  // PCM WAV: 16-bit rounded to the nearest step; 24-bit and more than two channels use WAVE_FORMAT_EXTENSIBLE, as the format asks; an odd data size gets its pad byte
+  function wav(b,bits){const nc=b.numberOfChannels,n=b.length,by=bits/8,ext=bits>16||nc>2,fl=ext?40:16,hd=20+fl+8,dl=n*nc*by,size=hd+dl+(dl&1),dv=new DataView(new ArrayBuffer(size)),ds=[];for(let c=0;c<nc;c++)ds.push(b.getChannelData(c));
+    const s=(o,x)=>{for(let i=0;i<x.length;i++)dv.setUint8(o+i,x.charCodeAt(i))};s(0,"RIFF");dv.setUint32(4,size-8,true);s(8,"WAVEfmt ");dv.setUint32(16,fl,true);dv.setUint16(20,ext?0xFFFE:1,true);dv.setUint16(22,nc,true);
+    dv.setUint32(24,b.sampleRate,true);dv.setUint32(28,b.sampleRate*nc*by,true);dv.setUint16(32,nc*by,true);dv.setUint16(34,bits,true);
+    if(ext){dv.setUint16(36,22,true);dv.setUint16(38,bits,true);dv.setUint32(40,[0,4,3,7,51,55,63,319,1599][nc]||0,true);[1,0,0,0,0,0,16,0,128,0,0,170,0,56,155,113].forEach((x,i)=>dv.setUint8(44+i,x))} // KSDATAFORMAT_SUBTYPE_PCM
+    s(hd-8,"data");dv.setUint32(hd-4,dl,true);let o=hd;
+    for(let i=0;i<n;i++)for(let c=0;c<nc;c++){const v=Math.max(-1,Math.min(1,ds[c][i]));if(bits===16){dv.setInt16(o,Math.round(v<0?v*32768:v*32767),true);o+=2}else{const x=Math.round(v<0?v*8388608:v*8388607);dv.setUint8(o,x&255);dv.setUint8(o+1,x>>8&255);dv.setUint8(o+2,x>>16&255);o+=3}}
     return new Uint8Array(dv.buffer)}
   let encLib=null;const MOD={};
   function loadEnc(){if(!encLib)encLib=new Promise((ok,no)=>{if(window.WasmMediaEncoder)return ok(window.WasmMediaEncoder);const s=document.createElement("script");s.src=ENC+"WasmMediaEncoder.min.js";s.onload=()=>window.WasmMediaEncoder?ok(window.WasmMediaEncoder):no(new Error("enc"));s.onerror=()=>{encLib=null;no(new Error("enc"))};document.head.appendChild(s)});return encLib}
