@@ -271,10 +271,12 @@ const HIST=Object.create(null);let histT=0,histOff=false;
 // exact values, not the rounded link form: px values are kept with the picture's scale so a later picture change still restores the same look
 function histSnap(){const raw=p=>{const o={};for(const k in p){const v=p[k],t=typeof v;if(k!=="fx"&&(t==="number"||t==="string"||t==="boolean"))o[k]=v}return o},p=CTX[cur].P,o={K:IMG.K,fx:{[cur]:raw(p)}};for(const l of layParse(p.lay))if(CTX[l.fx]&&CTX[l.fx].P!==p)o.fx[l.fx]=raw(CTX[l.fx].P);return o}
 function histPut(o){const f=IMG.K/(o.K||IMG.K),p0=CTX[cur].P;for(const fx in o.fx){if(!CTX[fx])continue;const p=CTX[fx].P,q=o.fx[fx];for(const k in q)if(own(p,k)&&typeof p[k]===typeof q[k])p[k]=pxKey(k)&&typeof q[k]==="number"&&f!==1?q[k]*f:q[k];if(p!==p0){CTX[fx].dirty=true;CTX[fx].poster=true}}use(cur);buildPanel();changed()}
-function histRec(){clearTimeout(histT);histT=0;if(histOff||!cur||!CTX[cur])return;const h=HIST[cur]||(HIST[cur]={s:[],i:-1}),j=JSON.stringify(histSnap());if(h.s[h.i]===j)return;h.s.length=h.i+1;h.s.push(j);if(h.s.length>100)h.s.shift();h.i=h.s.length-1}
-function histMark(){if(histOff)return;clearTimeout(histT);histT=setTimeout(histRec,400)}
+function histRec(){clearTimeout(histT);histT=0;if(histOff||!cur||!CTX[cur])return;const h=HIST[cur]||(HIST[cur]={s:[],i:-1}),j=JSON.stringify(histSnap());if(h.s[h.i]===j)return histUpd();h.s.length=h.i+1;h.s.push(j);if(h.s.length>100)h.s.shift();h.i=h.s.length-1;histUpd()}
+function histUpd(){const h=HIST[cur],u=$("undo"),r=$("redo");if(u)u.disabled=!(h&&h.i>0)&&!histT;if(r)r.disabled=!(h&&h.i<h.s.length-1)||!!histT}
+function histMark(){if(histOff)return;clearTimeout(histT);histT=setTimeout(histRec,400);histUpd()}
 function histGo(d){if(histT)histRec();const h=HIST[cur];if(!h||h.i+d<0||h.i+d>=h.s.length){toast(d<0?"Отменять больше нечего":"Повторять больше нечего");return false}
-  h.i+=d;histOff=true;try{histPut(JSON.parse(h.s[h.i]))}finally{histOff=false}toast(d<0?"Отменено":"Повторено");return true}
+  h.i+=d;histOff=true;try{histPut(JSON.parse(h.s[h.i]))}finally{histOff=false}histUpd();toast(d<0?"Отменено":"Повторено");return true}
+$("undo").onclick=()=>{if(!busy)histGo(-1)};$("redo").onclick=()=>{if(!busy)histGo(1)};
 document.addEventListener("keydown",e=>{const lk=/^[a-z]$/i.test(e.key||"")?e.key.toLowerCase():e.code==="KeyZ"?"z":e.code==="KeyY"?"y":""; // the letter on the key (German Z/Y, French W/Z), the position for other alphabets
   if(busy||!(e.metaKey||e.ctrlKey)||e.altKey||(lk!=="z"&&lk!=="y"))return;const t=e.target,tag=t.tagName;
   if(tag==="TEXTAREA"||t.isContentEditable||(tag==="INPUT"&&!/^(range|checkbox|radio|color|button|submit|file)$/.test(t.type))||(t.closest&&t.closest("dialog"))||(()=>{try{return!!document.querySelector("dialog:modal")}catch(x){return false}})())return; // typing keeps the browser's own undo
