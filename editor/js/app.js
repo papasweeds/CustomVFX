@@ -292,14 +292,20 @@ $("psave").onclick=()=>{const sel=$("upre").value;pLoad();const typed=$("pname")
 $("pdel").onclick=()=>{const id=$("upre").value;pLoad();const p=UP.find(p=>p.id===id);if(!p)return;UP=UP.filter(q=>q!==p);pStore();pList();toast("Пресет «"+p.name+"» удалён")};
 $("pdl").onclick=()=>{const name=$("pname").value.trim()||FX[cur].name,o={type:"cvfx-preset",version:1,fx:cur,name,params:snap()};
   save(new Blob([JSON.stringify(o,null,2)],{type:"application/json"}),(clean(name)||clean(cur))+".preset.json").then(()=>toast("Файл пресета скачан")).catch(e=>toast(e.message,1))};
+const UNZIP_MAX=256*1048576;
 async function unzip(buf){const dv=new DataView(buf),u8=new Uint8Array(buf),out={};let p=buf.byteLength-22;while(p>=0&&dv.getUint32(p,true)!==0x06054b50)p--;if(p<0)throw new Error("это не zip-архив");
   const n=dv.getUint16(p+10,true);let o=dv.getUint32(p+16,true);const dec=new TextDecoder();
   // names without the UTF-8 flag: macOS writes UTF-8 anyway, Windows' own zip writes Cyrillic in code page 866
   const utf=new TextDecoder("utf-8",{fatal:true});let dos=null;try{dos=new TextDecoder("ibm866")}catch(e){}
+  // a broken or hostile archive can unpack to gigabytes: stop at UNZIP_MAX bytes in all instead of filling the tab's memory
+  let left=UNZIP_MAX;const big=()=>new Error("архив слишком большой после распаковки (больше "+Math.round(UNZIP_MAX/1048576)+" МБ)");
+  const inflate=async raw=>{const rd=new Blob([raw]).stream().pipeThrough(new DecompressionStream("deflate-raw")).getReader(),parts=[];let len=0;
+    for(;;){const {done,value}=await rd.read();if(done)break;len+=value.length;left-=value.length;if(left<0){rd.cancel().catch(()=>{});throw big()}parts.push(value)}
+    const r=new Uint8Array(len);let q=0;for(const v of parts){r.set(v,q);q+=v.length}return r};
   const nameOf=(b,fl)=>{if(fl&0x800||!dos)return dec.decode(b);try{return utf.decode(b)}catch(e){return dos.decode(b)}};
   for(let i=0;i<n;i++){if(dv.getUint32(o,true)!==0x02014b50)break;const method=dv.getUint16(o+10,true),cs=dv.getUint32(o+20,true),nl=dv.getUint16(o+28,true),el=dv.getUint16(o+30,true),cl=dv.getUint16(o+32,true),lo=dv.getUint32(o+42,true),name=nameOf(u8.subarray(o+46,o+46+nl),dv.getUint16(o+8,true));o+=46+nl+el+cl;
     if(name.endsWith("/")||name.startsWith("__MACOSX/"))continue;const ds=lo+30+dv.getUint16(lo+26,true)+dv.getUint16(lo+28,true),raw=u8.subarray(ds,ds+cs);
-    if(method===0)out[name]=raw;else if(method===8)out[name]=new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer())}
+    if(method===0){left-=raw.length;if(left<0)throw big();out[name]=raw}else if(method===8)out[name]=await inflate(raw)}
   return out}
 function addLocalTile(id){applyFx(id);addTile(id);tiles[id].g=7;galSec[7].lastChild.appendChild(tiles[id].el);galFilter();selectFx(id)}
 // ----- taking in effects: a file, several files, a folder or a zip, dropped on the preview or picked with "+"
