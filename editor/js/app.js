@@ -179,10 +179,10 @@ function addRow(host,it){
     d.children[0].onchange=e=>{P[it.k]=e.target.checked;if(it.k==="reverse")buildPanel();changed()};
   }else{
     d.className="line";
-    if(it.type==="color"){d.className="line col";d.innerHTML="<label for='c_"+it.k+"'>"+it.l+"</label><span class='colbox'><input type='color' id='c_"+it.k+"' value='"+P[it.k]+"'><code></code><button type='button' class='ic pip' aria-label='Пипетка' title='Пипетка: взять цвет с экрана'><svg viewBox='0 0 20 20' aria-hidden='true'><path d='M12.5 4.5l3 3M11 6l3 3-6.8 6.8-3.4.6.6-3.4z'/><path d='M13.2 3.8a1.6 1.6 0 0 1 2.3 0l.7.7a1.6 1.6 0 0 1 0 2.3L14.5 8.5l-3-3z'/></svg></button></span>";
-      const ci=d.querySelector("input"),code=d.querySelector("code"),tgt=P,setC=v=>{tgt[it.k]=v;ci.value=v;code.textContent=v.toUpperCase();changed()};code.textContent=String(P[it.k]).toUpperCase();ci.oninput=()=>setC(ci.value);d.querySelector(".pip").onclick=()=>pickColor(setC);host.appendChild(d);return}
-    d.innerHTML="<label for='c_"+it.k+"'>"+it.l+"</label>"+(it.type==="color"?"<input type='color' id='c_"+it.k+"' value='"+P[it.k]+"'>":"<select id='c_"+it.k+"'>"+it.opts.map(o=>"<option value='"+o[0]+"'"+(P[it.k]===o[0]?" selected":"")+">"+o[1]+"</option>").join("")+"</select>");
-    d.children[1].oninput=e=>{P[it.k]=e.target.value;if(it.pal){Object.assign(P,PAL[P.toonPal]);P.toonLineW=nice(P.toonLineW*IMG.K);buildPanel()}if(it.mode){P.toonBehind=["perim","ignite"].includes(P.toonMode);buildPanel()}changed()};
+    if(it.type==="color"){d.className="line col";d.innerHTML="<label for='c_"+it.k+"'>"+it.l+"</label><span class='colbox'><input type='color' id='c_"+it.k+"'><code></code><button type='button' class='ic pip' aria-label='Пипетка' title='Пипетка: взять цвет с экрана'><svg viewBox='0 0 20 20' aria-hidden='true'><path d='M12.5 4.5l3 3M11 6l3 3-6.8 6.8-3.4.6.6-3.4z'/><path d='M13.2 3.8a1.6 1.6 0 0 1 2.3 0l.7.7a1.6 1.6 0 0 1 0 2.3L14.5 8.5l-3-3z'/></svg></button></span>";
+      const ci=d.querySelector("input"),code=d.querySelector("code"),tgt=P,setC=v=>{tgt[it.k]=v;ci.value=v;code.textContent=v.toUpperCase();changed()};ci.value=P[it.k];code.textContent=String(P[it.k]).toUpperCase();ci.oninput=()=>setC(ci.value);d.querySelector(".pip").onclick=()=>pickColor(setC);host.appendChild(d);return}
+    d.innerHTML="<label for='c_"+it.k+"'>"+it.l+"</label>"+(it.type==="color"?"<input type='color' id='c_"+it.k+"'>":"<select id='c_"+it.k+"'>"+it.opts.map(o=>"<option value='"+o[0]+"'"+(P[it.k]===o[0]?" selected":"")+">"+o[1]+"</option>").join("")+"</select>");
+    if(it.type==="color")d.children[1].value=P[it.k];d.children[1].oninput=e=>{P[it.k]=e.target.value;if(it.pal){Object.assign(P,PAL[P.toonPal]);P.toonLineW=nice(P.toonLineW*IMG.K);buildPanel()}if(it.mode){P.toonBehind=["perim","ignite"].includes(P.toonMode);buildPanel()}changed()};
   }
   host.appendChild(d);
 }
@@ -258,8 +258,9 @@ const RANGES=Object.create(null),grpKind=fx=>{const f=FX[fx]||{};return f.toon?"
     if(Array.isArray(it)){const [kk,,lo,hi]=it,r=R[kk];R[kk]=r&&r.lo!=null?{lo:Math.min(r.lo,lo),hi:Math.max(r.hi,hi)}:{lo,hi}}
     else if(it&&it.type==="select"&&Array.isArray(it.opts)){const r=R[it.k]||(R[it.k]={opts:new Set()});if(r.opts)for(const q of it.opts)r.opts.add(q[0])}}}}return R[k]};
 function applyVals(p,o){for(const k in o){if(!own(o,k)||!own(p,k)||PSKIP.includes(k)||typeof o[k]!==typeof p[k]||(typeof o[k]==="number"&&!isFinite(o[k])))continue;const r=rangeOf(p.fx,k);
-  if(r&&r.opts&&typeof o[k]==="string"&&!r.opts.has(o[k]))continue;let v=pxKey(k)&&typeof o[k]==="number"?nice(o[k]*IMG.K):o[k];
-  if(r&&r.lo!=null&&typeof v==="number")v=Math.max(r.lo,Math.min(r.hi*(pxKey(k)?16*Math.max(1,IMG.K):2),v));p[k]=v}if("pad" in o&&!("padX" in o))p.padX=p.padY=p.pad}
+  if(r&&r.opts&&typeof o[k]==="string"&&!r.opts.has(o[k]))continue;if(typeof p[k]==="string"&&HEX.test(p[k])&&!HEX.test(o[k]))continue;/* a colour stays a colour */let v=pxKey(k)&&typeof o[k]==="number"?nice(o[k]*IMG.K):o[k];
+  if(r&&r.lo!=null&&typeof v==="number")v=Math.max(r.lo,Math.min(r.hi*(pxKey(k)?16*Math.max(1,IMG.K):2),v));p[k]=v}if("pad" in o&&!("padX" in o)){const r=rangeOf(p.fx,"padX");let v=p.pad;if(typeof v==="number"&&isFinite(v)){if(r&&r.lo!=null)v=Math.max(r.lo,Math.min(r.hi*16*Math.max(1,IMG.K),v));p.pad=p.padX=p.padY=v}}}
+const HEX=/^#[0-9a-f]{6}$/i;
 // a settings link carries only what differs from the effect's defaults (marked _d): the effect is reset first, then those values go on top
 function snapDiff(fx,o){const d=snapOf(defaultsOf(fx)),out={_d:1};for(const k in o)if(k==="layP"||!(k in d)||d[k]!==o[k])out[k]=o[k];return out}
 function linkSnap(){const o=snapDiff(cur,snap());if(typeof o.layP==="string"){const lp=JSON.parse(o.layP),ld={};for(const fx in lp)ld[fx]=snapDiff(fx,lp[fx]);o.layP=JSON.stringify(ld)}return o}
@@ -267,13 +268,17 @@ function applySnap(o){const p=CTX[cur].P;if(o._d===1)applyFx(cur);applyVals(p,o)
 // undo / redo of the effect's settings: one snapshot per effect after each pause in editing (0.4 s), up to 100 steps; Ctrl/⌘+Z back, Ctrl/⌘+Shift+Z or Ctrl+Y forward.
 // A change of picture or effect is not a step: each effect keeps its own history for this visit
 const HIST=Object.create(null);let histT=0,histOff=false;
-function histRec(){clearTimeout(histT);histT=0;if(histOff||!cur||!CTX[cur])return;const h=HIST[cur]||(HIST[cur]={s:[],i:-1}),j=JSON.stringify(snap());if(h.s[h.i]===j)return;h.s.length=h.i+1;h.s.push(j);if(h.s.length>100)h.s.shift();h.i=h.s.length-1}
+// exact values, not the rounded link form: px values are kept with the picture's scale so a later picture change still restores the same look
+function histSnap(){const raw=p=>{const o={};for(const k in p){const v=p[k],t=typeof v;if(k!=="fx"&&(t==="number"||t==="string"||t==="boolean"))o[k]=v}return o},p=CTX[cur].P,o={K:IMG.K,fx:{[cur]:raw(p)}};for(const l of layParse(p.lay))if(CTX[l.fx]&&CTX[l.fx].P!==p)o.fx[l.fx]=raw(CTX[l.fx].P);return o}
+function histPut(o){const f=IMG.K/(o.K||IMG.K),p0=CTX[cur].P;for(const fx in o.fx){if(!CTX[fx])continue;const p=CTX[fx].P,q=o.fx[fx];for(const k in q)if(own(p,k)&&typeof p[k]===typeof q[k])p[k]=pxKey(k)&&typeof q[k]==="number"&&f!==1?q[k]*f:q[k];if(p!==p0){CTX[fx].dirty=true;CTX[fx].poster=true}}use(cur);buildPanel();changed()}
+function histRec(){clearTimeout(histT);histT=0;if(histOff||!cur||!CTX[cur])return;const h=HIST[cur]||(HIST[cur]={s:[],i:-1}),j=JSON.stringify(histSnap());if(h.s[h.i]===j)return;h.s.length=h.i+1;h.s.push(j);if(h.s.length>100)h.s.shift();h.i=h.s.length-1}
 function histMark(){if(histOff)return;clearTimeout(histT);histT=setTimeout(histRec,400)}
 function histGo(d){if(histT)histRec();const h=HIST[cur];if(!h||h.i+d<0||h.i+d>=h.s.length){toast(d<0?"Отменять больше нечего":"Повторять больше нечего");return false}
-  h.i+=d;histOff=true;try{applySnap(JSON.parse(h.s[h.i]))}finally{histOff=false}toast(d<0?"Отменено":"Повторено");return true}
-document.addEventListener("keydown",e=>{if(busy||!(e.metaKey||e.ctrlKey)||e.altKey||(e.code!=="KeyZ"&&e.code!=="KeyY"))return;const t=e.target,tag=t.tagName;
+  h.i+=d;histOff=true;try{histPut(JSON.parse(h.s[h.i]))}finally{histOff=false}toast(d<0?"Отменено":"Повторено");return true}
+document.addEventListener("keydown",e=>{const lk=/^[a-z]$/i.test(e.key||"")?e.key.toLowerCase():e.code==="KeyZ"?"z":e.code==="KeyY"?"y":""; // the letter on the key (German Z/Y, French W/Z), the position for other alphabets
+  if(busy||!(e.metaKey||e.ctrlKey)||e.altKey||(lk!=="z"&&lk!=="y"))return;const t=e.target,tag=t.tagName;
   if(tag==="TEXTAREA"||t.isContentEditable||(tag==="INPUT"&&!/^(range|checkbox|radio|color|button|submit|file)$/.test(t.type))||(t.closest&&t.closest("dialog"))||(()=>{try{return!!document.querySelector("dialog:modal")}catch(x){return false}})())return; // typing keeps the browser's own undo
-  e.preventDefault();histGo(e.code==="KeyY"||e.shiftKey?1:-1)});
+  e.preventDefault();histGo(lk==="y"||e.shiftKey?1:-1)});
 function pList(sel){const s=$("upre"),mine=UP.filter(p=>p.fx===cur);s.innerHTML="";const o0=document.createElement("option");o0.value="";o0.textContent=mine.length?"Выбрать пресет ("+mine.length+")":"Для этого эффекта пресетов нет";s.appendChild(o0);
   mine.forEach(p=>{const o=document.createElement("option");o.value=p.id;o.textContent=p.name;s.appendChild(o)});s.value=sel&&mine.some(p=>p.id===sel)?sel:"";$("pdel").disabled=!s.value;$("pcount").textContent=mine.length||""}
 $("upre").onchange=e=>{const p=UP.find(p=>p.id===e.target.value);$("pdel").disabled=!p;if(p){applySnap(p.params);$("pname").value=p.name}};
@@ -342,7 +347,7 @@ function gather(dt){const out=[],ents=dt.items?[...dt.items].map(i=>i.kind==="fi
   const walk=async(en,path)=>{if(en.isFile)out.push({path:path+en.name,file:await new Promise((r,j)=>en.file(r,j))});else if(en.isDirectory){const rd=en.createReader();for(;;){const part=await new Promise((r,j)=>rd.readEntries(r,j));if(!part.length)break;for(const e of part)await walk(e,path+en.name+"/")}}};
   return (async()=>{if(ents.some(Boolean)){for(const en of ents)if(en)await walk(en,"")}else flat.forEach(f=>out.push({path:f.name,file:f}));return out})()}
 function userDelete(k){if(typeof hov!=="undefined"&&hov===k)hov=null;const uid=FX[k].user;if(uid)UDB.del(uid).catch(()=>{});if(tiles[k]){if(tileIO)tileIO.unobserve(tiles[k].el);tiles[k].el.remove();delete tiles[k]}TABS.forEach(t=>{t.fx=t.fx.filter(x=>x!==k)});tabsSave();FAV.delete(k);
-  const was=cur===k;if(was)selectFx(Object.keys(FX).find(x=>x!==k));delete FX[k];delete CTX[k];galFilter();toast("Эффект удалён из ваших")}
+  const was=cur===k;if(was)selectFx(Object.keys(FX).find(x=>x!==k));delete FX[k];delete CTX[k];delete HIST[k];galFilter();toast("Эффект удалён из ваших")}
 const USERS=UDB.all().then(async list=>{for(const rec of list||[]){try{if(rec.kind==="spine")await userSpine(rec,false);else userKit(rec,false)}catch(e){}}if(list&&list.length)galFilter()}).catch(()=>{});
 // editing what the dropped Spine file contains: its animations and slots
 function spPanel(host){const E=SPFX[FX[P.fx].sp],K=E&&E.K;if(!K||!K.names)return;const ed=JSON.parse(JSON.stringify(spEdits(E)||{}));ed.an=ed.an||{};ed.sl=ed.sl||{};
@@ -941,5 +946,6 @@ $("ex_video").onclick=()=>run(async()=>{const types=["video/mp4;codecs=avc1.42E0
 $("ex_json").onclick=()=>run(async()=>{if(FX[P.fx].sp)return spExport();await save(new Blob([JSON.stringify(buildRaw())],{type:"application/json"}),outName()+"_particles.json")},"JSON частиц");
 
 // the link may name one of the person's own effects, which come from the browser's database a moment later, so the link waits for them (5 s at most)
-loadImage(DEFAULT_IMG,"scarab").then(()=>{requestAnimationFrame(t=>{last=t;tick(t)});return Promise.race([USERS,new Promise(r=>setTimeout(r,5000))])}).then(()=>{let raw=location.hash.slice(1);try{raw=decodeURIComponent(raw)}catch(e){}const cut=raw.indexOf("~"),h=cut<0?raw:raw.slice(0,cut);if(own(FX,h)&&h!==cur)selectFx(h);else if(h&&!own(FX,h)&&/^[\w.-]{1,80}$/.test(h))toast("Эффекта из ссылки здесь нет — возможно, он свой у автора ссылки",1);
-  if(cut>=0&&own(FX,h)){try{const o=JSON.parse(decodeURIComponent(escape(atob(raw.slice(cut+1).replace(/-/g,"+").replace(/_/g,"/")))));if(o&&typeof o==="object"){applySnap(o);toast("Настройки из ссылки применены")}}catch(e){toast("Ссылка с настройками повреждена",1)}}});
+loadImage(DEFAULT_IMG,"scarab").then(()=>{requestAnimationFrame(t=>{last=t;tick(t)});histRec(); // the effect that opens first gets its starting point for undo too
+return Promise.race([USERS,new Promise(r=>setTimeout(r,5000))])}).then(()=>{let raw=location.hash.slice(1);try{raw=decodeURIComponent(raw)}catch(e){}const cut=raw.indexOf("~"),h=cut<0?raw:raw.slice(0,cut);if(own(FX,h)&&h!==cur)selectFx(h);else if(h&&!own(FX,h)&&/^[\w.-]{1,80}$/.test(h))toast("Эффекта из ссылки здесь нет — возможно, он свой у автора ссылки",1);
+  if(cut>=0&&own(FX,h)){try{const o=JSON.parse(decodeURIComponent(escape(atob(raw.slice(cut+1).replace(/-/g,"+").replace(/_/g,"/")))));if(o&&typeof o==="object"){applySnap(o);toast("Настройки из ссылки применены")}}catch(e){toast("Ссылка с настройками повреждена",1)}}histRec()});
