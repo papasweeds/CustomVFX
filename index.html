@@ -7,8 +7,8 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%279%27 fill=%27%2317171c%27/%3E%3Cpath d=%27M16 5l3 8 8 3-8 3-3 8-3-8-8-3 8-3z%27 fill=%27%232bb8ff%27/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="theme.css?v=12140119">
-<script src="prefs.js?v=12140119"></script>
+<link rel="stylesheet" href="theme.css?v=12140120">
+<script src="prefs.js?v=12140120"></script>
 <style>
   *{box-sizing:border-box}
   html,body{height:100%;margin:0;background:var(--bg);color:var(--tx);font:12.5px/1.4 var(--font);font-weight:var(--fw)}
@@ -280,11 +280,11 @@
   <div id="vTint" hidden></div>
   <div class="note" id="note" hidden><span id="noteT">Spine Viewer сделал наш коллега — ссылка на автора появится здесь позже. Если окно пустое, откройте его</span> <a href="https://pixi-spine-viewer-42.vercel.app" target="_blank" rel="noopener" id="noteA">в отдельной вкладке</a>.<span id="noteX" hidden> <b id="noteN"></b> <button id="noteDl" type="button">Скачать файлы</button> <span id="noteH">— если анимация не появилась сама, перетащите json, atlas и png в окно.</span></span></div>
 </main>
-<script src="music.js?v=12140119"></script>
-<script src="lib-ui.js?v=12140119"></script>
-<script src="refs/refs.js?v=12140119"></script>
-<script src="fxlib/fxlib.js?v=12140119"></script>
-<script src="sfx/sfx.js?v=12140119"></script>
+<script src="music.js?v=12140120"></script>
+<script src="lib-ui.js?v=12140120"></script>
+<script src="refs/refs.js?v=12140120"></script>
+<script src="fxlib/fxlib.js?v=12140120"></script>
+<script src="sfx/sfx.js?v=12140120"></script>
 <script>
   const VIEWER="https://pixi-spine-viewer-42.vercel.app",$=id=>document.getElementById(id);
   const tabs=[...document.querySelectorAll("nav button[role=tab]")],fe=$("f-editor"),fv=$("f-viewer");
@@ -295,7 +295,7 @@
   // a tab typed into the address bar opens it
   addEventListener("hashchange",()=>{const h=location.hash.slice(1);if(tabs.some(b=>b.dataset.tab===h))show(h)});
   // ?fx=<id> opens the editor on that effect; the editor reports the current effect back so the address can be shared
-  const qs=new URLSearchParams(location.search),q=qs.get("fx"),qp=qs.get("p");fe.src="editor/?v=12140119"+(qs.get("selftest")&&/^(1|quick)$/.test(qs.get("selftest"))?"&selftest="+qs.get("selftest"):"")+(q?"#"+encodeURIComponent(q)+(qp&&/^[\w-]+$/.test(qp)?"~"+qp:""):"");
+  const qs=new URLSearchParams(location.search),q=qs.get("fx"),qp=qs.get("p");fe.src="editor/?v=12140120"+(qs.get("selftest")&&/^(1|quick)$/.test(qs.get("selftest"))?"&selftest="+qs.get("selftest"):"")+(q?"#"+encodeURIComponent(q)+(qp&&/^[\w-]+$/.test(qp)?"~"+qp:""):"");
   addEventListener("message",e=>{if(e.origin!==location.origin||e.source!==fe.contentWindow||!e.data||e.data.cvfx!=="fx"||typeof e.data.id!=="string")return;try{const u=new URLSearchParams(location.search);if(u.get("fx")!==e.data.id){u.set("fx",e.data.id);u.delete("p")}history.replaceState(null,"","?"+u.toString().replace(/%2F/g,"/")+location.hash)}catch(err){}});
   if(location.hash==="#viewer")show("viewer");else if(location.hash==="#refs")show("refs");else if(location.hash==="#fxlib")show("fxlib");else if(location.hash==="#sfx")show("sfx");
   // loader goes away when the editor reports ready (or after a few seconds whatever happens)
