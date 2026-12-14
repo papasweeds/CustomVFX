@@ -87,7 +87,7 @@ const SKEL={toJson(bytes){
     // deform and sequence timelines
     for(let i=0,n=vi(true);i<n;i++){const sk2=skins[vi(true)];for(let k=0,m=vi(true);k<m;k++){const sn=slots[vi(true)].name;for(let q=0,qn=vi(true);q<qn;q++){const an2=sref(),type=i8(),fc=vi(true),out=[];
           if(type===0){vi(true);let time=f32();for(let f=0;;f++){const kk={};if(time)kk.time=R(time);let end=vi(true);if(end){const start=vi(true),v=[];for(let z=0;z<end;z++)v.push(R(f32()));if(start)kk.offset=start;kk.vertices=v}out.push(kk);if(f===fc-1)break;time=f32();curve(kk,1)}
-            const D=A.attachments=A.attachments||{};((D[sk2?sk2.name:"default"]=D[sk2?sk2.name:"default"]||{})[sn]=D[sk2?sk2.name:"default"][sn]||{})[an2]={deform:out}}
+            const D=A.attachments=A.attachments||{},sn2=sk2?sk2.name:"default";(((D[sn2]=D[sn2]||{})[sn]=D[sn2][sn]||{})[an2]=D[sn2][sn][an2]||{}).deform=out}
           else if(type===1){for(let f=0;f<fc;f++){const time=f32(),mi=i32(),delay=f32();out.push({time:R(time),mode:["hold","once","loop","pingpong","onceReverse","loopReverse","pingpongReverse"][mi&15],index:mi>>4,delay:R(delay)})}
             const D=A.attachments=A.attachments||{},sn2=sk2?sk2.name:"default";(((D[sn2]=D[sn2]||{})[sn]=D[sn2][sn]||{})[an2]=D[sn2][sn][an2]||{}).sequence=out}
           else throw new Error("неизвестный таймлайн вложения "+type)}}}
