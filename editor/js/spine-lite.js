@@ -79,7 +79,7 @@ SPL.parse=function(j){const ob=()=>Object.create(null),hk=SPL.own;
       const rgba=T.rgba||(T.rgba2&&T.rgba2.map(k=>Object.assign({},k,{color:k.light}))),rgb=T.rgb||(T.rgb2&&T.rgb2.map(k=>Object.assign({},k,{color:k.light})));
       if(rgba)e.co=rgba.map(k=>key(k,SPL.hex(k.color)));
       else if(rgb)e.c3=rgb.map(k=>key(k,SPL.hex((k.color||"ffffff")+"ff").slice(0,3)));
-      if(T.alpha)e.al=T.alpha.map(k=>key(k,[k.value??1]));
+      if(T.alpha)e.al=T.alpha.map(k=>key(k,[k.value??0])); // Spine reads a missing alpha value as 0 (readTimeline1 default), so a fade-out key is often just {"time":1}
       // the dark colour of two-colour tint; its curves follow the light ones (4 channels in rgba2, 3 in rgb2)
       const dk=T.rgba2?[T.rgba2,16]:T.rgb2?[T.rgb2,12]:null;if(dk&&slots[i].d)e.dk=dk[0].map(k=>({t:Math.min(3600,Math.max(0,+k.time||0)),c:Array.isArray(k.curve)?k.curve.slice(dk[1]):k.curve,v:SPL.hex((k.dark||"000000")+"ff").slice(0,3)}));
       end(e.at);end(e.co);end(e.c3);end(e.al);end(e.dk);o.slots.push(e)}
@@ -307,7 +307,7 @@ SPL.pose0=function(K,t){
       if(e.c<0){for(let k=0;k<cons.length;k++)if(cons[k].kind===3&&cons[k].glob[e.q]&&K.cact[k])st.cm[k][e.q]=v}else st.cm[e.c][e.q]=v}
     for(const e of A.pc){if(!SPL.samp(e.keys,ta,tmp))continue;const m=st.cm[e.c];if(e.k===2){m[0]=tmp[0];m[1]=tmp[1];m[2]=tmp[2]}else m[3+e.k]=tmp[0]}
     // deform keys apply only while the slot shows that attachment (or a linked mesh that follows it)
-    for(const e of A.deform){const an=st.att[e.i],a=an&&K.atts[e.i][an];if(!a||(a.type!=="mesh"&&a.type!=="path")||a.def!==e.an||a.dsk!==e.sk)continue;const keys=e.keys;if(ta<keys[0].t)continue;
+    for(const e of A.deform){const an=st.att[e.i],a=an&&K.atts[e.i][an];if(!a||(a.type!=="mesh"&&a.type!=="path"&&a.type!=="clipping")||a.def!==e.an||a.dsk!==e.sk)continue;const keys=e.keys;if(ta<keys[0].t)continue;
       const n=a.wt?SPL.wlen(a):a.v.length;let d=st.dbuf[e.i];if(!d||d.length<n)d=st.dbuf[e.i]=new Float64Array(n);d.fill(0,0,n);const i=SPL.find(keys,ta),k=keys[i];
       if(i===keys.length-1||k.c==="stepped"){for(let q=0;q<k.v.length&&k.off+q<n;q++)d[k.off+q]=k.v[q]}
       else{const k2=keys[i+1],f=SPL.pct(keys,i,ta);for(let q=0;q<k.v.length&&k.off+q<n;q++)d[k.off+q]=k.v[q]*(1-f);for(let q=0;q<k2.v.length&&k2.off+q<n;q++)d[k2.off+q]+=k2.v[q]*f}
@@ -387,7 +387,7 @@ SPL.verts=function(K,i,st,shrink){
   st=st||K.st;const an=st.att[i],a=an&&K.atts[i][an];if(!a)return null;const w=st.w,o=K.slots[i].b*6,wa=w[o],wb=w[o+1],wc=w[o+2],wd=w[o+3],wx=w[o+4],wy=w[o+5];
   if(a.type==="region"){const P=a._p||(a._p=new Float64Array(8)),k=shrink||1,hw=a.w*a.sx/2*k,hh=a.h*a.sy/2*k,cs=Math.cos(a.r),sn=Math.sin(a.r),C=[-hw,-hh,-hw,hh,hw,hh,hw,-hh];
     for(let q=0;q<8;q+=2){const lx=a.x+C[q]*cs-C[q+1]*sn,ly=a.y+C[q]*sn+C[q+1]*cs;P[q]=wa*lx+wb*ly+wx;P[q+1]=wc*lx+wd*ly+wy}return P}
-  const v=a.v,n=a.nv,P=a._p&&a._p.length===n*2?a._p:(a._p=new Float64Array(n*2)),d=a.type==="mesh"||a.type==="path"?st.def[i]:null;
+  const v=a.v,n=a.nv,P=a._p&&a._p.length===n*2?a._p:(a._p=new Float64Array(n*2)),d=a.type==="mesh"||a.type==="path"||a.type==="clipping"?st.def[i]:null; // any vertex attachment follows its deform keys, an animated mask too
   if(!a.wt){for(let q=0;q<n;q++){const lx=v[q*2]+(d?d[q*2]:0),ly=v[q*2+1]+(d?d[q*2+1]:0);P[q*2]=wa*lx+wb*ly+wx;P[q*2+1]=wc*lx+wd*ly+wy}return P}
   let k=0,f=0;for(let q=0;q<n;q++){const c=v[k++];let X=0,Y=0;for(let e=0;e<c;e++,k+=4,f+=2){const bo=v[k]*6,lx=v[k+1]+(d?d[f]:0),ly=v[k+2]+(d?d[f+1]:0),wt=v[k+3];
       X+=(w[bo]*lx+w[bo+1]*ly+w[bo+4])*wt;Y+=(w[bo+2]*lx+w[bo+3]*ly+w[bo+5])*wt}P[q*2]=X;P[q*2+1]=Y}

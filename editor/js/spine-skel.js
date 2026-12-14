@@ -63,7 +63,7 @@ const SKEL={toJson(bytes){
     for(let i=0,n=vi(true);i<n;i++){const sn=slots[vi(true)].name,T={};for(let k=0,m=vi(true);k<m;k++){const type=i8(),fc=vi(true);
         if(type===0){const o=[];for(let f=0;f<fc;f++){const time=f32(),nm=sref();o.push(time?{time:R(time),name:nm}:{name:nm})}T.attachment=o;continue}
         vi(true);if(type===1)T.rgba=colTl(fc,4,c=>({color:c}));else if(type===2)T.rgb=colTl(fc,3,c=>({color:c}));else if(type===3)T.rgba2=colTl(fc,7,c=>({light:c.slice(0,8),dark:c.slice(8)}));else if(type===4)T.rgb2=colTl(fc,6,c=>({light:c.slice(0,6),dark:c.slice(6)}));
-        else if(type===5){const o=[];let time=f32(),a=u8()/255;for(let f=0;;f++){const kk={};if(time)kk.time=R(time);if(a!==1)kk.value=R(a);o.push(kk);if(f===fc-1)break;time=f32();a=u8()/255;curve(kk,1)}T.alpha=o}
+        else if(type===5){const o=[];let time=f32(),a=u8()/255;for(let f=0;;f++){const kk={};if(time)kk.time=R(time);kk.value=R(a);o.push(kk);if(f===fc-1)break;time=f32();a=u8()/255;curve(kk,1)}T.alpha=o}
         else throw new Error("неизвестный таймлайн слота "+type)}
       (A.slots=A.slots||{})[sn]=T}
     for(let i=0,n=vi(true);i<n;i++){const bn=bones[vi(true)].name,T={};for(let k=0,m=vi(true);k<m;k++){const type=i8(),fc=vi(true);
