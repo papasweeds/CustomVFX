@@ -12,6 +12,8 @@ function spPadEnd(j,T){if(!T)return j;let mx=0;const walk=v=>{if(Array.isArray(v
     const free=["rotate","translate","scale","shear"].find(c=>!B[c]&&!B[c+"x"]&&!B[c+"y"]);if(free){B[free]=[{time:tt}];continue}
     const R=B.rotate,last=R[R.length-1];if(last&&typeof last==="object"){const c=JSON.parse(JSON.stringify(last));delete c.curve;c.time=tt;R.push(c)}}return j}
 // kind: "seq" (frames + rigid parts on bones), "bones" (built-in effect as bones), "sp" (a loaded Spine file with the panel edits)
+// what a runtime has to support for this skeleton: two-colour tint (a slot's dark colour, rgb2/rgba2 keys) and blend modes other than normal
+function spNeeds(j){let dark=(j.slots||[]).some(sl=>sl&&sl.dark),add=(j.slots||[]).some(sl=>sl&&sl.blend&&sl.blend!=="normal");if(!dark)for(const a in j.animations||{}){const S2=(j.animations[a]||{}).slots||{};for(const n in S2)if(S2[n]&&(S2[n].rgb2||S2[n].rgba2)){dark=true;break}if(dark)break}return{dark,add}}
 const SP_HEAVY=800; // bones exports past this many slots get a hint about the frames mode (fire ≈2000, electric ≈1300 slots vs 1 slot in frames)
 async function spModel(kind){ensure(cur); // a change made this frame is rebuilt before the export reads the pieces
   const f=FX[P.fx];
@@ -31,7 +33,7 @@ function spNotes(m){const j=m.json,an=Object.keys(j.animations||{});
     :m.kind==="bones"?"Внутри: "+m.slots+" слот(ов) на своих костях, движение — ключами костей и цвета слотов, картинок "+m.imgs.length+".\n"
     :"Внутри: загруженный Spine-эффект с правками из панели редактора (скорость и сдвиг анимаций, скрытые и перекрашенные слоты), картинок "+m.imgs.length+".\n";
   // two-colour tint (slot "dark" or rgb2/rgba2 keys) and additive slots need the engine's support: said once, so a developer knows what to switch on
-  let dark=(j.slots||[]).some(sl=>sl&&sl.dark),add=(j.slots||[]).some(sl=>sl&&sl.blend&&sl.blend!=="normal");if(!dark)for(const a of an){const S2=(j.animations[a]||{}).slots||{};for(const n in S2)if(S2[n]&&(S2[n].rgb2||S2[n].rgba2)){dark=true;break}if(dark)break}
+  const{dark,add}=spNeeds(j);
   const heavy=m.kind==="bones"&&m.slots>=SP_HEAVY?"Слотов много ("+m.slots+"): каждый слот рантайм считает и рисует отдельно, на телефоне это может быть тяжело. Галка «Spine покадрово» в редакторе собирает тот же эффект кадрами в один слот.\n":"";
   const eng=(dark?"Часть слотов окрашена двумя цветами (Tint Black, у слота есть тёмный цвет): в движке включите поддержку two-color tint, иначе тёмный цвет пропадёт и останется только светлый.\n":"")+(add?"Есть слоты в режиме смешивания Additive/Screen/Multiply — рендер движка должен их поддерживать.\n":"");
   return how+what+heavy+eng+(m.T?"Длительность "+m.T+" с, ":"")+(m.kind==="seq"?P.fps+" к/с, ":"")+"анимации: "+an.join(", ")+", версия данных "+((j.skeleton&&j.skeleton.spine)||"не указана")+".\n"}
