@@ -49,7 +49,7 @@ SPL.parse=function(j){const ob=()=>Object.create(null),hk=SPL.own;
     glob:[c.inertiaGlobal,c.strengthGlobal,c.dampingGlobal,c.massGlobal,c.windGlobal,c.gravityGlobal,c.mixGlobal].map(Boolean)}}).filter(ok);
   const cons=[...IK,...TF,...PC,...PH].sort((a,b)=>a.order-b.order),ci=ob(),CK=["i:","t:","p:","ph:"];
   cons.forEach((c,i)=>{ci[CK[c.kind]+c.name]=i;const own=new Set(c.bones),re=[],walk=b=>{for(const k of bones[b].kids){if(!own.has(k))re.push(k);walk(k)}};c.bones.forEach(walk);c.re=[...new Set(re)].sort((a,b)=>a-b)});
-  const unsup=[];
+  const unsup=[];if(Array.isArray(j.constraints)&&j.constraints.length)unsup.push("constraints43"); // Spine 4.3 keeps IK, transform, path, physics and slider constraints in one "constraints" list, which this player does not read yet
   const atts=slots.map(()=>ob()),act=new Uint8Array(bones.length),cact=new Uint8Array(cons.length);
   const setSkin=name=>{atts.forEach(o=>{for(const k in o)delete o[k]});
     for(const nm of ["default",name]){const skin=rawSkins[nm];if(!skin||(nm!=="default"&&nm===undefined))continue;for(const sn in skin){const i=si[sn];if(i==null)continue;for(const an in skin[sn]){const o=mkAtt(skin[sn][an],an);if(o){o.dsk=nm;atts[i][an]=o}}}}
