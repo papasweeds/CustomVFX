@@ -72,7 +72,10 @@
       const c=document.createElement("canvas");c.width=c.height=200;
       if(ok)try{ok=A.frame(it.id,0,c,it.poster||0.5)>0}catch(e){ok=false}
       if(!ok){it._pt=(it._pt||0)+1;if(it._pt<3)queue.push(it);continue}
-      const blob=await new Promise(r=>c.toBlob(r,"image/webp",0.85));if(blob){if(symOk)DB.put("poster",{id:it.id,k:key,blob});show(it.id,URL.createObjectURL(blob))}
+      const blob=await new Promise(r=>c.toBlob(r,"image/webp",0.85));
+      // the symbol changed while this poster was drawn: drop it and draw again with the new one
+      if(pkey(it)!==key||PIC[it.id]){if(pkey(it)!==key&&!PIC[it.id]&&!queue.some(x=>x.id===it.id))queue.push(it);continue}
+      if(blob){if(symOk)DB.put("poster",{id:it.id,k:key,blob});show(it.id,URL.createObjectURL(blob))}
       await sleep(40)}}finally{busy=false}}
   function spPoster(it){return new Promise(res=>{const im=new Image();im.onload=()=>{show(it.id,im.src);res(true)};im.onerror=()=>res(false);im.src="effects/spine/"+encodeURIComponent(it.sp)+"/poster.png"})}
   function show(id,url){PIC[id]=url;host.querySelectorAll(".fl-card").forEach(c=>{if(c.dataset.id===id)setPic(c,url)})}
