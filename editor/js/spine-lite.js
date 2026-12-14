@@ -100,7 +100,8 @@ SPL.parse=function(j){const ob=()=>Object.create(null),hk=SPL.own;
         if(keys&&keys.length){const e={i,an,sk:dsk,keys:keys.map(k=>Object.assign(key(k,Array.isArray(k.vertices)?k.vertices:[]),{off:Math.max(0,Math.floor(+k.offset||0))}))};end(e.keys);o.deform.push(e)}
         if(!Array.isArray(d)&&d.sequence&&d.sequence.length){const e={i,an,sk:dsk,keys:d.sequence.map(k=>({t:Math.min(3600,Math.max(0,+k.time||0)),m:hk(SEQ,k.mode)||0,idx:Math.floor(+k.index||0),dl:+k.delay||0}))};end(e.keys);o.seq.push(e)}}}}
     if(A.drawOrder||A.draworder){o.order=(A.drawOrder||A.draworder).map(k=>({t:Math.min(3600,Math.max(0,+k.time||0)),offs:SPL.offs(slots.length,(Array.isArray(k.offsets)?k.offsets:[]).map(f=>[si[f&&f.slot],Math.round(+(f&&f.offset)||0)]))}));end(o.order)}
-    if(A.events){o.ev=A.events.map(k=>({t:Math.min(3600,Math.max(0,+k.time||0)),name:k.name,i:k.int,f:k.float,s:k.string}));end(o.ev)}
+    if(Array.isArray(A.events)){const ED=j.events&&typeof j.events==="object"?j.events:{}; // a key without int, float or string takes the event's setup value, as in Spine
+      o.ev=A.events.map(k=>{const d=Object.prototype.hasOwnProperty.call(ED,k.name)&&ED[k.name]||{};return{t:Math.min(3600,Math.max(0,+k.time||0)),name:k.name,i:k.int??d.int,f:k.float??d.float,s:k.string??d.string}});end(o.ev)}
     K.dur=Math.max(K.dur,o.dur);K.anims.push(o)}
   const nb=bones.length,F=()=>new Float64Array(nb),ns=slots.length;
   K.st={lx:F(),ly:F(),lr:F(),lsx:F(),lsy:F(),lshx:F(),lshy:F(),inh:new Uint8Array(nb),ax:F(),ay:F(),ar:F(),asx:F(),asy:F(),ashx:F(),ashy:F(),w:new Float64Array(nb*6),act,
