@@ -746,6 +746,7 @@ function buildSpine(){
   // sparks and flames (electric, fire, slash): a bone each with two additive slots, the soft edge colour and the small bright core, drawn over the pieces as in the preview
   const bslots=[],bimg={};
   S.blobs.forEach((q,i)=>{
+    const u0c=Math.max(0,-q.t0),u1c=Math.min(q.life,R(S.duration,4)-q.t0);if(u0c>=u1c-1e-3)return; // nothing of it is on screen inside the animation: no bone, no slots
     const id="b"+i,t0=R(q.t0,4),t1=R(q.t0+q.life,4),L=q.life,sz=q.size*s;if(!(L>0)||!(sz>0))return;
     const pic=c=>{const h=hex6(c);if(!bimg[h]){bimg[h]=nm+"_blob_"+h.slice(1);extra.push({name:bimg[h],canvas:sprite(h)})}return bimg[h]};
     const a2=pic(q.c2),a1=pic(q.c1),pos=u=>[q.x+q.vx*u+Math.sin(u*9+q.ph)*q.wob,q.y+q.vy*u+0.5*q.g*u*u];
