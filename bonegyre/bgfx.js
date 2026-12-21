@@ -4,7 +4,7 @@
    Раздел показывает первые 6 эффектов, «Все» раскрывает его целиком. Видео играет под курсором,
    клик открывает большое превью: папка, файл, анимации, события; стрелки листают. */
 (function(){
-  const V="12210001",BASE="bonegyre/";
+  const V="12210003",BASE="bonegyre/";
   const host=document.getElementById("bgfx");if(!host)return;
   const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
   const ICO={
