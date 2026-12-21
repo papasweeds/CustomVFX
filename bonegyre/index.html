@@ -3,59 +3,155 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>BoneGyre VFX — превью эффектов</title>
-<!-- Отдельная страница: только превью эффектов BoneGyre по разделам. Данные — data.json, превью — media/<id>.jpg и <id>.mp4.
-     Видео играет, пока карточка на экране. Под превью — название и папка эффекта в BoneGyre_VFX_Library. -->
+<title>SPINE VFX</title>
+<!-- Отдельная страница каталога: слева разделы, в центре плотная сетка эффектов, справа большое превью.
+     Наведение на эффект показывает его превью справа (и в самой плитке), клик закрепляет выбор.
+     Данные — data.json, превью — media/<id>.jpg и <id>.mp4.
+     Кнопка «Скачать ZIP» появляется, когда в data.json задан zipBase (адрес папки с архивами <id>.zip). -->
 <style>
-  :root{color-scheme:dark;--bg:#08080a;--panel:#141418;--line:#34343e;--tx:#fff;--mut:#d4d4dc;--acc:#2bb8ff;--new:#e1406a}
+  :root{color-scheme:dark;--bg:#08080a;--panel:#141418;--field:#26262e;--hover:#33333d;--line:#34343e;--tx:#fff;--mut:#d0d0d8;--dim:#9a9aa6;--acc:#2bb8ff;--new:#e1406a}
   *{box-sizing:border-box}
-  html{scroll-behavior:smooth}
-  body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-  header{position:sticky;top:0;z-index:3;background:rgba(8,8,10,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line);padding:12px 20px}
-  h1{margin:0 0 10px;font-size:18px;font-weight:650}
-  h1 span{color:var(--mut);font-weight:400;font-size:14px;margin-left:8px}
-  nav{display:flex;gap:6px;flex-wrap:wrap}
-  nav a{color:var(--tx);text-decoration:none;font-size:13.5px;padding:5px 12px;border-radius:999px;background:#26262e;white-space:nowrap}
-  nav a:hover{background:#3a3a46}
-  nav a i{font-style:normal;color:var(--mut);margin-left:6px}
-  main{padding:8px 20px 60px}
-  h2{margin:0;padding:26px 0 12px;font-size:20px;font-weight:650;scroll-margin-top:110px}
-  h2 i{font-style:normal;font-weight:400;color:var(--mut);font-size:15px;margin-left:8px}
-  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
-  figure{margin:0;min-width:0}
-  .pic{position:relative;aspect-ratio:4/3;border-radius:12px;overflow:hidden;background:#000;border:1px solid var(--line)}
+  html,body{height:100%}
+  body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.4 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:grid;grid-template-rows:auto 1fr;overflow:hidden}
+  button{font:inherit;color:inherit;border:0;cursor:pointer}
+  header{display:flex;align-items:center;gap:14px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
+  h1{margin:0;font-size:17px;font-weight:700;letter-spacing:.06em;white-space:nowrap}
+  #q{flex:1;max-width:420px;height:34px;border-radius:999px;border:1px solid var(--line);background:var(--field);color:var(--tx);font:inherit;padding:0 14px;outline:0}
+  #q:focus{border-color:var(--acc)}
+  .seg{display:inline-flex;background:var(--field);border-radius:999px;padding:2px;gap:2px}
+  .seg button{height:30px;padding:0 13px;border-radius:999px;background:none;color:var(--mut);font-size:13px;white-space:nowrap}
+  .seg button[aria-pressed=true]{background:var(--tx);color:#000;font-weight:600}
+  #cnt{margin-left:auto;color:var(--dim);font-size:13px;white-space:nowrap}
+  .app{display:grid;grid-template-columns:210px minmax(0,1fr) 440px;min-height:0}
+  aside{overflow:auto;border-right:1px solid var(--line);padding:10px 8px}
+  aside button{display:flex;width:100%;align-items:center;gap:8px;text-align:left;padding:8px 10px;border-radius:9px;background:none;color:var(--mut);font-size:14px}
+  aside button:hover{background:var(--field);color:var(--tx)}
+  aside button[aria-current=true]{background:var(--field);color:var(--tx);font-weight:600}
+  aside button i{font-style:normal;margin-left:auto;color:var(--dim);font-weight:400;font-size:12.5px}
+  #list{overflow:auto;padding:4px 16px 40px;scroll-behavior:smooth}
+  h2{margin:0;padding:16px 0 9px;font-size:15px;font-weight:650;position:sticky;top:0;background:var(--bg);z-index:1}
+  h2 i{font-style:normal;font-weight:400;color:var(--dim);margin-left:7px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px}
+  .card{min-width:0;padding:0;background:none;text-align:left;border-radius:10px;outline:0}
+  .pic{position:relative;aspect-ratio:4/3;border-radius:9px;overflow:hidden;background:#000;box-shadow:0 0 0 1px var(--line)}
   .pic img,.pic video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
-  .tag{position:absolute;left:10px;top:10px;z-index:1;padding:2px 9px;border-radius:999px;background:var(--new);color:#fff;font-size:12px;font-weight:700;letter-spacing:.04em}
-  figcaption{padding:8px 2px 0}
-  figcaption b{display:block;font-size:16px;font-weight:600;color:var(--tx)}
-  figcaption span{display:block;margin-top:2px;font-size:13px;color:var(--mut);overflow-wrap:anywhere}
-  .msg{padding:60px 0;text-align:center;color:var(--mut)}
-  @media(max-width:620px){header{padding:10px 12px}main{padding:4px 12px 40px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}figcaption b{font-size:14px}figcaption span{font-size:12px}h2{scroll-margin-top:150px}}
+  .card:hover .pic,.card:focus-visible .pic{box-shadow:0 0 0 2px var(--acc)}
+  .card.sel .pic{box-shadow:0 0 0 2px var(--tx)}
+  .dot{position:absolute;left:6px;top:6px;z-index:1;padding:1px 6px;border-radius:999px;background:var(--new);color:#fff;font-size:9.5px;font-weight:700;letter-spacing:.04em}
+  .card span{display:block;margin-top:5px;font-size:12.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .card:hover span,.card.sel span{color:var(--tx)}
+  .none{color:var(--dim);padding:50px 0;text-align:center}
+  #pane{overflow:auto;border-left:1px solid var(--line);background:var(--panel);padding:16px}
+  .stage{position:relative;aspect-ratio:4/3;border-radius:12px;overflow:hidden;background:#000}
+  .stage video,.stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
+  #pName{margin:14px 0 2px;font-size:20px;font-weight:650;line-height:1.2}
+  #pCat{color:var(--dim);font-size:13px}
+  #pTag{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:999px;background:var(--new);color:#fff;font-size:11px;font-weight:700;vertical-align:middle}#pTag[hidden]{display:none}
+  #pDesc{margin:10px 0 0;color:var(--mut);font-size:13.5px;line-height:1.45}
+  dl{display:grid;grid-template-columns:auto 1fr;gap:9px 14px;margin:14px 0 0;font-size:13.5px;align-items:baseline}
+  dt{color:var(--dim);white-space:nowrap}dd{margin:0;min-width:0;overflow-wrap:anywhere}
+  code{font:12.5px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--field);padding:2px 7px;border-radius:6px;color:var(--tx)}
+  .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+  .btn{display:inline-flex;align-items:center;height:36px;padding:0 16px;border-radius:999px;background:var(--field);color:var(--tx);font-size:13.5px;font-weight:600;text-decoration:none}
+  .btn:hover{background:var(--hover)}.btn.pri{background:var(--acc);color:#04131c}.btn[hidden]{display:none}
+  #pStat{margin:14px 0 0;color:var(--dim);font-size:12.5px}
+  #pHint{color:var(--dim);font-size:13.5px;padding:40px 10px;text-align:center}
+  #close{display:none}
+  @media(max-width:1100px){.app{grid-template-columns:180px minmax(0,1fr) 360px}}
+  @media(max-width:860px){
+    body{overflow:auto;display:block}header{flex-wrap:wrap;position:sticky;top:0;z-index:5}#cnt{display:none}#q{max-width:none;min-width:150px}
+    .app{display:block}aside{display:flex;gap:6px;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:8px 10px}aside button{width:auto;white-space:nowrap;padding:6px 12px;background:var(--field)}
+    #list{overflow:visible;padding:0 10px 40px}h2{top:56px}.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+    #pane{position:fixed;left:0;right:0;bottom:0;z-index:10;max-height:82vh;border-left:0;border-top:1px solid var(--line);border-radius:16px 16px 0 0;box-shadow:0 -20px 60px #000c;display:none}
+    #pane.open{display:block}#close{display:inline-flex;position:absolute;right:22px;top:22px;z-index:2;background:#000a}
+  }
 </style>
 </head>
 <body>
-<header><h1>BoneGyre VFX<span id="cnt"></span></h1><nav id="nav" aria-label="Разделы"></nav></header>
-<main id="m"><p class="msg">Загрузка…</p></main>
+<header>
+  <h1>SPINE VFX</h1>
+  <input id="q" type="search" placeholder="Поиск эффекта" aria-label="Поиск эффекта">
+  <div class="seg" role="group" aria-label="Показать"><button data-v="" aria-pressed="true">Все</button><button data-v="new" aria-pressed="false">Новые</button><button data-v="old" aria-pressed="false">Были раньше</button></div>
+  <span id="cnt"></span>
+</header>
+<div class="app">
+  <aside id="cats" aria-label="Разделы"></aside>
+  <main id="list"><p class="none">Загрузка…</p></main>
+  <section id="pane" aria-live="polite">
+    <button class="btn" id="close" type="button">Закрыть</button>
+    <div id="pHint">Наведите на эффект — здесь появится превью.<br>Клик закрепляет выбор.</div>
+    <div id="pBody" hidden>
+      <div class="stage"><video id="pVid" muted loop playsinline></video></div>
+      <h2 id="pName" style="position:static;background:none;padding:0"></h2>
+      <div><span id="pCat"></span><span id="pTag" hidden>NEW</span></div>
+      <p id="pDesc"></p>
+      <dl id="pKv"></dl>
+      <div class="acts"><a class="btn pri" id="pZip" hidden download>Скачать ZIP</a><button class="btn" id="pCopy" type="button">Копировать путь</button><a class="btn" id="pMp4" target="_blank" rel="noopener">Открыть видео</a></div>
+      <p id="pStat"></p>
+    </div>
+  </section>
+</div>
 <script>
 (function(){
-  const V="12210001",m=document.getElementById("m"),nav=document.getElementById("nav");
+  const V="12210002",$=id=>document.getElementById(id);
   const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
-  // видео создаётся, когда карточка появляется на экране, и убирается, когда уходит: на странице 158 роликов
-  const io=new IntersectionObserver(es=>es.forEach(e=>{const p=e.target;let v=p.querySelector("video");
-    if(e.isIntersecting){if(!v){v=el("video");v.muted=true;v.loop=true;v.playsInline=true;v.preload="auto";v.src="media/"+p.dataset.id+".mp4?v="+V;p.appendChild(v)}const pr=v.play();if(pr&&pr.catch)pr.catch(()=>{})}
-    else if(v){try{v.pause();v.removeAttribute("src");v.load()}catch(x){}v.remove()}}),{rootMargin:"120px"});
-  fetch("data.json?v="+V).then(r=>{if(!r.ok)throw 0;return r.json()}).then(D=>{
-    m.textContent="";const cats=[...new Set(D.items.map(d=>d.cat))];
-    document.getElementById("cnt").textContent=D.items.length+" эффектов · файлы в папке "+D.root;
-    cats.forEach((c,i)=>{const L=D.items.filter(d=>d.cat===c),id="c"+i;
-      const a=el("a",null,c);a.href="#"+id;a.appendChild(el("i",null,String(L.length)));nav.appendChild(a);
-      const h=el("h2",null,c);h.id=id;h.appendChild(el("i",null,String(L.length)));m.appendChild(h);
-      const g=el("div","grid");
-      L.forEach(d=>{const f=el("figure"),p=el("div","pic"),im=el("img");p.dataset.id=d.id;im.loading="lazy";im.decoding="async";im.alt=d.name;im.src="media/"+d.id+".jpg?v="+V;p.appendChild(im);
-        if(!d.old)p.appendChild(el("span","tag","NEW"));
-        const cap=el("figcaption");cap.append(el("b",null,d.name),el("span",null,d.path));f.append(p,cap);g.appendChild(f);io.observe(p)});
-      m.appendChild(g)})
-  }).catch(()=>{m.textContent="";m.appendChild(el("p","msg","Не удалось загрузить каталог. Обновите страницу."))});
+  let D=null,q="",only="",cat="",pinned=null,shownId=null;
+  const list=$("list"),pane=$("pane"),vid=$("pVid");
+  const wide=()=>matchMedia("(min-width:861px)").matches;
+  const size=k=>k>1024?(k/1024).toFixed(1).replace(".",",")+" МБ":k+" КБ";
+  const ok=d=>{const s=q.trim().toLowerCase();return(!s||d.name.toLowerCase().includes(s)||d.cat.toLowerCase().includes(s))&&(!only||(only==="new")===!d.old)};
+
+  function show(d){
+    if(!d||shownId===d.id)return;shownId=d.id;$("pHint").hidden=true;$("pBody").hidden=false;
+    vid.poster="media/"+d.id+".jpg?v="+V;vid.src="media/"+d.id+".mp4?v="+V;const pr=vid.play();if(pr&&pr.catch)pr.catch(()=>{});
+    $("pName").textContent=d.name;$("pCat").textContent=d.cat;$("pTag").hidden=!!d.old;
+    $("pDesc").textContent=d.desc||"";$("pDesc").hidden=!d.desc;
+    const kv=$("pKv");kv.textContent="";
+    const row=(k,nodes)=>{const dd=el("dd");nodes.forEach(n=>dd.append(n));kv.append(el("dt",null,k),dd)};
+    row("Папка",[el("code",null,d.path)]);row("Файл",[el("code",null,d.json)]);
+    const an=[];d.anims.forEach((a,i)=>{if(i)an.push(" ");an.push(el("code",null,a.name)," "+String(a.dur).replace(".",",")+" с")});row(d.anims.length>1?"Анимации":"Анимация",an);
+    if(d.events.length){const ev=[];d.events.forEach((e,i)=>{if(i)ev.push(" ");ev.push(el("code",null,e))});row("События",ev)}
+    const z=$("pZip");if(D.zipBase){z.hidden=false;z.href=D.zipBase.replace(/\/?$/,"/")+d.id+".zip";z.setAttribute("download",d.name.replace(/[^\w .\-]+/g," ").trim()+".zip")}else z.hidden=true;
+    $("pMp4").href="media/"+d.id+".mp4";
+    $("pCopy").onclick=()=>{const b=$("pCopy");if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(d.path).then(()=>{b.textContent="Скопировано";setTimeout(()=>{b.textContent="Копировать путь"},1100)}).catch(()=>{})};
+    $("pStat").textContent=d.bones+" костей · "+d.slots+" слотов · "+d.nimg+" картинок · "+size(d.kb)}
+
+  function pin(d,node){pinned=d;list.querySelectorAll(".card.sel").forEach(c=>c.classList.remove("sel"));if(node)node.classList.add("sel");show(d);if(!wide())pane.classList.add("open")}
+
+  function card(d){
+    const c=el("button","card"+(pinned&&pinned.id===d.id?" sel":""));c.type="button";c.title=d.name;
+    const p=el("div","pic"),im=el("img");im.loading="lazy";im.decoding="async";im.alt="";im.src="media/"+d.id+".jpg?v="+V;p.appendChild(im);if(!d.old)p.appendChild(el("span","dot","NEW"));
+    c.append(p,el("span",null,d.name));
+    let v=null;
+    const on=()=>{if(wide())show(d);if(v)return;v=el("video");v.muted=true;v.loop=true;v.playsInline=true;v.src="media/"+d.id+".mp4?v="+V;p.appendChild(v);const pr=v.play();if(pr&&pr.catch)pr.catch(()=>{})};
+    const off=()=>{if(v){try{v.pause();v.removeAttribute("src");v.load()}catch(e){}v.remove();v=null}};
+    c.addEventListener("pointerenter",e=>{if(e.pointerType!=="touch")on()});c.addEventListener("pointerleave",off);c.addEventListener("focus",()=>{if(wide())show(d)});
+    c.addEventListener("click",()=>pin(d,c));
+    return c}
+
+  function draw(){
+    list.textContent="";const cats=[...new Set(D.items.map(d=>d.cat))];let n=0;
+    cats.forEach(cn=>{if(cat&&cat!==cn)return;const L=D.items.filter(d=>d.cat===cn&&ok(d));if(!L.length)return;n+=L.length;
+      const h=el("h2",null,cn);h.appendChild(el("i",null,String(L.length)));list.appendChild(h);
+      const g=el("div","grid");L.forEach(d=>g.appendChild(card(d)));list.appendChild(g)});
+    if(!n)list.appendChild(el("p","none","Ничего не найдено"));
+    $("cnt").textContent=n+" из "+D.items.length;
+    document.querySelectorAll("#cats button").forEach(b=>b.setAttribute("aria-current",String(b.dataset.c===cat)));
+    document.querySelectorAll(".seg button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===only)));
+    list.scrollTop=0}
+
+  // когда курсор уходит с сетки, справа возвращается закреплённый эффект
+  list.addEventListener("pointerleave",()=>{if(pinned&&wide())show(pinned)});
+  $("q").addEventListener("input",e=>{q=e.target.value;draw()});
+  document.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{only=b.dataset.v;draw()});
+  $("close").onclick=()=>{pane.classList.remove("open");try{vid.pause()}catch(e){}};
+
+  fetch("data.json?v="+V).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{D=j;
+    const cs=$("cats"),all=el("button",null,"Все разделы");all.dataset.c="";all.appendChild(el("i",null,String(D.items.length)));all.onclick=()=>{cat="";draw()};cs.appendChild(all);
+    [...new Set(D.items.map(d=>d.cat))].forEach(cn=>{const b=el("button",null,cn);b.dataset.c=cn;b.appendChild(el("i",null,String(D.items.filter(d=>d.cat===cn).length)));b.onclick=()=>{cat=cn;draw()};cs.appendChild(b)});
+    draw();
+    try{const id=new URLSearchParams(location.search).get("fx"),d=id&&D.items.find(x=>x.id===id);if(d)pin(d,null)}catch(e){}
+  }).catch(()=>{list.textContent="";list.appendChild(el("p","none","Не удалось загрузить каталог. Обновите страницу."))});
 })();
 </script>
 </body>
