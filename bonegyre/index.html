@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BoneGyre VFX — превью эффектов</title>
+<!-- Отдельная страница: только превью эффектов BoneGyre по разделам. Данные — data.json, превью — media/<id>.jpg и <id>.mp4.
+     Видео играет, пока карточка на экране. Под превью — название и папка эффекта в BoneGyre_VFX_Library. -->
+<style>
+  :root{color-scheme:dark;--bg:#08080a;--panel:#141418;--line:#34343e;--tx:#fff;--mut:#d4d4dc;--acc:#2bb8ff;--new:#e1406a}
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  header{position:sticky;top:0;z-index:3;background:rgba(8,8,10,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line);padding:12px 20px}
+  h1{margin:0 0 10px;font-size:18px;font-weight:650}
+  h1 span{color:var(--mut);font-weight:400;font-size:14px;margin-left:8px}
+  nav{display:flex;gap:6px;flex-wrap:wrap}
+  nav a{color:var(--tx);text-decoration:none;font-size:13.5px;padding:5px 12px;border-radius:999px;background:#26262e;white-space:nowrap}
+  nav a:hover{background:#3a3a46}
+  nav a i{font-style:normal;color:var(--mut);margin-left:6px}
+  main{padding:8px 20px 60px}
+  h2{margin:0;padding:26px 0 12px;font-size:20px;font-weight:650;scroll-margin-top:110px}
+  h2 i{font-style:normal;font-weight:400;color:var(--mut);font-size:15px;margin-left:8px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+  figure{margin:0;min-width:0}
+  .pic{position:relative;aspect-ratio:4/3;border-radius:12px;overflow:hidden;background:#000;border:1px solid var(--line)}
+  .pic img,.pic video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+  .tag{position:absolute;left:10px;top:10px;z-index:1;padding:2px 9px;border-radius:999px;background:var(--new);color:#fff;font-size:12px;font-weight:700;letter-spacing:.04em}
+  figcaption{padding:8px 2px 0}
+  figcaption b{display:block;font-size:16px;font-weight:600;color:var(--tx)}
+  figcaption span{display:block;margin-top:2px;font-size:13px;color:var(--mut);overflow-wrap:anywhere}
+  .msg{padding:60px 0;text-align:center;color:var(--mut)}
+  @media(max-width:620px){header{padding:10px 12px}main{padding:4px 12px 40px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}figcaption b{font-size:14px}figcaption span{font-size:12px}h2{scroll-margin-top:150px}}
+</style>
+</head>
+<body>
+<header><h1>BoneGyre VFX<span id="cnt"></span></h1><nav id="nav" aria-label="Разделы"></nav></header>
+<main id="m"><p class="msg">Загрузка…</p></main>
+<script>
+(function(){
+  const V="12210001",m=document.getElementById("m"),nav=document.getElementById("nav");
+  const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+  // видео создаётся, когда карточка появляется на экране, и убирается, когда уходит: на странице 158 роликов
+  const io=new IntersectionObserver(es=>es.forEach(e=>{const p=e.target;let v=p.querySelector("video");
+    if(e.isIntersecting){if(!v){v=el("video");v.muted=true;v.loop=true;v.playsInline=true;v.preload="auto";v.src="media/"+p.dataset.id+".mp4?v="+V;p.appendChild(v)}const pr=v.play();if(pr&&pr.catch)pr.catch(()=>{})}
+    else if(v){try{v.pause();v.removeAttribute("src");v.load()}catch(x){}v.remove()}}),{rootMargin:"120px"});
+  fetch("data.json?v="+V).then(r=>{if(!r.ok)throw 0;return r.json()}).then(D=>{
+    m.textContent="";const cats=[...new Set(D.items.map(d=>d.cat))];
+    document.getElementById("cnt").textContent=D.items.length+" эффектов · файлы в папке "+D.root;
+    cats.forEach((c,i)=>{const L=D.items.filter(d=>d.cat===c),id="c"+i;
+      const a=el("a",null,c);a.href="#"+id;a.appendChild(el("i",null,String(L.length)));nav.appendChild(a);
+      const h=el("h2",null,c);h.id=id;h.appendChild(el("i",null,String(L.length)));m.appendChild(h);
+      const g=el("div","grid");
+      L.forEach(d=>{const f=el("figure"),p=el("div","pic"),im=el("img");p.dataset.id=d.id;im.loading="lazy";im.decoding="async";im.alt=d.name;im.src="media/"+d.id+".jpg?v="+V;p.appendChild(im);
+        if(!d.old)p.appendChild(el("span","tag","NEW"));
+        const cap=el("figcaption");cap.append(el("b",null,d.name),el("span",null,d.path));f.append(p,cap);g.appendChild(f);io.observe(p)});
+      m.appendChild(g)})
+  }).catch(()=>{m.textContent="";m.appendChild(el("p","msg","Не удалось загрузить каталог. Обновите страницу."))});
+})();
+</script>
+</body>
+</html>
