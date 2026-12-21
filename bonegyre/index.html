@@ -28,16 +28,18 @@
   aside button:hover{background:var(--field);color:var(--tx)}
   aside button[aria-current=true]{background:var(--field);color:var(--tx);font-weight:600}
   aside button i{font-style:normal;margin-left:auto;color:var(--dim);font-weight:400;font-size:12.5px}
-  #list{overflow:auto;padding:4px 16px 40px;scroll-behavior:smooth}
-  h2{margin:0;padding:16px 0 9px;font-size:15px;font-weight:650;position:sticky;top:0;background:var(--bg);z-index:1}
+  #list{overflow:auto;padding:6px 18px 40px;scroll-behavior:smooth}
+  h2{margin:0;padding:18px 0 10px;font-size:15px;font-weight:650}
   h2 i{font-style:normal;font-weight:400;color:var(--dim);margin-left:7px}
   .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px}
   .card{min-width:0;padding:0;background:none;text-align:left;border-radius:10px;outline:0}
-  .pic{position:relative;aspect-ratio:4/3;border-radius:9px;overflow:hidden;background:#000;box-shadow:0 0 0 1px var(--line)}
+  .pic{position:relative;aspect-ratio:4/3;border-radius:9px;overflow:hidden;background:#000}
+  /* рамка рисуется внутри плитки поверх картинки и видео, поэтому её ничто не обрезает */
+  .pic::after{content:"";position:absolute;inset:0;z-index:2;border-radius:inherit;box-shadow:inset 0 0 0 1px var(--line);pointer-events:none;transition:box-shadow .12s}
   .pic img,.pic video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
-  .card:hover .pic,.card:focus-visible .pic{box-shadow:0 0 0 2px var(--acc)}
-  .card.sel .pic{box-shadow:0 0 0 2px var(--tx)}
-  .dot{position:absolute;left:6px;top:6px;z-index:1;padding:1px 6px;border-radius:999px;background:var(--new);color:#fff;font-size:9.5px;font-weight:700;letter-spacing:.04em}
+  .card:hover .pic::after,.card:focus-visible .pic::after{box-shadow:inset 0 0 0 2px var(--acc)}
+  .card.sel .pic::after{box-shadow:inset 0 0 0 2px var(--tx)}
+  .dot{position:absolute;left:7px;top:7px;z-index:3;padding:1px 6px;border-radius:999px;background:var(--new);color:#fff;font-size:9.5px;font-weight:700;letter-spacing:.04em}
   .card span{display:block;margin-top:5px;font-size:12.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .card:hover span,.card.sel span{color:var(--tx)}
   .none{color:var(--dim);padding:50px 0;text-align:center}
@@ -61,7 +63,7 @@
   @media(max-width:860px){
     body{overflow:auto;display:block}header{flex-wrap:wrap;position:sticky;top:0;z-index:5}#cnt{display:none}#q{max-width:none;min-width:150px}
     .app{display:block}aside{display:flex;gap:6px;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:8px 10px}aside button{width:auto;white-space:nowrap;padding:6px 12px;background:var(--field)}
-    #list{overflow:visible;padding:0 10px 40px}h2{top:56px}.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+    #list{overflow:visible;padding:0 10px 40px}.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
     #pane{position:fixed;left:0;right:0;bottom:0;z-index:10;max-height:82vh;border-left:0;border-top:1px solid var(--line);border-radius:16px 16px 0 0;box-shadow:0 -20px 60px #000c;display:none}
     #pane.open{display:block}#close{display:inline-flex;position:absolute;right:22px;top:22px;z-index:2;background:#000a}
   }
@@ -93,7 +95,7 @@
 </div>
 <script>
 (function(){
-  const V="12210003",$=id=>document.getElementById(id);
+  const V="12210004",$=id=>document.getElementById(id);
   const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
   let D=null,q="",only="",cat="",pinned=null,shownId=null;
   const list=$("list"),pane=$("pane"),vid=$("pVid");
