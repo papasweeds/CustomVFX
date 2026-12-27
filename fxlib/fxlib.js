@@ -6,6 +6,13 @@
    own symbols, minimised panels) stays in that person's browser; «Скачать раскладку» gives it back as library.json. */
 (function(){
   const host=document.getElementById("fxlib"),fe=document.getElementById("f-editor");if(!host||!fe)return;
+  const BG=window.cvfxSources;
+  let source="",pending=new URLSearchParams(location.search).get("bg"),hoverVideo,loading,opening=false;
+  const deepFx=new URLSearchParams(location.search).get("fx");
+  if(!pending&&deepFx?.startsWith("s_bg_"))pending=deepFx.slice(5).replace(/_/g,"-");
+  const useBg=it=>it.bg&&source!=="custom";
+  window.fxlibLegacy=()=>{source="bg";full=null;q=kind="";pending=new URLSearchParams(location.search).get("bg")};
+  window.fxlibClose=()=>{hoverStop();menuOff()};
   const PV="3";// bump to redraw every cached poster
   let lib=null,fx=null,kind="",q="",full=null,dragId=null,tries=0,hovering=null,hraf=0,ht0=0,menu=null,io=null,busy=false,lastScroll=0;
   const KEY="cvfx.fxlib.v1";let ST={move:{},names:{},cats:{}};const TRAY=window.cvfxTray?cvfxTray("fxlib"):null;
@@ -52,7 +59,11 @@
   // ---- names and categories (a name given here wins over the editor's and library.json's)
   const nameOf=it=>ST.names[it.id]||(lib&&lib.names&&lib.names[it.id])||it.name;
   const cats=()=>{const c=lib.cats.some(c=>c.id==="other")?lib.cats:lib.cats.concat([{id:"other",name:t("Прочее"),group:""}]);return c.map(x=>ST.cats[x.id]?Object.assign({},x,{name:ST.cats[x.id]}):x)};
-  const catOf=id=>{const c=ST.move[id]||lib.fx[id];return cats().some(x=>x.id===c)?c:"other"};
+  const naturalCat=id=>{
+    const item=source==="bg"&&fx.find(it=>it.id===id);
+    return item?.bg?BG.category(item.bg):lib.fx[id];
+  };
+  const catOf=id=>{const c=ST.move[id]||naturalCat(id);return cats().some(x=>x.id===c)?c:"other"};
   const catName=id=>{const c=cats().find(x=>x.id===id);return c?(c.group?c.group+" · ":"")+c.name:id};
   const changed=()=>Object.keys(ST.move).length+Object.keys(ST.names).length+Object.keys(ST.cats).length>0;
   function renameFx(it,v){const base=(lib.names&&lib.names[it.id])||it.name;if(v===base)delete ST.names[it.id];else ST.names[it.id]=v;save();
@@ -84,13 +95,116 @@
   const hc=document.createElement("canvas");hc.className="fl-live";
   let htok=0;// every hover start gets its own number, so leaving and coming back while an effect loads never runs two loops
   async function hoverStart(a,it){hoverStop();const A=api();if(!A)return;hovering=it.id;const my=it.id,tk=++htok;
+    if(useBg(it)){
+      const v=hoverVideo=BG.video(it.bg),pic=a.querySelector(".fl-pic");
+      pic.append(v);
+      // Reuse the same playing video. Moving it between DOM parents restarts Safari playback.
+      if(innerWidth>=900&&matchMedia("(hover:hover)").matches){
+        const r=pic.getBoundingClientRect(),w=Math.min(360,innerWidth*.29,innerHeight*.65);
+        const left=r.right+w+24<=innerWidth?r.right+12:r.left-w-12;
+        const top=Math.max(host.querySelector(".rf-bar").getBoundingClientRect().bottom+8,Math.min(innerHeight-.75*w-12,r.top+r.height/2-.375*w));
+        if(left>0&&top+.75*w<innerHeight){
+          const showAt=performance.now()+220;
+          const pop=el("div","fl-float");
+          pop.style.cssText="left:"+left+"px;top:"+top+"px;width:"+w+"px";
+          const canvas=el("canvas");canvas.width=640;canvas.height=480;
+          pop.append(canvas);
+          const g=canvas.getContext("2d");
+          const paint=()=>{
+            if(v!==hoverVideo)return;
+            if(v.readyState>=2&&performance.now()>=showAt){
+              if(!pop.isConnected)document.body.append(pop);
+              const ratio=Math.min(canvas.width/v.videoWidth,canvas.height/v.videoHeight);
+              const cw=v.videoWidth*ratio,ch=v.videoHeight*ratio;
+              g.drawImage(v,(canvas.width-cw)/2,(canvas.height-ch)/2,cw,ch);
+            }
+            hraf=requestAnimationFrame(paint);
+          };
+          v._pop=pop;hraf=requestAnimationFrame(paint);
+        }
+      }
+      return;
+    }
     try{await symReady(my).catch(()=>{});await A.load(my)}catch(e){return}if(hovering!==my||tk!==htok)return;
     const pic=a.querySelector(".fl-pic"),px=Math.min(280,Math.round(pic.clientWidth*(window.devicePixelRatio||1)))||160;if(hc.width!==px){hc.width=hc.height=px}pic.appendChild(hc);ht0=performance.now();
     const loop=now=>{if(hovering!==my||tk!==htok)return;try{A.frame(my,(now-ht0)/1000,hc)}catch(e){return hoverStop()}hraf=requestAnimationFrame(loop)};hraf=requestAnimationFrame(loop)}
-  function hoverStop(){hovering=null;cancelAnimationFrame(hraf);if(hc.parentNode)hc.remove()}
+  function hoverStop(){hoverVideo?._pop?.remove();BG.stop(hoverVideo);hoverVideo=null;hovering=null;cancelAnimationFrame(hraf);if(hc.parentNode)hc.remove()}
   host.addEventListener("scroll",()=>{lastScroll=performance.now();hoverStop();menuOff()},{passive:true});
   // ---- the large preview: a click on a card opens it over the page, everything under it goes dark
   let PVW=null,dlg=null,praf=0;
+  function report(msg){
+    if(!dlg?.open)return toast(msg);
+    dlg._ui.note.textContent=msg;
+  }
+  function folderLabel(){
+    const button=host.querySelector(".fl-folder");
+    if(button)button.textContent=BG.count?BG.t("folder")+" · "+BG.count+"/"+BG.total:BG.t("connect");
+  }
+  async function connect(){
+    if(!await BG.choose())return false;
+    folderLabel();
+    if(PVW&&useBg(PVW.it))sourcePanel(PVW.it);
+    return true;
+  }
+  async function take(it,download){
+    if(opening)return;
+    opening=true;
+    const current=PVW, d=it.bg;
+    try{
+      if(!BG.has(d)&&!await connect())return;
+      report(BG.t("wait"));
+      const files=await BG.read(d);
+      const result=await api().source(BG.localId(d),d.name,files,download);
+      if(current!==PVW||host.hidden)return;
+      report("");
+      if(download){
+        const a=el("a");a.download=d.id+".zip";a.href=URL.createObjectURL(result);
+        a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+      }else{
+        if(dlg?.open)dlg.close();
+        go({id:result},null);
+      }
+    }catch(e){report(BG.t("fail")+" · "+e.message)}
+    finally{opening=false}
+  }
+  async function copy(value,msg){
+    try{await navigator.clipboard.writeText(value);report(msg)}
+    catch{window.prompt(msg,value)}
+  }
+  function sourcePanel(it){
+    const U=dlg._ui,d=it.bg;
+    U.extra.replaceChildren();U.note.textContent="";
+    const action=(label,fn,pri=false)=>{
+      const b=el("button","fl-dl"+(pri?" pri":""),label);
+      b.type="button";b.onclick=fn;actions.append(b);return b;
+    };
+    const actions=el("div","fl-da");
+    const href=BG.drive(d);
+    if(href){
+      const a=el("a","fl-dl pri",BG.t("drive"));
+      a.href=href;a.target="_blank";a.rel="noopener noreferrer";actions.append(a);
+    }
+    if(BG.has(d)){
+      action(BG.t("edit"),()=>take(it,false),true);
+      action(BG.t("zip"),()=>take(it,true));
+    }else{
+      if(!href)action(BG.t("connect"),()=>connect().catch(e=>report(e.message)),true).title=BG.root;
+      if(BG.count)report(BG.t("absent")+" · "+d.path);
+    }
+    if(it.variant)action(BG.t("existing"),()=>{dlg.close();go(it,null)});
+    const link=new URL(location.pathname,location.origin);link.searchParams.set("bg",d.id);link.hash="fxlib";
+    action(BG.t("link"),()=>copy(link.href,BG.t("copied")));
+    const info=el("details","fl-info"), summary=el("summary",null,BG.t("details")+" · "+d.cat+" · "+d.kb+" KB");
+    const stats=BG.t("meta").split(" · ").map((s,k)=>[d.bones,d.slots,d.nimg][k]+" "+s);
+    const path=el("button","fl-path",d.path+"/"+d.json);
+    path.title=BG.t("copy");path.onclick=()=>copy(d.path,BG.t("path"));
+    info.append(summary,path,el("div",null,stats.join(" · ")),el("div",null,d.anims.map(a=>a.name+" ("+a.dur+" s)").join(" · ")));
+    if(d.events.length)info.append(el("div",null,d.events.join(" · ")));
+    if(d.desc)info.append(el("p",null,d.desc));
+    U.extra.append(actions);
+    if(!href&&!BG.has(d))U.extra.append(el("div","fl-hint",BG.root+" · "+BG.t("local")));
+    U.extra.append(info);
+  }
   function mkDlg(){dlg=el("dialog","fl-dlg");dlg._lang=L();dlg.setAttribute("aria-label",t("Просмотр"));
     const top=el("div","fl-dt"),nm=el("input","fl-dn");nm.setAttribute("aria-label",t("Имя эффекта"));nm.title=t("Переименовать");
     nm.onkeydown=e=>{e.stopPropagation();if(e.key==="Enter"){e.preventDefault();nm.blur()}else if(e.key==="Escape"){e.preventDefault();nm.value=nameOf(PVW.it);nm.blur()}};
@@ -103,17 +217,28 @@
     const act=el("div","fl-da"),b=(label,fn,cls)=>{const x=el("button",cls||"fl-dl",label);x.type="button";x.onclick=fn;act.appendChild(x);return x};
     b(t("Открыть в редакторе"),()=>{const it=PVW.it;dlg.close();go(it,null)},"fl-dl pri");b(t("Экспортировать"),()=>{const it=PVW.it;dlg.close();go(it,"exp")});
     const sb=b(t("Добавить свой символ…"),()=>pickSym(PVW.it)),rb=b(t("Убрать свой символ"),()=>setSym(PVW.it,null),"fl-dl fl-warn");
-    dlg.append(top,stage,meta,act);document.body.appendChild(dlg);
+    const extra=el("div"),note=el("div","fl-note");note.setAttribute("role","status");
+    dlg.append(top,stage,meta,act,extra,note);document.body.appendChild(dlg);
     dlg.addEventListener("click",e=>{if(e.target===dlg)dlg.close()});
     dlg.addEventListener("keydown",e=>{if(e.target.tagName==="INPUT"||e.target.tagName==="SELECT")return;if(e.key==="ArrowLeft"){e.preventDefault();step(-1)}else if(e.key==="ArrowRight"){e.preventDefault();step(1)}});
-    dlg.addEventListener("close",()=>{cancelAnimationFrame(praf);PVW=null;pump()});
-    dlg._ui={nm,cv,cat,kd,sb,rb,pv,nx,x}}
-  function order(){return[...host.querySelectorAll(".fl-card")].map(c=>fx.find(i=>i.id===c.dataset.id)).filter(Boolean)}
+    dlg.addEventListener("close",()=>{BG.stop(dlg._ui.video);dlg._ui.video=null;cancelAnimationFrame(praf);PVW=null;pump()});
+    dlg._ui={nm,cv,cat,kd,sb,rb,pv,nx,x,stage,extra,act,note}}
+  function order(){
+    const list=fx.filter(shown);
+    return cats().filter(c=>!full||full===c.id).flatMap(c=>list.filter(i=>catOf(i.id)===c.id));
+  }
   function step(d){if(!PVW)return;const o=order(),i=o.findIndex(x=>x.id===PVW.it.id);if(!o.length)return;openPv(o[(i+d+o.length)%o.length])}
   async function openPv(it){hoverStop();menuOff();if(dlg&&dlg._lang!==L()&&!dlg.open){dlg.remove();dlg=null}if(!dlg)mkDlg();const U=dlg._ui;cancelAnimationFrame(praf);const me=PVW={it,nm:U.nm};
     U.nm.value=nameOf(it);U.cat.textContent="";cats().forEach(c=>{const o=el("option",null,catName(c.id));o.value=c.id;U.cat.appendChild(o)});U.cat.value=catOf(it.id);
     const K=KIND[it.kind]||KIND.code;U.kd.textContent=t(K[0]);U.kd.className="fl-dk "+K[1];U.sb.textContent=SYMS[it.id]?t("Заменить свой символ…"):t("Добавить свой символ…");U.rb.hidden=!SYMS[it.id];
     U.pv.hidden=U.nx.hidden=order().length<2;if(!dlg.open){dlg.showModal();U.x.focus()}else if(document.activeElement===U.nm)U.x.focus();
+    BG.stop(U.video);U.video=null;U.note.textContent="";dlg.scrollTop=0;
+    U.cv.hidden=U.act.hidden=!!useBg(it);U.extra.hidden=!useBg(it);
+    dlg.classList.toggle("fl-source",!!useBg(it));
+    if(useBg(it)){
+      U.video=BG.video(it.bg,true);U.stage.prepend(U.video);
+      U.kd.textContent="BoneGyre";sourcePanel(it);return;
+    }
     const cv=U.cv,g=cv.getContext("2d"),px=Math.round(Math.min(560,cv.clientWidth||420)*Math.min(2,devicePixelRatio||1));if(cv.width!==px){cv.width=cv.height=px}g.clearRect(0,0,px,px);
     if(PIC[it.id]){const im=new Image();im.onload=()=>{if(PVW===me&&!me.live)g.drawImage(im,0,0,px,px)};im.src=PIC[it.id]}
     const A=api();if(!A)return;try{await symReady(it.id).catch(()=>{});await A.load(it.id)}catch(e){return}if(PVW!==me)return;me.live=true;cancelAnimationFrame(praf);const t0=performance.now();
@@ -123,10 +248,16 @@
   addEventListener("pointerdown",e=>{if(menu&&!menu.contains(e.target))menuOff()},true);addEventListener("keydown",e=>{if(e.key==="Escape"&&menu)menuOff(true)});
   function openMenu(it,x,y){if(menu&&mAt.id===it.id&&performance.now()-mAt.t<700)return;const back=document.activeElement&&document.activeElement.closest&&document.activeElement.closest(".fl-card");menuOff();hoverStop();mAt={id:it.id,t:performance.now()};mOpen=back||[...host.querySelectorAll(".fl-card")].find(c=>c.dataset.id===it.id)||null;menu=el("div","fl-menu");menu.setAttribute("role","menu");menu.appendChild(el("div","fl-mh",nameOf(it)));
     const item=(label,fn,cls)=>{const b=el("button",cls||null,label);b.type="button";b.setAttribute("role","menuitem");b.onclick=()=>{menuOff();fn()};menu.appendChild(b)};
-    item(t("Открыть в редакторе"),()=>go(it,null));item(t("Экспортировать"),()=>go(it,"exp"));
+    if(useBg(it)){
+      if(BG.has(it.bg)){
+        item(BG.t("edit"),()=>take(it,false));item(BG.t("zip"),()=>take(it,true));
+      }else item(BG.t("connect"),()=>connect().catch(e=>toast(e.message)));
+      if(it.variant)item(BG.t("existing"),()=>go(it,null));
+    }else{
+    item(t("Открыть в редакторе"),()=>go(it,null));item(t("Экспортировать"),()=>go(it,"exp"))}
     item(t("Переименовать"),()=>{const c=[...host.querySelectorAll(".fl-card")].find(c=>c.dataset.id===it.id);if(c&&window.cvfxRename)cvfxRename(c.querySelector(".fl-t"),nameOf(it),v=>renameFx(it,v));else openPv(it)});
-    item(SYMS[it.id]?t("Заменить свой символ…"):t("Добавить свой символ…"),()=>pickSym(it));
-    if(SYMS[it.id])item(t("Убрать свой символ"),()=>setSym(it,null),"fl-warn");
+    if(!useBg(it))item(SYMS[it.id]?t("Заменить свой символ…"):t("Добавить свой символ…"),()=>pickSym(it));
+    if(!useBg(it)&&SYMS[it.id])item(t("Убрать свой символ"),()=>setSym(it,null),"fl-warn");
     document.body.appendChild(menu);const r=menu.getBoundingClientRect();menu.style.left=Math.max(8,Math.min(x,innerWidth-r.width-8))+"px";menu.style.top=Math.max(8,Math.min(y,innerHeight-r.height-8))+"px";menu.querySelector("button").focus();
     menu.addEventListener("keydown",e=>{if(e.key!=="ArrowDown"&&e.key!=="ArrowUp")return;e.preventDefault();const bs=[...menu.querySelectorAll("button")],i=bs.indexOf(document.activeElement);bs[(i+(e.key==="ArrowDown"?1:-1)+bs.length)%bs.length].focus()})}
   function go(it,pane){const A=api();if(A)A.open(it.id,pane);const b=document.querySelector("nav [data-tab=editor]");if(b)b.click()}
@@ -141,28 +272,42 @@
   // ---- cards and panels
   function card(it){const nm=nameOf(it),a=el("div","fl-card");a.tabIndex=0;a.setAttribute("role","button");a.draggable=true;a.title=nm;a.dataset.id=it.id;if(SYMS[it.id])a.classList.add("own");
     const pic=el("div","fl-pic ph"),K=KIND[it.kind]||KIND.code;pic.appendChild(el("span","fl-tag "+K[1],t(K[0])));const tl=el("span","fl-t",nm);a.append(pic,tl);
-    if(PIC[it.id])setPic(a,PIC[it.id]);else if(io)io.observe(a);else want(it);
+    if(useBg(it)){
+      const img=el("img");img.alt="";img.loading="lazy";img.decoding="async";img.draggable=false;
+      img.src=BG.media(it.bg,"jpg");pic.classList.remove("ph");pic.prepend(img);
+      const tag=pic.querySelector(".fl-tag");tag.textContent="BG";tag.title="BoneGyre · Spine";
+      if(!it.bg.old)pic.append(el("span","fl-new","NEW"));
+    }else if(PIC[it.id])setPic(a,PIC[it.id]);else if(io)io.observe(a);else want(it);
     a.onclick=()=>openPv(it);a.onkeydown=e=>{if(e.target!==a)return;if(e.key==="Enter"||e.key===" "){e.preventDefault();openPv(it)}else if(e.key==="F2"){e.preventDefault();cvfxRename(tl,nameOf(it),v=>renameFx(it,v))}else if(e.key==="ContextMenu"||(e.shiftKey&&e.key==="F10")){e.preventDefault();const r=a.getBoundingClientRect();openMenu(it,r.left+20,r.top+20)}};
     tl.ondblclick=e=>{e.stopPropagation();clearTimeout(tl._t);if(window.cvfxRename)cvfxRename(tl,nameOf(it),v=>renameFx(it,v))};tl.onclick=e=>{e.stopPropagation();if(tl.querySelector("input"))return;clearTimeout(tl._t);tl._t=setTimeout(()=>openPv(it),260)};
     a.oncontextmenu=e=>{e.preventDefault();openMenu(it,e.clientX,e.clientY)};longPress(a,(x,y)=>openMenu(it,x,y));
     a.addEventListener("pointerenter",e=>{if(e.pointerType==="mouse"&&!dragId&&!menu)hoverStart(a,it)});a.addEventListener("pointerleave",()=>{if(hovering===it.id)hoverStop()});
     a.addEventListener("dragstart",e=>{if(a.querySelector(".fl-t input")){e.preventDefault();return} /* selecting text in the rename field is not a drag */hoverStop();dragId=it.id;e.dataTransfer.effectAllowed="move";try{e.dataTransfer.setData("text/plain",nm)}catch(x){}a.classList.add("drag");host.classList.add("dragging")});
     a.addEventListener("dragend",()=>{dragId=null;a.classList.remove("drag");host.classList.remove("dragging");host.querySelectorAll(".drop").forEach(n=>n.classList.remove("drop"))});return a}
-  function move(id,to){const it=fx.find(i=>i.id===id);if(!it)return;const from=catOf(id);if(from===to)return;if(lib.fx[id]===to||(!lib.fx[id]&&to==="other"))delete ST.move[id];else ST.move[id]=to;save();toast("«"+nameOf(it)+"»: "+catName(from)+" → "+catName(to));build()}
+  function move(id,to){const it=fx.find(i=>i.id===id);if(!it)return;const from=catOf(id);if(from===to)return;if(naturalCat(id)===to||(!naturalCat(id)&&to==="other"))delete ST.move[id];else ST.move[id]=to;save();toast("«"+nameOf(it)+"»: "+catName(from)+" → "+catName(to));build()}
   function dropTarget(node,cid){node.addEventListener("dragover",e=>{if(!dragId)return;e.preventDefault();e.dataTransfer.dropEffect="move";node.classList.add("drop")});node.addEventListener("dragleave",e=>{if(!node.contains(e.relatedTarget))node.classList.remove("drop")});
     node.addEventListener("drop",e=>{if(!dragId)return;e.preventDefault();node.classList.remove("drop");const id=dragId;dragId=null;move(id,cid)})}
   const hb=(ico,title,fn,txt)=>{const b=el("button","fl-hb");b.type="button";b.title=title;b.setAttribute("aria-label",title);b.innerHTML=ICO[ico];if(txt)b.append(el("span",null,txt));b.onclick=e=>{e.stopPropagation();fn()};return b};
   let backTop=0;function jump(y){host.style.scrollBehavior="auto";host.scrollTop=y;host.style.scrollBehavior=""}
   function expand(id){if(!full)backTop=host.scrollTop;full=id;if(TRAY)TRAY.restore(id);build();jump(0)}
-  const shown=i=>{const s=q.trim().toLowerCase();return(!kind||i.kind===kind)&&(!s||(nameOf(i)+" "+i.id).toLowerCase().includes(s))};
+  const norm=s=>s.toLowerCase().replace(/[-_—·]+/g," ").replace(/\s+/g," ").trim();
+  const shown=i=>{
+    if(source==="custom"&&i.bg&&!i.variant||source==="bg"&&!i.bg||kind&&i.kind!==kind)return false;
+    if(!q.trim())return true;
+    const d=i.bg,hay=norm([nameOf(i),i.name,i.id,catName(catOf(i.id)),d&&"BoneGyre",d?.cat,d?.desc,d?.json,
+      d?.events.join(" "),d?.anims.map(a=>a.name).join(" ")].join(" "));
+    return norm(q).split(" ").every(part=>hay.includes(part));
+  };
   function draw(){const body=host.querySelector(".fl-body");if(!body)return;body.textContent="";const old=host.querySelector(".tr-tray");if(old)old.remove();if(io)io.disconnect();hoverStop();
     const list=fx.filter(shown),filt=!!(kind||q.trim()),tray=[];
+    body.classList.toggle("fl-results",filt&&!full);
+    host.classList.toggle("fl-bg",source==="bg");
     if(full&&!cats().some(c=>c.id===full))full=null;body.classList.toggle("fl-one",!!full);
-    cats().forEach(c=>{const its=list.filter(i=>catOf(i.id)===c.id);if(!its.length&&filt&&c.id!==full)return;
+    cats().forEach(c=>{const its=list.filter(i=>catOf(i.id)===c.id);if(!its.length&&c.id!==full)return;
       const ico=ICO[c.id]||ICO.all;
       if(full?c.id!==full:(TRAY&&TRAY.has(c.id)&&!filt)){tray.push({id:c.id,name:catName(c.id),ico,n:its.length,title:full?t("На всю страницу"):null,go:()=>{if(full)expand(c.id);else{TRAY.restore(c.id);build()}},drop:n=>dropTarget(n,c.id)});return}
       const sec=el("section","fl-sec"+(full?" fl-full":"")),h=el("h3","fl-h"),ic=el("span","rf-ico");ic.innerHTML=ico;
-      const hn=el("span","fl-hn",catName(c.id));hn.title=t("Переименовать раздел");const ren=()=>{if(window.cvfxRename)cvfxRename(hn,(cats().find(x=>x.id===c.id)||{}).name||"",v=>renameCat(c.id,v))};hn.ondblclick=ren;
+      const hn=el("span","fl-hn",catName(c.id));hn.title=catName(c.id)+" · "+t("Переименовать раздел");const ren=()=>{if(window.cvfxRename)cvfxRename(hn,(cats().find(x=>x.id===c.id)||{}).name||"",v=>renameCat(c.id,v))};hn.ondblclick=ren;
       h.append(ic,hn,el("i",null,its.length),hb("pen",t("Переименовать раздел"),ren));h.lastChild.classList.add("fl-pen");
       if(full)h.appendChild(hb("back",t("Назад ко всем"),()=>{full=null;build();jump(backTop)},t("Назад ко всем")));
       else{h.appendChild(hb("max",t("На всю страницу"),()=>expand(c.id),its.length>6&&!filt?"+"+(its.length-6):null));if(TRAY)h.appendChild(hb("min",TRAY.title(),()=>{TRAY.min(c.id);build()}))}
@@ -173,17 +318,51 @@
   let dlEl=null;function dlBtn(){if(dlEl)dlEl.hidden=!changed()}
   function build(){if(!lib||!fx)return;const keep=full?0:host.scrollTop;host.textContent="";menuOff();
     const bar=el("div","rf-bar"),tools=el("div","rf-tools"),inp=el("input");
-    inp.type="search";inp.value=q;inp.placeholder=t("Поиск по названию");inp.setAttribute("aria-label",inp.placeholder);inp.oninput=()=>{q=inp.value;draw()};
-    const sel=el("select");sel.setAttribute("aria-label",t("Все типы"));[["",t("Все типы")],["spine","Spine"],["json",t("Наборные (JSON)")],["code",t("Встроенные")]].forEach(([v,l])=>{const o=el("option",null,l);o.value=v;sel.appendChild(o)});sel.value=kind;sel.onchange=()=>{kind=sel.value;draw()};
+    inp.type="search";inp.value=q;inp.placeholder=BG.t("search");inp.setAttribute("aria-label",inp.placeholder);inp.oninput=()=>{q=inp.value;full=null;draw();jump(0)};
+    const sel=el("select");sel.setAttribute("aria-label",t("Все типы"));[["",t("Все типы")],["spine","Spine"],["json",t("Наборные (JSON)")],["code",t("Встроенные")]].forEach(([v,l])=>{const o=el("option",null,l);o.value=v;sel.appendChild(o)});sel.value=kind;sel.onchange=()=>{kind=sel.value;full=null;draw();jump(0)};
     dlEl=el("button","fl-dl",t("Скачать раскладку"));dlEl.type="button";dlEl.onclick=download;tools.append(inp,sel,dlEl);dlBtn();
+    const toggle=el("div","rf-chips fl-sources");
+    for(const [id,label,count] of [["",BG.t("all"),fx.length],["custom","CustomVFX",fx.filter(i=>!i.bg||i.variant).length],["bg","BoneGyre",BG.total]]){
+      const b=el("button",null,label);b.append(el("i",null,count));b.type="button";b.setAttribute("aria-pressed",source===id);
+      b.onclick=()=>{source=id;full=null;kind="";build();jump(0);host.querySelector(".fl-sources [aria-pressed=true]").focus()};
+      toggle.append(b);
+    }
+    const folder=el("button","fl-dl fl-folder");folder.title=BG.root+" · "+BG.t("local");
+    folder.onclick=()=>connect().catch(e=>toast(e.message));
+    if(BG.total){tools.prepend(toggle);tools.append(folder)}
     bar.append(tools);host.append(bar,el("div","fl-body"));
     if(io)io.disconnect();io="IntersectionObserver" in window?new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){io.unobserve(e.target);const it=fx.find(i=>i.id===e.target.dataset.id);if(it)want(it)}}),{root:host,rootMargin:"200px"}):null;
-    draw();jump(keep)}
+    draw();folderLabel();jump(keep);
+    if(pending){
+      const it=fx.find(i=>i.bg?.id===pending);pending=null;
+      if(it)openPv(it);
+      const url=new URL(location.href);
+      url.searchParams.delete("bg");history.replaceState(null,"",url);
+    }
+  }
   function download(){const names=Object.assign({},lib.names||{},ST.names);const out={version:lib.version||1,note:lib.note,cats:cats().map(c=>({id:c.id,name:c.name,group:c.group||""})),fx:Object.assign({},lib.fx,ST.move)};if(Object.keys(names).length)out.names=names;
     const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(out,null,1)],{type:"application/json"}));a.download="library.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
-  function getList(){const A=api();if(!A)return false;try{fx=A.list().filter(i=>i&&typeof i.id==="string"&&typeof i.name==="string")}catch(e){return false}return true}
-  addEventListener("message",e=>{if(e.origin!==location.origin||e.source!==fe.contentWindow||!e.data||e.data.cvfx!=="libReady")return;if(!fx&&getList()&&lib&&!host.hidden)build()});
-  window.fxlibOpen=function(){if(lib&&(getList()||fx)){build();return}host.textContent="";host.appendChild(el("p","rf-empty",t("Ждём редактор…")));
-    if(!lib)fetch("effects/library.json?v="+Date.now()).then(r=>r.json()).then(d=>{lib={version:d.version,note:d.note,cats:Array.isArray(d.cats)?d.cats.filter(c=>c&&c.id&&c.name):[],fx:d.fx&&typeof d.fx==="object"?d.fx:{},names:d.names&&typeof d.names==="object"?d.names:{}};if(fx||getList())build()}).catch(()=>{host.textContent="";host.appendChild(el("p","rf-empty",t("Не удалось загрузить категории")))});
-    const n=++tries,poll=k=>{if(n!==tries||host.hidden)return;if(fx||getList()){if(lib)build();return}if(k>60){const p=host.querySelector(".rf-empty");if(p)p.textContent=t("Редактор не ответил. Обновите страницу.");return}setTimeout(()=>poll(k+1),300)};poll(0)};
+  function getList(){const A=api();if(!A)return false;try{fx=BG.merge(A.list().filter(i=>i&&typeof i.id==="string"&&typeof i.name==="string"))}catch(e){return false}return true}
+  async function layout(){
+    const r=await fetch("effects/library.json",{cache:"no-cache"});
+    if(!r.ok)throw Error(r.status);
+    const d=await r.json();
+    const result={version:d.version,note:d.note,cats:d.cats.filter(c=>c&&c.id&&c.name),fx:d.fx||{},names:d.names||{}};
+    try{await BG.load(result)}catch{toast(BG.t("partial"));source=""}
+    return result;
+  }
+  window.fxlibOpen=async function(){
+    const n=++tries;
+    if(!lib){
+      host.replaceChildren(el("p","rf-empty",t("Ждём редактор…")));
+      try{lib=await (loading??=layout())}
+      catch{loading=null;host.replaceChildren(el("p","rf-empty",t("Не удалось загрузить категории")));return}
+    }
+    for(let k=0;k<100;k++){
+      if(n!==tries||host.hidden)return;
+      if(getList()){build();return}
+      await sleep(180);
+    }
+    host.replaceChildren(el("p","rf-empty",t("Редактор не ответил. Обновите страницу.")));
+  };
 })();

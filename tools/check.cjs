@@ -22,7 +22,26 @@ srv.listen(0,"127.0.0.1",async()=>{const base="http://127.0.0.1:"+srv.address().
       p.on("pageerror",e=>fail(n+" · "+tab+": "+e.message));
       p.on("response",r=>{if(r.status()>=400&&r.url().startsWith(base))fail(n+" · "+tab+": "+r.status()+" "+r.url().slice(base.length))});
       await p.goto(base,{waitUntil:"domcontentloaded"});await p.waitForTimeout(5000);
-      for(tab of ["editor","fxlib","bgfx","sfx","refs"]){await p.evaluate(t=>document.querySelector('[data-tab="'+t+'"]').click(),tab);await p.waitForTimeout(3000);
+      for(tab of ["editor","fxlib","bgfx","sfx","refs"]){if(tab==="bgfx"){
+          await p.locator("#fxlib .fl-sources button").last().click();
+          const expected=JSON.parse(fs.readFileSync(path.join(ROOT,"bonegyre/data.json"))).items;
+          const input=p.locator("#fxlib input[type=search]");
+          await input.fill("BoneGyre");
+          const ids=await p.locator("#fxlib .fl-card").evaluateAll(nodes=>nodes.map(el=>el.dataset.id));
+          if(new Set(ids).size!==expected.length||ids.length!==expected.length)fail(n+" · catalog count");
+          await input.fill("");
+          await p.locator("#fxlib .fl-card").first().click();
+          await p.waitForFunction(()=>document.querySelector(".fl-source video")?.currentTime>0);
+          await p.keyboard.press("Escape");
+        }else{
+          await p.locator('[data-tab="'+tab+'"]').click();
+          const visible=await p.locator('[data-tab="'+tab+'"]').evaluate(b=>{
+            const r=b.getBoundingClientRect(),nav=b.parentElement.getBoundingClientRect();
+            return r.left>=nav.left-1&&r.right<=nav.right+1;
+          });
+          if(!visible)fail(n+" · active tab clipped: "+tab);
+        }
+        await p.waitForTimeout(3000);
         if(SHOTS){fs.mkdirSync(SHOTS,{recursive:true});await p.screenshot({path:path.join(SHOTS,n+"_"+tab+".png")})}}
       console.log("tabs, "+n+": done");await p.context().close()}
     const p=await page({width:1280,height:900},false);p.on("pageerror",e=>fail("self-test: "+e.message));

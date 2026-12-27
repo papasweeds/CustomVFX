@@ -9,7 +9,7 @@ Run it before each commit that changes code, styles or data:
 import os, re, sys, time
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
-LINKS = ["index.html", "editor/index.html", "editor/js/boot.js", "editor/js/config.js"]
+LINKS = ["index.html", "editor/index.html", "editor/js/boot.js", "editor/js/config.js", "bonegyre/index.html"]
 CONSTS = ["bonegyre/index.html", "bonegyre/bgfx.js"]
 
 stamp = sys.argv[1] if len(sys.argv) > 1 else time.strftime("%m%d%H%M")

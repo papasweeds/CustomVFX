@@ -88,14 +88,15 @@
       <div><span id="pCat"></span><span id="pTag" hidden>NEW</span></div>
       <p id="pDesc"></p>
       <dl id="pKv"></dl>
-      <div class="acts"><a class="btn pri" id="pZip" hidden download>Скачать ZIP</a><button class="btn" id="pCopy" type="button">Копировать путь</button><a class="btn" id="pMp4" target="_blank" rel="noopener">Открыть видео</a></div>
+      <div class="acts"><a class="btn pri" id="pDrive" hidden target="_blank" rel="noopener noreferrer">Открыть на Диске ↗</a><a class="btn pri" id="pZip" hidden download>Скачать ZIP</a><button class="btn" id="pCopy" type="button">Копировать путь</button><a class="btn" id="pMp4" target="_blank" rel="noopener">Открыть видео</a></div>
       <p id="pStat"></p>
     </div>
   </section>
 </div>
+<script src="bgfx.js?v=12271632"></script>
 <script>
 (function(){
-  const V="12210004",$=id=>document.getElementById(id);
+  const V="12271632",$=id=>document.getElementById(id);
   const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
   let D=null,q="",only="",cat="",pinned=null,shownId=null;
   const list=$("list"),pane=$("pane"),vid=$("pVid");
@@ -113,6 +114,8 @@
     row("Папка",[el("code",null,d.path)]);row("Файл",[el("code",null,d.json)]);
     const an=[];d.anims.forEach((a,i)=>{if(i)an.push(" ");an.push(el("code",null,a.name)," "+String(a.dur).replace(".",",")+" с")});row(d.anims.length>1?"Анимации":"Анимация",an);
     if(d.events.length){const ev=[];d.events.forEach((e,i)=>{if(i)ev.push(" ");ev.push(el("code",null,e))});row("События",ev)}
+    const drive=$("pDrive"),link=cvfxSources.drive(d,D.driveUrl);
+    drive.hidden=!link;if(link)drive.href=link;else drive.removeAttribute("href");
     const z=$("pZip");if(D.zipBase){z.hidden=false;z.href=D.zipBase.replace(/\/?$/,"/")+d.id+".zip";z.setAttribute("download",d.name.replace(/[^\w .\-]+/g," ").trim()+".zip")}else z.hidden=true;
     $("pMp4").href="media/"+d.id+".mp4";
     $("pCopy").onclick=()=>{const b=$("pCopy");if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(d.path).then(()=>{b.textContent="Скопировано";setTimeout(()=>{b.textContent="Копировать путь"},1100)}).catch(()=>{})};

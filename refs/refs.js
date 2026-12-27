@@ -65,6 +65,8 @@
     mk("all",t("Все стили"),all.length);data.styles.forEach(s=>mk(s.id,s.name,all.filter(i=>i.style===s.id).length));
     const provs=[...new Set(all.map(i=>i.provider).filter(Boolean))].sort(),tools=el("div","rf-tools");if(prov&&!provs.includes(prov))prov="";
     tools.append(inp,sel([["",t("Все провайдеры")],...provs.map(p=>[p,p])],prov,v=>{prov=v;draw()}),sel([["",t("Любой доступ")],...Object.keys(ACC).map(k=>[k,t(ACC[k][0])])],acc,v=>{acc=v;draw()}));
+    const add=el("button","fl-dl","+ "+t("Добавить слот"));add.type="button";
+    add.onclick=()=>addDialog(style==="all"?null:style);tools.append(add);
     bar.append(tools,chips);host.append(bar,el("div","rf-body"));draw()}
   // ---- one slot: header with the facts, then boards of screenshots by part of the game
   function detail(id){const it=items().find(i=>i.id===id);if(!it)return build();open=id;host.textContent="";host.style.scrollBehavior="auto";host.scrollTop=0;host.style.scrollBehavior="";

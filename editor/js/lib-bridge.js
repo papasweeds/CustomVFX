@@ -37,6 +37,24 @@
   window.CVFX_LIB={
     list:()=>Object.keys(FX).map(k=>({id:k,name:FX[k].name,kind:kindOf(k),sp:FX[k].sp||"",poster:FX[k].poster||0.5,v:vOf(k)})),
     load,frame,setSym,
+    async source(id,name,files,download){
+      const sp=await spRead(files,name);
+      if(!sp)throw Error("Spine JSON");
+      if(sp.lost.length){
+        if(download)throw Error(sp.lost[0]+".png");
+        toast("⚠ "+sp.lost.length+" PNG · "+sp.lost[0],1);
+      }
+      if(download){
+        // ZIP contains the original JSON and relative paths, not the runtime conversion.
+        return zip(Object.entries(files).map(([name,data])=>({name,data})));
+      }
+      if(!Array.isArray(sp.j.skins))
+        sp.j.skins=Object.entries(sp.j.skins).map(([name,attachments])=>({name,attachments}));
+      const key="s_"+id;
+      if(!FX[key])await userSpine({id,name,json:sp.j,imgs:sp.bytes},false);
+      galFilter();
+      return key;
+    },
     open(k,pane){if(!FX[k])return;selectFx(k);if(pane&&typeof setTab==="function")setTab(pane)}};
   try{parent.postMessage({cvfx:"libReady"},O)}catch(e){}
 })();
