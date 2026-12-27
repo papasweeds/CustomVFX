@@ -200,4 +200,12 @@ $("ex_spine").onclick=()=>run(async()=>{const m=await spModel(),o=spPrefs();
   const p8=$("png8"),load=()=>{try{const s=JSON.parse(localStorage.getItem("cvfx.spout.v1")||"{}");if(s.mode)mo.value=s.mode;if(s.page)pg.value=String(s.page);pm.checked=!!s.pma;if(p8)p8.checked=!!s.png8}catch(e){}},
     sync=()=>{const en=mo.value==="engine";$("spatl").hidden=!en;card.querySelector("small").textContent=en?"JSON + атлас":"JSON + images";card.title=en?"Spine для движка: skeleton .json, .atlas и упакованные PNG-страницы":"Spine для правки: skeleton .json и папка images — открывается через Import Data";
       try{localStorage.setItem("cvfx.spout.v1",JSON.stringify({mode:mo.value,page:+pg.value,pma:pm.checked,png8:!!(p8&&p8.checked)}))}catch(e){}};
-  load();sync();mo.onchange=pg.onchange=pm.onchange=sync;if(p8)p8.addEventListener("change",sync)})();
+  const targets=document.querySelectorAll(".export-for button");
+  function group(mode){
+    const ids=mode==="edit"?["spine","gif","video"]:["spine","sheet","dev","json"];
+    targets.forEach(b=>b.setAttribute("aria-pressed",mode===b.dataset.for));
+    document.querySelectorAll(".exports .xc").forEach(b=>b.hidden=mode!=="all"&&!ids.includes(b.id.slice(3)));
+  }
+  targets.forEach(b=>b.onclick=()=>{const mode=b.dataset.for;if(mode!=="all"){mo.value=mode;sync()}group(mode)});
+  group("all");
+  load();sync();mo.onchange=()=>{sync();group("all")};pg.onchange=pm.onchange=sync;if(p8)p8.addEventListener("change",sync)})();

@@ -3,9 +3,10 @@
 (function(){
   const host=document.getElementById("refs");if(!host)return;
   let data=null,style="all",prov="",acc="",q="",open=null,dragId=null,pasteSec=null;
+  const UIX=window.cvfxUI;
   const KEY="cvfx.refs.v1";let ST={edits:{},added:[]};try{const v=JSON.parse(localStorage.getItem(KEY)||"{}");if(v&&typeof v==="object"){ST.edits=v.edits&&typeof v.edits==="object"?v.edits:{};ST.added=Array.isArray(v.added)?v.added.filter(i=>i&&typeof i.id==="string"&&typeof i.title==="string"):[]}}catch(e){}
   const safeU=u=>typeof u==="string"&&/^https?:\/\//i.test(u.trim())?u.trim():"";
-  const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(ST))}catch(e){}};
+  const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(ST));return true}catch(e){toast(UIX.t("failed"));return false}};
   // another open tab's notes and added slots are taken over, so this tab never writes them away
   addEventListener("storage",e=>{if(e.key!==KEY||!e.newValue)return;try{const v=JSON.parse(e.newValue);ST.edits=v&&v.edits&&typeof v.edits==="object"&&!Array.isArray(v.edits)?v.edits:{};ST.added=v&&Array.isArray(v.added)?v.added.filter(i=>i&&typeof i.id==="string"&&typeof i.title==="string"):[]}catch(x){return}
     if(data&&!open&&!dragId&&!document.getElementById("rfAdd")&&!document.querySelector("#refs .fl-t input,#refs input:focus,#refs textarea:focus"))build()});
@@ -43,9 +44,9 @@
   function card(it){const a=el("div","rf-card");a.tabIndex=0;a.setAttribute("role","button");a.draggable=true;const pic=el("div","rf-pic"),ph=()=>{pic.classList.add("ph");const im=pic.querySelector("img");if(im)im.remove();pic.prepend(el("b",null,it.title.split(/\s+/).slice(0,2).map(w=>w[0]).join("").toUpperCase()),el("small",null,t("нет превью")))};
     const im=new Image();im.loading="lazy";im.decoding="async";im.referrerPolicy="no-referrer";im.alt=it.title;im.draggable=false;im.onerror=ph;
     if(it.thumb){pic.appendChild(im);DB.get(it.thumb).then(r=>{if(r&&r.blob)im.src=urlOf(it.thumb,r.blob);else ph()}).catch(ph)}else if(it.img){im.src=it.img;pic.appendChild(im)}else ph();
-    const A=ACC[it.access]||ACC.unknown,b=el("span","rf-acc "+A[1]);b.title=t(A[0])+(it.countries&&it.countries.length?": "+[].concat(it.countries).join(", "):"");pic.appendChild(b);
+    const A=ACC[it.access]||ACC.unknown,b=el("span","rf-acc "+A[1]);b.title=t(A[0])+(it.countries&&it.countries.length?": "+[].concat(it.countries).join(", "):"");if(A!==ACC.unknown)pic.appendChild(b);
     if(safeU(it.url)){const x=el("a","rf-go");x.href=safeU(it.url);x.target="_blank";x.rel="noopener noreferrer";x.title=t("Открыть слот");x.setAttribute("aria-label",t("Открыть слот")+": "+it.title);x.innerHTML=I("<path d='M8 5h7v7M15 5 6 14'/>");x.draggable=false;x.onclick=e=>e.stopPropagation();pic.appendChild(x)}
-    a.append(pic,el("b","rf-t",it.title),el("span","rf-p",it.provider||"—"),el("span","rf-m "+A[1],t(A[0])));
+    a.append(pic,el("b","rf-t",it.title),el("span","rf-p",it.provider||"—"));if(A!==ACC.unknown)a.append(el("span","rf-m "+A[1],t(A[0])));
     a.onclick=()=>detail(it.id);a.onkeydown=e=>{if(e.target!==a)return;if(e.key==="Enter"||e.key===" "){e.preventDefault();detail(it.id)}};
     a.addEventListener("dragstart",e=>{dragId=it.id;e.dataTransfer.effectAllowed="move";try{e.dataTransfer.setData("text/plain",it.title)}catch(x){}a.classList.add("drag");host.classList.add("dragging")});a.addEventListener("dragend",()=>{dragId=null;a.classList.remove("drag");host.classList.remove("dragging");host.querySelectorAll(".drop").forEach(n=>n.classList.remove("drop"))});return a}
   // panels sit side by side; the last row of each is topped up with empty places that open the "add a slot" window
@@ -57,7 +58,7 @@
       if(TRAY&&TRAY.has(st.id)&&style!==st.id&&!filt){tray.push({id:st.id,name:st.name,ico:ICO[st.id]||ICO.all,n:list.length,go:()=>{TRAY.restore(st.id);draw()},drop:b=>dropTarget(b,st.id)});return}n+=list.length;
       const sec=el("section","rf-sec"),h=el("h3"),ic=el("span","rf-ico");ic.innerHTML=ICO[st.id]||ICO.all;const plus=el("button","rf-plus");plus.type="button";plus.title=t("Добавить слот");plus.setAttribute("aria-label",t("Добавить слот")+": "+st.name);plus.innerHTML=I("<path d='M10 5v10M5 10h10'/>");plus.onclick=()=>addDialog(st.id);
       h.append(ic,el("span",null,st.name),el("i",null,list.length),plus);if(TRAY){const mn=el("button","rf-plus rf-min");mn.type="button";mn.title=TRAY.title();mn.setAttribute("aria-label",TRAY.title()+": "+st.name);mn.innerHTML=TRAY.icon;mn.onclick=()=>{TRAY.min(st.id);draw()};h.appendChild(mn)}const g=el("div","rf-grid");g.dataset.style=st.id;list.forEach(i=>g.appendChild(card(i)));sec.append(h,g);dropTarget(sec,st.id);body.appendChild(sec)});
-    body.classList.toggle("one",body.children.length===1);if(!body.children.length)body.appendChild(el("p","rf-empty",t("Ничего не найдено")));if(TRAY){const tr=TRAY.bar(tray);if(tr)host.appendChild(tr);host.classList.toggle("has-tray",!!tr)}fill()}
+    body.classList.toggle("one",body.children.length===1);if(!body.children.length&&!tray.length)body.append(UIX.notice(t("Ничего не найдено"),"clear",()=>{q=prov=acc="";style="all";build()}));if(TRAY){const tr=TRAY.bar(tray);if(tr)host.appendChild(tr);host.classList.toggle("has-tray",!!tr)}fill()}
   let rz=0;if(window.ResizeObserver)new ResizeObserver(()=>{cancelAnimationFrame(rz);rz=requestAnimationFrame(()=>{if(data&&!host.hidden&&!open)fill()})}).observe(host);
   const sel=(opts,cur,fn)=>{const e=el("select");opts.forEach(([v,n])=>{const o=el("option",null,n);o.value=v;e.appendChild(o)});e.value=cur;e.onchange=()=>fn(e.value);return e};
   function build(){open=null;host.textContent="";const all=items(),bar=el("div","rf-bar"),inp=el("input");inp.type="search";inp.value=q;inp.placeholder=t("Поиск по названию или провайдеру");inp.setAttribute("aria-label",inp.placeholder);inp.oninput=()=>{q=inp.value;draw()};
@@ -66,7 +67,7 @@
     const provs=[...new Set(all.map(i=>i.provider).filter(Boolean))].sort(),tools=el("div","rf-tools");if(prov&&!provs.includes(prov))prov="";
     tools.append(inp,sel([["",t("Все провайдеры")],...provs.map(p=>[p,p])],prov,v=>{prov=v;draw()}),sel([["",t("Любой доступ")],...Object.keys(ACC).map(k=>[k,t(ACC[k][0])])],acc,v=>{acc=v;draw()}));
     const add=el("button","fl-dl","+ "+t("Добавить слот"));add.type="button";
-    add.onclick=()=>addDialog(style==="all"?null:style);tools.append(add);
+    add.onclick=()=>addDialog(style==="all"?null:style);tools.append(add,UIX.exchange("refs",KEY,()=>({state:ST,items:items(),cats:data.styles}),next=>{ST=next;build()}));
     bar.append(tools,chips);host.append(bar,el("div","rf-body"));draw()}
   // ---- one slot: header with the facts, then boards of screenshots by part of the game
   function detail(id){const it=items().find(i=>i.id===id);if(!it)return build();open=id;host.textContent="";host.style.scrollBehavior="auto";host.scrollTop=0;host.style.scrollBehavior="";
@@ -75,7 +76,7 @@
     const setSrc=u=>{im.src=u;bg.style.backgroundImage="url('"+u.replace(/'/g,"%27")+"')"};if(it.thumb)DB.get(it.thumb).then(r=>{if(r&&r.blob)setSrc(urlOf(it.thumb,r.blob));else im.onerror()});else if(it.img)setSrc(it.img.replace("w=408","w=640"));else setTimeout(()=>im.onerror(),0);th.appendChild(im);
     const head=el("div","rd-head");head.append(el("p","rd-kick",(it.site?it.site+" · ":"")+stName(it.style)),el("h2",null,it.title),el("p","rd-prov",it.provider||"—"));
     const act=el("div","rd-act"),link=(href,label,pri)=>{href=safeU(href);if(!href)return;const a=el("a",pri?"pri":"",label);a.href=href;a.target="_blank";a.rel="noopener noreferrer";act.appendChild(a)};
-    const links=()=>{const c=items().find(i=>i.id===id)||it;act.textContent="";if(c.url)link(c.url,t("Открыть слот")+" ↗",1);const dev=c.dev||DEV[c.provider];if(dev)link(dev,t("Разработчик")+" ↗")};links();head.appendChild(act);
+    const links=()=>{const c=items().find(i=>i.id===id)||it;act.textContent="";if(c.url)link(c.url,t("Открыть слот")+" ↗",1);const dev=c.dev||DEV[c.provider];if(dev)link(dev,t("Разработчик")+" ↗")};links();head.append(act,el("p","rd-prov",UIX.t("local")));
     top.className="rd-hero";top.append(bg,back,th,head);
     const meta=el("div","rd-meta"),field=(label,node)=>{const l=el("label");l.append(el("span",null,label),node);meta.appendChild(l)},txt=(val,ph,fn)=>{const i=el("input");i.value=val||"";i.placeholder=ph;i.onchange=()=>fn(i.value.trim());return i};
     field(t("Стиль"),sel(data.styles.map(s=>[s.id,s.name]),it.style,v=>move(id,v)));
@@ -95,30 +96,31 @@
     if(ST.added.some(a=>a.id===id)){const del=el("button","rd-del",t("Удалить слот"));del.type="button";del.onclick=()=>{ST.added=ST.added.filter(a=>a.id!==id);delete ST.edits[id];save();DB.byRef(id).then(l=>(l||[]).forEach(r=>{DB.del(r.id);unurl(r.id)})).catch(()=>{});if(it.thumb){DB.del(it.thumb).catch(()=>{});unurl(it.thumb)}toast(tf("«{0}» удалён",it.title));build()};host.appendChild(del)}}
   document.addEventListener("paste",e=>{if(host.hidden||!open||!pasteSec)return;const fs=[...(e.clipboardData&&e.clipboardData.files||[])].filter(f=>/^image\//.test(f.type));if(fs.length){e.preventDefault();pasteSec(fs)}});
   // ---- adding a slot by its link: the name and studio are read from the link, the preview is asked from a link-preview service
-  function guess(url){let u;try{u=new URL(url)}catch(e){return null}if(!/^https?:$/.test(u.protocol)||!u.hostname)return null;const seg=u.pathname.split("/").filter(Boolean),slug=(seg.pop()||u.hostname).toLowerCase(),site=u.hostname.replace(/^www\./,"").split(".")[0];let provider="",rest=slug;
+  function guess(url){let u;try{u=new URL(url)}catch(e){return null}if(!/^https?:$/.test(u.protocol)||!u.hostname||u.username||u.password)return null;const seg=u.pathname.split("/").filter(Boolean),slug=(seg.pop()||u.hostname).toLowerCase(),site=u.hostname.replace(/^www\./,"").split(".")[0];let provider="",rest=slug;
     for(const k of Object.keys(PROV).sort((a,b)=>b.length-a.length))if(slug.startsWith(k+"-")){provider=PROV[k];rest=slug.slice(k.length+1);break}
     return{id:"u_"+slug.replace(/[^a-z0-9\-]/g,"").slice(0,60)+"_"+Date.now().toString(36),url:u.href,title:rest.split("-").filter(Boolean).map(w=>w[0].toUpperCase()+w.slice(1)).join(" "),provider,site:site?site[0].toUpperCase()+site.slice(1):""}}
   function addDialog(sid){let d=document.getElementById("rfAdd");if(d)d.remove();d=el("dialog");d.id="rfAdd";const f=el("form");f.method="dialog";d.appendChild(f);f.appendChild(el("h3",null,t("Добавить слот")));
     const row=(label,node)=>{const l=el("label");l.append(el("span",null,label),node);f.appendChild(l);return node},inp=ph=>{const i=el("input");i.placeholder=ph;return i};
-    const url=row(t("Ссылка на слот"),inp("https://stake.com/casino/games/…")),hint=el("p","rf-hint",t("Вставьте ссылку — название и студию определю сам, превью попробую подтянуть."));f.appendChild(hint);
+    const url=row(t("Ссылка на слот"),inp("https://stake.com/casino/games/…")),hint=el("p","rf-hint",UIX.t("local")+" · "+UIX.t("hint"));f.appendChild(hint);
     const title=row(t("Название"),inp("")),pr=row(t("Разработчик"),inp(t("студия"))),st=row(t("Стиль"),sel(data.styles.map(s=>[s.id,s.name]),sid||data.styles[0].id,()=>{})),img=row(t("Картинка превью (ссылка)"),inp(t("https://… — если не подтянулась сама"))),file=row(t("или файл"),inp(""));file.type="file";file.accept="image/*";
     const pv=el("div","rf-pv");f.appendChild(pv);const showPv=src=>{pv.textContent="";if(!src)return;const i=new Image();i.referrerPolicy="no-referrer";i.onerror=()=>{pv.textContent="";hint.textContent=t("Превью по этой ссылке не открылось — дайте другую ссылку на картинку или файл.")};i.src=src;pv.appendChild(i)};
-    let g=null,seq=0;const look=async()=>{g=guess(url.value.trim());if(!g){hint.textContent=t("Это не похоже на ссылку.");return}if(!title.value)title.value=g.title;if(!pr.value)pr.value=g.provider;const my=++seq;hint.textContent=t("Ищу превью…");
+    const lookup=el("button","fl-dl",UIX.t("lookup"));lookup.type="button";hint.after(lookup);
+    let g=null,seq=0;const look=async(remote=false)=>{const my=++seq;g=guess(url.value.trim());if(!g){hint.textContent=t("Это не похоже на ссылку.");return}if(!title.value)title.value=g.title;if(!pr.value)pr.value=g.provider;if(!remote){hint.textContent=UIX.t("local")+" · "+UIX.t("hint");return}hint.textContent=t("Ищу превью…");
       try{const c=new AbortController(),tm=setTimeout(()=>c.abort(),7000),r=await fetch("https://api.microlink.io/?url="+encodeURIComponent(g.url),{signal:c.signal}),j=await r.json();clearTimeout(tm);if(my!==seq)return;const dt=j&&j.data||{};
         if(dt.image&&dt.image.url&&!img.value){img.value=dt.image.url;showPv(img.value)}if(!pr.value&&dt.publisher)pr.value=dt.publisher;
         const miss=[!title.value&&t("название"),!pr.value&&t("разработчика"),!img.value&&t("превью (ссылку на картинку или файл)")].filter(Boolean);hint.textContent=miss.length?tf("Не смог определить: {0}. Допишите, пожалуйста.",miss.join(", ")):t("Готово — проверьте и нажмите «Добавить».");}
       catch(e){if(my!==seq)return;const miss=[!pr.value&&t("разработчика"),t("превью (ссылку на картинку или файл)")].filter(Boolean);hint.textContent=tf("Превью само не подтянулось. Допишите: {0}.",miss.join(", "))}};
-    url.onchange=look;url.onpaste=()=>setTimeout(look,0);img.onchange=()=>showPv(img.value.trim());let fu="";file.onchange=()=>{if(fu)URL.revokeObjectURL(fu);fu="";if(file.files[0])showPv(fu=URL.createObjectURL(file.files[0]))};
+    url.oninput=()=>{seq++;g=null};url.onchange=()=>look();lookup.onclick=()=>look(true);img.onchange=()=>showPv(img.value.trim());let fu="";file.onchange=()=>{if(fu)URL.revokeObjectURL(fu);fu="";if(file.files[0])showPv(fu=URL.createObjectURL(file.files[0]))};
     const foot=el("div","rf-foot"),no=el("button",null,t("Отмена")),ok=el("button","pri",t("Добавить"));no.type="button";no.onclick=()=>d.close();ok.type="button";foot.append(no,ok);f.appendChild(foot);
-    let adding=false;ok.onclick=async()=>{if(adding)return;const base=g||guess(url.value.trim());if(!base){hint.textContent=t("Нужна ссылка на слот.");url.focus();return}if(!title.value.trim()){hint.textContent=t("Допишите название.");title.focus();return}
+    let adding=false;ok.onclick=async()=>{if(adding)return;const base=guess(url.value.trim());if(base&&items().some(i=>i.url===base.url)){hint.textContent=UIX.t("duplicate");return}if(!base){hint.textContent=t("Нужна ссылка на слот.");url.focus();return}if(!title.value.trim()){hint.textContent=t("Допишите название.");title.focus();return}
       const it={id:base.id,title:title.value.trim(),provider:pr.value.trim(),style:st.value,site:base.site,url:base.url,img:/^https?:\/\//i.test(img.value.trim())?img.value.trim():"",access:"unknown",countries:[],note:""};
       adding=true;ok.disabled=true;
-      if(file.files[0]){try{const blob=await shrink(file.files[0],600);it.thumb="t_"+it.id;await DB.put({id:it.thumb,ref:"thumb",sect:"",blob})}catch(e){}}
-      ST.added=ST.added.filter(x=>x.id!==it.id);ST.added.push(it);save();d.close();toast(tf("«{0}» добавлен в «{1}»",it.title,stName(it.style)));build()};
+      if(file.files[0]){try{const blob=await shrink(file.files[0],600);it.thumb="t_"+it.id;await DB.put({id:it.thumb,ref:"thumb",sect:"",blob})}catch(e){hint.textContent=t("Браузер не дал сохранить картинку");adding=ok.disabled=false;return}}
+      ST.added=ST.added.filter(x=>x.id!==it.id);ST.added.push(it);if(!save()){ST.added.pop();hint.textContent=UIX.t("failed");adding=ok.disabled=false;return}d.close();toast(tf("«{0}» добавлен в «{1}»",it.title,stName(it.style)));build()};
     d.addEventListener("close",()=>{if(fu)URL.revokeObjectURL(fu);d.remove()});document.body.appendChild(d);d.showModal();url.focus()}
   // a picture dropped beside the drop zones must not open in the tab and leave the app
   const hasFiles=e=>e.dataTransfer&&[...(e.dataTransfer.types||[])].includes("Files");addEventListener("dragover",e=>{if(!host.hidden&&hasFiles(e))e.preventDefault()});addEventListener("drop",e=>{if(!host.hidden&&hasFiles(e))e.preventDefault()});
   window.refsOpen=function(){if(data){if(!open)build();return}host.textContent="";host.appendChild(el("p","rf-empty","…"));
-    fetch("refs/data.json?v="+Date.now()).then(r=>r.json()).then(d=>{if(!d||typeof d!=="object")throw 0;const styles=Array.isArray(d.styles)?d.styles.filter(s=>s&&s.id).map(s=>Object.assign({},s,{name:s.name||s.id})):[];
-      if(!styles.length)styles.push({id:"all-refs",name:"Референсы"});data={styles,items:Array.isArray(d.items)?d.items.filter(i=>i&&typeof i.id==="string"&&typeof i.title==="string"):[]};build()}).catch(()=>{host.textContent="";host.appendChild(el("p","rf-empty",t("Не удалось загрузить список")))})};
+    UIX.json("refs/data.json").then(d=>{if(!Array.isArray(d?.items)||!Array.isArray(d.styles))throw 0;const styles=Array.isArray(d.styles)?d.styles.filter(s=>s&&s.id).map(s=>Object.assign({},s,{name:s.name||s.id})):[];
+      if(!styles.length)styles.push({id:"all-refs",name:"Референсы"});data={styles,items:Array.isArray(d.items)?d.items.filter(i=>i&&typeof i.id==="string"&&typeof i.title==="string"):[]};build()}).catch(()=>{host.textContent="";host.append(UIX.notice(t("Не удалось загрузить список"),"retry",window.refsOpen))})};
 })();

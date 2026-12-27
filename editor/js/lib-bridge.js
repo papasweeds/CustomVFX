@@ -18,8 +18,10 @@
     for(const q of PXKEYS)p[q]=nice(p[q]*s.K);if("pad" in pr){p.pad=Math.round(pr.pad*s.K);p.soft=Math.round(pr.soft*s.K)}p.padX=p.padY=p.pad;
     return LC[k]={P:p,S:blankS(),dirty:true,stamp:s.stamp}}
   // build what is needed to draw k: the picture, a Spine effect's files
-  async function load(k){if(!FX[k])return false;await wait(()=>IMG.src,10000);
-    const E=FX[k].sp&&SPFX[FX[k].sp];if(E&&E.state!==2){if(!E.state)loadSp(FX[k].sp);await wait(()=>E.state===2||E.err,15000);if(LC[k])LC[k].dirty=true}
+  async function load(k,retry=false){if(!FX[k])return false;await wait(()=>IMG.src,10000);
+    const E=FX[k].sp&&SPFX[FX[k].sp];if(E&&E.state!==2){
+      if(retry&&E.state===3){E.err=null;E.state=0;E.tries=0}
+      if(!E.state)loadSp(FX[k].sp);await wait(()=>E.state===2||E.err,15000);if(LC[k])LC[k].dirty=true}
     return !!IMG.src&&!(E&&E.state!==2)}// false: the picture or the Spine files are not there, nothing worth keeping can be drawn
   // draw effect k into the canvas out: at time t (seconds, wraps), or at the effect's poster moment when frac is given
   function frame(k,t,out,frac){if(!FX[k]||!IMG.src)return 0;const keep=cur;let d=0;

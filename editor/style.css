@@ -547,3 +547,12 @@ svg.fill{fill:currentColor;stroke:none}
 /* while an export runs the effect, its settings and the timeline can't be changed under it */
 #app.exporting .lib,#app.exporting .pane,#app.exporting .tl,#app.exporting .fxsel{pointer-events:none}
 #app.exporting{cursor:progress}
+
+@media(max-width:860px){
+  .stage>.zoomc{position:relative;inset:auto;flex:none;justify-content:center;border-radius:0;z-index:4}
+  .stage:not(:fullscreen) .view{height:max(120px,calc(var(--vh) - 34px))}
+}
+.exports .xc[hidden]{display:none}
+.export-for{display:flex;gap:4px;padding:6px 12px 0}
+.export-for button{flex:1;font-size:11px;padding:0 4px}
+.export-for button[aria-pressed=true]{background:var(--sel);color:var(--tx)}

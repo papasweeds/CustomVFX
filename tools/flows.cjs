@@ -1,0 +1,95 @@
+// Run against the local preview only. Uses disposable browser profiles and test data.
+const {chromium}=require("playwright"),assert=require("node:assert/strict"),fs=require("node:fs");
+const base="http://127.0.0.1:8427/",errors=[];
+(async()=>{
+ const b=await chromium.launch({channel:"chrome"});
+ try{
+ async function profile(){
+   const p=await b.newPage({viewport:{width:1440,height:900}});
+   p.setDefaultTimeout(10000);
+   await p.addInitScript(()=>{try{localStorage.setItem("cvfx.prefs.v1",'{"setup":1,"tour":1}')}catch{}});
+   p.on("pageerror",e=>{errors.push(e.message);console.error(e.message)});
+   await p.route("https://**",r=>{if(r.request().url().includes("microlink"))errors.push("automatic lookup");return r.abort()});
+   return p;
+ }
+ const p=await profile(),other=await profile(),tab=(p,t)=>p.locator("nav [data-tab="+t+"]").click();
+ const input=(p,s)=>p.locator("#"+s+" input[type=search]"),first=s=>p.locator(s).first();
+ const go=(p,path)=>p.goto(base+path,{waitUntil:"domcontentloaded"});
+ await go(p,"");await first(".fl-card").waitFor();
+ assert.equal(new URL(p.url()).hash,"#fxlib");
+ const k=await first(".fl-card").getAttribute("data-id");
+ await first(".fl-card").hover();await first(".fl-star").click();
+ await p.waitForFunction(k=>document.querySelector("#f-editor").contentDocument.querySelector('.tile[data-k="'+k+'"]')?.classList.contains("isfav"),k);
+ await p.locator(".fl-fav").click();assert.equal(await p.locator(".fl-card").count(),1);
+ await p.locator(".fl-density").click();await p.reload();await first(".fl-card").waitFor();
+ assert.equal(await p.locator(".fl-density").getAttribute("aria-pressed"),"true");
+ await p.locator(".fl-density").click();
+ for(const s of ["fxlib","refs","sfx"]){
+   await tab(p,s);await input(p,s).fill("nothing_found_9999");
+   await p.locator("#"+s+" .cx-clear").click();assert.equal(await input(p,s).inputValue(),"");
+ }
+ const row=first(".sx-row");await row.hover();
+ const [wav]=await Promise.all([p.waitForEvent("download"),row.locator(".sx-wav").click()]);
+ assert.equal(fs.readFileSync(await wav.path()).subarray(0,4).toString(),"RIFF");
+ await go(p,"");await input(p,"sfx").waitFor();
+ console.log("start, favourites, density, empty results, WAV and resume OK");
+ await go(p,"?bg=wild-black-hole");await first(".fl-source video").waitFor();
+ assert.equal(await p.getByText("Скачать ZIP",{exact:true}).count(),0);
+ await p.keyboard.press("ArrowRight");assert.match(p.url(),/bg=wild-frost-shards/);
+ await p.reload();await first(".fl-source video").waitFor();assert.equal(await first(".fl-dn").inputValue(),"Wild — Frost Shards");
+ await p.keyboard.press("Escape");await p.waitForFunction(()=>!location.search.includes("bg="));
+ await go(p,"?fx=k_thunder");await p.locator("#f-editor").waitFor();
+ const ed=p.frameLocator("#f-editor");
+ await ed.locator('[data-tab="exp"]').click();await ed.locator('[data-for="engine"]').click();
+ assert.equal(await ed.locator("#spmode").inputValue(),"engine");
+ await ed.locator('[data-for="edit"]').click();
+ assert.equal(await ed.locator("#spmode").inputValue(),"edit");
+ assert.equal(await ed.locator("#ex_dev").isVisible(),false);
+ console.log("direct links, preview-only, export groups OK");
+ for(const [path,s] of [["effects/library.json","fxlib"],["bonegyre/data.json","fxlib"],["refs/data.json","refs"],["sounds/library.json","sfx"],["bonegyre/media/wild-black-hole.mp4","fxlib"]]){
+   const video=path.endsWith(".mp4"),glob="**/"+path+"*";
+   await p.route(glob,r=>r.fulfill({status:503,body:"down"}));
+   await go(p,"?case="+path+(video?"&bg=wild-black-hole":"")+"#"+s);
+   const button=first(".cx-retry");await button.waitFor();
+   await p.unroute(glob);await button.click();
+   if(video)await p.waitForFunction(()=>document.querySelector(".fl-source video")?.currentTime>0);
+   else if(s==="fxlib")await p.locator(".fl-sources").waitFor();
+   else await input(p,s).waitFor();
+ }
+ console.log("five simulated failures recovered");
+ await p.keyboard.press("Escape");
+ await tab(p,"refs");await p.locator("#refs .rf-tools button").first().click();
+ await first("#rfAdd input").fill("https://example.org/games/a-test-slot");
+ await first("#rfAdd input").blur();await p.locator("#rfAdd .pri").click();
+ await p.locator("#rfAdd").waitFor({state:"detached"});
+ await go(other,"#refs");
+ for(const section of ["refs","sfx","fxlib"]){
+   const key="cvfx."+section+".v1";
+   if(section!=="refs"){
+     await tab(p,section);await input(p,section).waitFor();
+     const id=await first(section==="sfx"?".sx-row":".fl-card").getAttribute("data-id");
+     await p.evaluate(([key,id])=>localStorage.setItem(key,JSON.stringify({names:{[id]:"New title"}})),[key,id]);
+     await p.reload();await input(p,section).waitFor();
+     await tab(other,section);
+   }
+   const selector="#"+section+" .cx-share";
+   await p.locator(selector).click();const [dl]=await Promise.all([p.waitForEvent("download"),p.locator(".cx-download").click()]);
+   const file=await dl.path(),data=JSON.parse(fs.readFileSync(file));
+   assert.equal(data.changes.length,1);assert.equal(data.section,section);await p.keyboard.press("Escape");
+   const read=()=>other.evaluate(k=>localStorage.getItem(k),key);
+   await other.locator(selector).click();
+   const send=async obj=>other.locator(".cx-dialog input").setInputFiles({name:"test.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(obj))});
+   const before=await read();
+   await send({...data,changes:[...data.changes,["names","__proto__","test"]]});
+   await other.locator(".cx-dialog p[role=status]").filter({hasText:"Проверьте"}).waitFor();
+   assert.equal(await read(),before);await send(data);await other.locator(".cx-apply").click();
+   const after=await read();assert.notEqual(before,after);
+   assert.ok(after.includes(section==="refs"?"a-test-slot":"New title"));
+   await other.locator(selector).click();await send(data);
+   await other.locator(".cx-dialog p[role=status]").filter({hasText:"конфликты · 1"}).waitFor();
+   assert.equal(await other.locator(".cx-apply").isVisible(),false);assert.equal(await read(),after);
+   await other.keyboard.press("Escape");console.log(section,"exchange, atomic validation and duplicates OK");
+ }
+ assert.deepEqual(errors,[]);
+ }finally{await b.close()}
+})()

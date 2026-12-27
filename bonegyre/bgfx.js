@@ -3,7 +3,7 @@
 // File objects stay in this tab; neither images nor directory handles are persisted.
 window.cvfxSources = (() => {
   const root = "BoneGyre_VFX_Library";
-  const V="12271632";
+  const V="12271647";
   const media = (d,ext) => "bonegyre/media/"+encodeURIComponent(d.id)+"."+ext+"?v="+V;
   const category = d => "bg-"+d.cat.toLowerCase().replace(/[^a-z0-9]+/g,"-");
   const localId = d => "bg_"+d.id.replace(/-/g,"_");
@@ -46,13 +46,12 @@ window.cvfxSources = (() => {
     return labels[key][lang==="en"?1:lang==="uk"?2:0];
   }
   async function load(lib){
-    const r=await fetch("bonegyre/data.json",{cache:"no-cache"});
-    if(!r.ok)throw Error(r.status);
-    const data=await r.json();
+    const data=await cvfxUI.json("bonegyre/data.json");
+    if(!data?.items?.length)throw Error("catalog");
     const seen=new Set();
     const items=data.items.map(d=>{
       const id=localId(d);
-      if(!/^[a-z0-9-]+$/.test(d.id)||seen.has(id)||!d.path||!d.json)throw Error(d.id);
+      if(!/^[a-z0-9-]+$/.test(d.id)||seen.has(id)||!d.path||!d.json||typeof d.cat!=="string"||typeof d.name!=="string"||!Array.isArray(d.events)||!Array.isArray(d.anims))throw Error(d.id);
       seen.add(id);
       return d;
     });

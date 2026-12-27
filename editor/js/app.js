@@ -69,6 +69,15 @@ const galGroup=k=>FX[k].kit||FX[k].sp?({combat:4,orb:5,ui:6}[FX[k].grp]??7):FX[k
 const galSec=[];let galCat=-1,galKind=null;const fxKind=k=>FX[k].sp?"spine":FX[k].kit?"json":"code";const FAV=new Set();try{const v=JSON.parse(localStorage.getItem("cvfx.fav.v1")||"[]");if(Array.isArray(v))v.forEach(k=>FAV.add(k))}catch(e){}
 GALG.forEach((g,i)=>{const d=document.createElement("details");d.className="grp";d.open=true;d.innerHTML="<summary></summary><div class='grid'></div>";d.firstChild.textContent=g[0];d.firstChild.title=g[1];d.firstChild.appendChild(document.createElement("i"));$("gal").appendChild(d);galSec.push(d)});
 let posterSkip=0;const tileIO="IntersectionObserver" in window?new IntersectionObserver(es=>es.forEach(e=>{const t=tiles[e.target.dataset.k];if(t)t.vis=e.isIntersecting}),{rootMargin:"200px"}):null;
+addEventListener("storage",e=>{
+  if(e.key!=="cvfx.fav.v1")return;
+  try{
+    const list=JSON.parse(e.newValue||"[]");if(!Array.isArray(list))return;
+    FAV.clear();list.forEach(id=>FAV.add(id));
+    for(const k in tiles)tiles[k].el.classList.toggle("isfav",FAV.has(k));
+    galFilter();
+  }catch{}
+});
 function addTile(k){if(tiles[k]){tiles[k].el.lastChild.textContent=FX[k].name;return}const d=document.createElement("button");d.className="tile"+(k===cur?" on":"");d.title=FX[k].name;d.innerHTML="<canvas width='"+TILE+"' height='"+TILE+"'></canvas><i class='fav' title='В избранное'>★</i><u class='tag'></u><span></span>";d.querySelector(".tag").className="tag t-"+fxKind(k);d.oncontextmenu=e=>{e.preventDefault();tileMenu(k,e.clientX,e.clientY)};longPress(d,()=>{const r=d.getBoundingClientRect();tileMenu(k,r.left+20,r.top+20)});d.lastChild.textContent=FX[k].name;d.classList.toggle("isfav",FAV.has(k));
   d.onpointerenter=e=>{if(e.pointerType&&e.pointerType!=="mouse")return;hov=k;hovT=0};d.onpointerleave=()=>{if(hov===k){hov=null;CTX[k].poster=true}};d.onclick=e=>{if(e.target.classList.contains("fav")){FAV.has(k)?FAV.delete(k):FAV.add(k);d.classList.toggle("isfav",FAV.has(k));try{localStorage.setItem("cvfx.fav.v1",JSON.stringify([...FAV]))}catch(err){}galFilter();return}selectFx(k);if(matchMedia("(max-width:860px)").matches)setTab("set")};galSec[galGroup(k)].lastChild.appendChild(d);d.dataset.k=k;tiles[k]={el:d,cv:d.firstChild,g:galGroup(k),kind:fxKind(k),vis:!tileIO};if(tileIO)tileIO.observe(d)}
 for(const k in FX)addTile(k);
@@ -963,3 +972,14 @@ $("ex_json").onclick=()=>run(async()=>{if(FX[P.fx].sp)return spExport();await sa
 loadImage(DEFAULT_IMG,"scarab").then(()=>{requestAnimationFrame(t=>{last=t;tick(t)});histRec(); // the effect that opens first gets its starting point for undo too
 return Promise.race([USERS,new Promise(r=>setTimeout(r,5000))])}).then(()=>{let raw=location.hash.slice(1);try{raw=decodeURIComponent(raw)}catch(e){}const cut=raw.indexOf("~"),h=cut<0?raw:raw.slice(0,cut);if(own(FX,h)&&h!==cur)selectFx(h);else if(h&&!own(FX,h)&&/^[\w.-]{1,80}$/.test(h))toast("Эффекта из ссылки здесь нет — возможно, он свой у автора ссылки",1);
   if(cut>=0&&own(FX,h)){try{const o=JSON.parse(decodeURIComponent(escape(atob(raw.slice(cut+1).replace(/-/g,"+").replace(/_/g,"/")))));if(o&&typeof o==="object"){applySnap(o);toast("Настройки из ссылки применены")}}catch(e){toast("Ссылка с настройками повреждена",1)}}histRec()});
+
+// Keep zoom controls out of the artwork while using a narrow viewport.
+(()=>{
+  const mobile=matchMedia("(max-width:860px)"),zoom=$("zoomc");
+  function place(){
+    if(mobile.matches)document.querySelector(".stage .bar").before(zoom);
+    else $("view").append(zoom);
+    requestAnimationFrame(fit);
+  }
+  mobile.addEventListener("change",place);place();
+})();

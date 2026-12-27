@@ -7,7 +7,7 @@
 <!-- Отдельная страница каталога: слева разделы, в центре плотная сетка эффектов, справа большое превью.
      Наведение на эффект показывает его превью справа (и в самой плитке), клик закрепляет выбор.
      Данные — data.json, превью — media/<id>.jpg и <id>.mp4.
-     Кнопка «Скачать ZIP» появляется, когда в data.json задан zipBase (адрес папки с архивами <id>.zip). -->
+     Исходники хранятся вне сайта. -->
 <style>
   :root{color-scheme:dark;--bg:#08080a;--panel:#141418;--field:#26262e;--hover:#33333d;--line:#34343e;--tx:#fff;--mut:#d0d0d8;--dim:#9a9aa6;--acc:#2bb8ff;--new:#e1406a}
   *{box-sizing:border-box}
@@ -88,15 +88,15 @@
       <div><span id="pCat"></span><span id="pTag" hidden>NEW</span></div>
       <p id="pDesc"></p>
       <dl id="pKv"></dl>
-      <div class="acts"><a class="btn pri" id="pDrive" hidden target="_blank" rel="noopener noreferrer">Открыть на Диске ↗</a><a class="btn pri" id="pZip" hidden download>Скачать ZIP</a><button class="btn" id="pCopy" type="button">Копировать путь</button><a class="btn" id="pMp4" target="_blank" rel="noopener">Открыть видео</a></div>
+      <div class="acts"><a class="btn pri" id="pDrive" hidden target="_blank" rel="noopener noreferrer">Открыть на Диске ↗</a><button class="btn" id="pCopy" type="button">Копировать путь</button><a class="btn" id="pMp4" target="_blank" rel="noopener">Открыть видео</a></div>
       <p id="pStat"></p>
     </div>
   </section>
 </div>
-<script src="bgfx.js?v=12271632"></script>
+<script src="bgfx.js?v=12271647"></script>
 <script>
 (function(){
-  const V="12271632",$=id=>document.getElementById(id);
+  const V="12271647",$=id=>document.getElementById(id);
   const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
   let D=null,q="",only="",cat="",pinned=null,shownId=null;
   const list=$("list"),pane=$("pane"),vid=$("pVid");
@@ -116,7 +116,6 @@
     if(d.events.length){const ev=[];d.events.forEach((e,i)=>{if(i)ev.push(" ");ev.push(el("code",null,e))});row("События",ev)}
     const drive=$("pDrive"),link=cvfxSources.drive(d,D.driveUrl);
     drive.hidden=!link;if(link)drive.href=link;else drive.removeAttribute("href");
-    const z=$("pZip");if(D.zipBase){z.hidden=false;z.href=D.zipBase.replace(/\/?$/,"/")+d.id+".zip";z.setAttribute("download",d.name.replace(/[^\w .\-]+/g," ").trim()+".zip")}else z.hidden=true;
     $("pMp4").href="media/"+d.id+".mp4";
     $("pCopy").onclick=()=>{const b=$("pCopy");if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(d.path).then(()=>{b.textContent="Скопировано";setTimeout(()=>{b.textContent="Копировать путь"},1100)}).catch(()=>{})};
     $("pStat").textContent=d.bones+" костей · "+d.slots+" слотов · "+d.nimg+" картинок · "+size(d.kb)}
@@ -151,12 +150,14 @@
   document.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{only=b.dataset.v;draw()});
   $("close").onclick=()=>{pane.classList.remove("open");try{vid.pause()}catch(e){}};
 
-  fetch("data.json?v="+V).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{D=j;
-    const cs=$("cats"),all=el("button",null,"Все разделы");all.dataset.c="";all.appendChild(el("i",null,String(D.items.length)));all.onclick=()=>{cat="";draw()};cs.appendChild(all);
+  function loadCatalog(){fetch("data.json?v="+V).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{D=j;
+    const cs=$("cats");cs.replaceChildren();const all=el("button",null,"Все разделы");all.dataset.c="";all.appendChild(el("i",null,String(D.items.length)));all.onclick=()=>{cat="";draw()};cs.appendChild(all);
     [...new Set(D.items.map(d=>d.cat))].forEach(cn=>{const b=el("button",null,cn);b.dataset.c=cn;b.appendChild(el("i",null,String(D.items.filter(d=>d.cat===cn).length)));b.onclick=()=>{cat=cn;draw()};cs.appendChild(b)});
     draw();
     try{const id=new URLSearchParams(location.search).get("fx"),d=id&&D.items.find(x=>x.id===id);if(d)pin(d,null)}catch(e){}
-  }).catch(()=>{list.textContent="";list.appendChild(el("p","none","Не удалось загрузить каталог. Обновите страницу."))});
+  }).catch(()=>{const b=el("button","btn","Повторить");b.onclick=loadCatalog;
+    list.replaceChildren(el("p","none","Не удалось загрузить каталог."),b)})}
+  loadCatalog();
 })();
 </script>
 </body>
