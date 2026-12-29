@@ -25,3 +25,17 @@
  .coin-part button:first-child{padding-inline:2px;white-space:nowrap}
  .coin-part canvas{width:22px;height:22px}
 }
+.coin-tools{container-type:inline-size}
+.coin-bottom,.coin-auto label,.coin-auto button{display:flex;align-items:center;gap:6px}
+.coin-bottom{justify-content:space-between}
+.coin-auto{flex:none}
+.coin-auto label,.coin-auto button{font-size:12px;cursor:pointer}
+.coin-auto input[type=color]{width:32px;height:24px;padding:0;background:var(--field);border:1px solid var(--line);border-radius:5px;cursor:pointer}
+.coin-auto button{padding:4px 7px;border:1px solid var(--line);background:var(--field);border-radius:6px;color:var(--tx)}
+.coin-note{text-align:right}
+@container (max-width:420px){
+ .coin-part button:first-child{flex-direction:column;gap:1px;font-size:11px;white-space:nowrap;padding:4px 1px}
+ .coin-part button+button{width:21px;padding:0;font-size:15px}
+ .coin-part{gap:2px}
+ .coin-note{line-height:1.2}
+}

@@ -317,6 +317,14 @@
     try{await navigator.clipboard.writeText(value);report(msg)}
     catch{window.prompt(msg,value)}
   }
+  function addProject(it,row){
+    const id=BG.project(it);
+    if(!id)return;
+    const a=el("a","fl-dl fl-bngr","↓ BoneGyre · .bngr");
+    a.download=id+".bngr";a.href="bonegyre/projects/"+a.download;
+    a.title=localized(["Исходный проект с эмиттерами","Original project with emitters","Вихідний проєкт з емітерами"]);
+    row.append(a);
+  }
   function sourcePanel(it){
     const U=dlg._ui,d=it.bg;
     U.extra.replaceChildren();U.note.textContent="";let connectButton;
@@ -335,7 +343,7 @@
       const mode=action(UIX.t(PVW.solo?"demo":"solo"),()=>PVW.solo?openPv(it):take(it,false,true));
       mode.classList.add("fl-mode");
       action(t("Экспортировать"),()=>take(it,false,false,true));
-      action(BG.t("zip"),()=>take(it,true));
+      action(BG.t("zip"),()=>take(it,true));addProject(it,actions);
     }else{
       connectButton=action(BG.t("connect"),()=>connect().catch(e=>report(e.message)));
       connectButton.title=BG.root;
@@ -375,7 +383,9 @@
     const sb=b(t("Добавить свой символ…"),()=>pickSym(PVW.it)),rb=b(t("Убрать свой символ"),()=>setSym(PVW.it,null),"fl-dl fl-warn");
     const extra=el("div"),note=el("div","fl-note");note.setAttribute("role","status");
     const clips=el("div","fl-clips");clips.hidden=true;
-    dlg.append(top,stage,clips,meta,act,extra,note);document.body.appendChild(dlg);
+    const imageBar=el("div","fl-image-bar");
+    imageBar.append(sb,rb);
+    dlg.append(top,stage,clips,imageBar,meta,act,extra,note);document.body.appendChild(dlg);
     dlg.addEventListener("click",e=>{if(e.target===dlg)dlg.close()});
     dlg.addEventListener("keydown",e=>{if(e.target.tagName==="INPUT"||e.target.tagName==="SELECT")return;if(e.key==="ArrowLeft"){e.preventDefault();step(-1)}else if(e.key==="ArrowRight"){e.preventDefault();step(1)}});
     dlg.addEventListener("close",()=>{if(dlg.open)return;const url=new URL(location.href);url.searchParams.delete("example");history.replaceState(null,"",url);setAddress(null);BG.stop(dlg._ui.video);dlg._ui.video=null;cancelAnimationFrame(praf);PVW=null;pump()});
@@ -402,10 +412,16 @@
   function step(d){if(!PVW)return;const o=order(),i=o.findIndex(x=>x.id===PVW.it.id);if(!o.length)return;openPv(o[(i+d+o.length)%o.length])}
   async function openPv(it,retrySource=false){hoverStop();menuOff();if(dlg&&dlg._lang!==L()&&!dlg.open){dlg.remove();dlg=null}if(!dlg)mkDlg();const U=dlg._ui;cancelAnimationFrame(praf);const me=PVW={it,nm:U.nm};
     updateHide(it);U.star.setAttribute("aria-pressed",favorites.has(it.id));U.nm.value=nameOf(it);U.cat.textContent="";cats().filter(c=>isType(c.id)||ST.cats[c.id]||Object.values(ST.move).includes(c.id)).forEach(c=>{const o=el("option",null,catName(c.id));o.value=c.id;U.cat.appendChild(o)});U.cat.value=catOf(it.id);
-    U.sb.textContent=SYMS[it.id]?t("Заменить свой символ…"):t("Добавить свой символ…");U.rb.hidden=!SYMS[it.id];
+    U.act.querySelector(".fl-bngr")?.remove();
+    if(!useBg(it))addProject(it,U.act);
+    U.sb.textContent=SYMS[it.id]?localized(["Заменить картинку","Replace image","Замінити зображення"]):localized(["↑ Своя картинка","↑ My image","↑ Своє зображення"]);
+    U.rb.hidden=!SYMS[it.id];
     U.pv.hidden=U.nx.hidden=order().length<2;if(!dlg.open){dlg.showModal();U.x.focus()}else if(document.activeElement===U.nm)U.x.focus();
     U.act.querySelector(".fl-json")?.remove();U.clips.hidden=true;U.clips.replaceChildren();dlg.querySelector(".coin-tools")?.remove();
     U.sb.hidden=!!it.collection&&!it.face;
+    const imageBar=U.sb.parentElement;
+    imageBar.querySelector(".fl-symbol-toggle")?.remove();
+    imageBar.hidden=useBg(it)||U.sb.hidden;
     BG.stop(U.video);U.video=null;U.note.textContent="";dlg.scrollTop=0;
     U.cv.hidden=U.act.hidden=!!useBg(it);U.extra.hidden=!useBg(it);
     dlg.classList.toggle("fl-source",!!useBg(it));
@@ -425,6 +441,16 @@
       if(!A)throw Error();
       await symReady(it.id).catch(()=>{});if(!await A.load(it.id,retrySource))throw Error();
     }catch(e){if(PVW===me)U.note.replaceChildren(UIX.notice(UIX.t("badMedia"),"retry",()=>openPv(it,true)));return}if(PVW!==me)return;me.live=true;cancelAnimationFrame(praf);let t0=null;
+    if(A.guide(it.id)!==undefined){
+      const button=el("button","fl-dl fl-symbol-toggle");button.type="button";
+      const sync=()=>{
+        const on=A.guide(it.id);
+        button.setAttribute("aria-pressed",String(!on));
+        button.textContent=on?localized(["Без картинки","Hide image","Без зображення"]):localized(["Вернуть картинку","Show image","Повернути зображення"]);
+      };
+      button.onclick=()=>{A.guide(it.id,!A.guide(it.id));sync()};
+      sync();imageBar.prepend(button);imageBar.hidden=false;
+    }
     if(it.collection){
       const download=el("button","fl-dl fl-json","Spine JSON + PNG");
       download.insertAdjacentHTML("afterbegin",I("<path d='M10 2v10m-4-4 4 4 4-4M3 12v4a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-4'/>"));
@@ -453,16 +479,6 @@
         U.clips.append(b);
       }
       U.clips.hidden=clips.length<2;
-      if(A.guide(it.id)!==undefined){
-        const b=el("button","fl-dl",localized(["С фишкой","With chip","З фішкою"]));
-        b.setAttribute("aria-pressed",A.guide(it.id));b.type="button";
-        const updateGuide=()=>{
-          b.setAttribute("aria-pressed",A.guide(it.id));
-          U.note.textContent=A.guide(it.id)?localized(["Фишка только для просмотра · в Spine только вихрь","Preview chip · only the vortex exports to Spine","Фішка для перегляду · у Spine тільки вихор"]):"";
-        };
-        b.onclick=()=>{A.guide(it.id,!A.guide(it.id));updateGuide()};
-        updateGuide();U.clips.append(b)
-      }
       if(it.coin){
         A.materials(it.id,dlg);
         U.clips.after(dlg.querySelector(".coin-tools"));
@@ -507,7 +523,7 @@
       await symReady(key);
       if(host.hidden)return;
       fe.classList.add("export-layer");
-      await A.exportCard(key,nameOf(it));
+      await A.exportCard(key,nameOf(it),BG.project(it));
     }catch(err){console.error(err);toast(localized(["Не удалось открыть экспорт","Could not open export","Не вдалося відкрити експорт"]))}
     finally{
       fe.classList.remove("export-layer");
@@ -524,6 +540,7 @@
   function pickSym(it){const f=el("input");f.type="file";f.accept="image/*";f.onchange=async()=>{const file=f.files[0];if(!file||!/^image\//.test(file.type))return;const b=await asRaster(file);if(b)setSym(it,b);else toast(t("Не удалось открыть картинку"))};f.click()}
   async function setSym(it,blob){await syms();if(blob){const at=Date.now();SYMS[it.id]={blob,at,applied:null};await DB.put("sym",{id:it.id,blob,at})}else{delete SYMS[it.id];await DB.del("sym",it.id);const A=api();if(A)try{await A.setSym(it.id,null)}catch(e){}}
     if(/^blob:/.test(PIC[it.id]||""))URL.revokeObjectURL(PIC[it.id]);delete PIC[it.id];host.querySelectorAll(".fl-card").forEach(c=>{if(c.dataset.id===it.id){const im=c.querySelector(".fl-pic img");if(im)im.remove();c.querySelector(".fl-pic").classList.add("ph");c.classList.toggle("own",!!blob)}});
+    if(blob)api()?.guide(it.id,true);
     if(PVW&&PVW.it===it)openPv(it);want(it);toast("«"+nameOf(it)+"»: "+(blob?t("свой символ")+" ✓":t("символ убран")))}
   function longPress(a,fn){let tm=0;a.addEventListener("touchstart",e=>{const p=e.touches[0];tm=setTimeout(()=>{tm=-1;fn(p.clientX,p.clientY)},520)},{passive:true});a.addEventListener("touchend",e=>{if(tm===-1){e.preventDefault();tm=0}else{clearTimeout(tm);tm=0}});a.addEventListener("touchmove",()=>{if(tm>0){clearTimeout(tm);tm=0}},{passive:true})}
   // ---- cards and panels
@@ -727,6 +744,7 @@
     if(onlyFav&&!favorites.has(i.id))return false;
     if(!q.trim())return true;
     if(/^(?:#\d+|\d{3})$/.test(q.trim()))return numbers.get(i.id)===Number(q.trim().replace("#",""));
+    if(/^\.?bngr$/i.test(q.trim()))return !!BG.project(i);
     const key=shortcut(q.trim());
     if(/^(?:[macb]\d+|3d\d+|6[abvgde])$/.test(key))return shortcut(i.name.split(" · ")[0])===key;
     const d=i.bg,hay=norm([...(familyOf.get(i.id)?.slice(0,3)||[]),nameOf(i),i.name,i.id,i.keywords,i.collection,...typeMap.get(i.id).map(typeName),catName(catOf(i.id)),d&&"BoneGyre",d?.cat,d?.desc,d?.json,

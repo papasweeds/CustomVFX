@@ -106,7 +106,7 @@ const base="http://127.0.0.1:8427/",errors=[];
    await coin.click();assert.match(p.url(),/example=s_coin_studio/);
    const dialog=p.locator('.fl-dlg[open]');
    await dialog.locator('.coin-tools').waitFor();
-   assert.equal(await dialog.locator('.coin-part input[type=file]').count(),2);
+   assert.equal(await dialog.locator('.coin-part input[type=file]').count(),3);
    assert.deepEqual(await dialog.locator('.fl-clips button').evaluateAll(list=>list.map(b=>b.title)),
      ["perspective","straight","toss"]);
    await dialog.locator('.fl-clips button').last().click();
@@ -117,6 +117,19 @@ const base="http://127.0.0.1:8427/",errors=[];
      return [old===cur,out.ver,out.lost.length,out.anims,Object.keys(out.bytes).sort()];
    });
    assert.deepEqual(result,[true,'4.2.43',0,3,['edge','face']]);
+   const part=id=>dialog.locator('.coin-part input[data-part='+id+']');
+   await part('back').setInputFiles('editor/assets/scarab.png');
+   await editor.waitForFunction(()=>SPFX.coin_studio.K.img.face.width===485);
+   await dialog.locator('.coin-auto input[type=color]').fill('#eb9b12');
+   await editor.waitForFunction(()=>SPFX.coin_studio.K.materials.color==='#eb9b12');
+   await part('face').setInputFiles('editor/assets/high_chip_spade.png');
+   await editor.waitForFunction(()=>SPFX.coin_studio.K.img.back?.width===485);
+   const dual=await editor.evaluate(async()=>{
+     const {blob}=await CVFX_LIB.downloadSpine('s_coin_studio');
+     const out=await spRead(await unzip(await blob.arrayBuffer()),'coin');
+     return [out.lost.length,out.anims,Object.keys(out.bytes).sort()];
+   });
+   assert.deepEqual(dual,[0,3,['back','edge','face']]);
    await p.keyboard.press('Escape');
    await p.locator('.fl-types [data-type=""]').click();
  }

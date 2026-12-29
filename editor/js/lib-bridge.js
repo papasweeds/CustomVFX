@@ -16,6 +16,8 @@
   function ctxFor(k){const s=SYM[k];if(!s)return CTX[k];let c=LC[k];if(c&&c.stamp===s.stamp)return c;
     const pr=FX[k].preset,p=Object.assign({fx:k,scale:1,fps:30,smooth:true},BASE,pr);if(FX[k].toon||k==="blast")Object.assign(p,PAL[p.toonPal]);
     for(const q of PXKEYS)p[q]=nice(p[q]*s.K);if("pad" in pr){p.pad=Math.round(pr.pad*s.K);p.soft=Math.round(pr.soft*s.K)}p.padX=p.padY=p.pad;
+    const prop=symbolProperty(k);
+    if(prop)p[prop]=CTX[k].P[prop];
     if(FX[k].sp&&SPFX[FX[k].sp]?.m.wrap){p.spEd=CTX[k].P.spEd;p.kOnly=CTX[k].P.kOnly}
     return LC[k]={P:p,S:blankS(),dirty:true,stamp:s.stamp}}
   // build what is needed to draw k: the picture, a Spine effect's files
@@ -48,13 +50,20 @@
   const vOf=k=>{let h=2166136261;const s=JSON.stringify([FX[k].preset||null,FX[k].sp||"",FX[k].kit||"",FX[k].kit&&KIT[FX[k].kit]?[KIT[FX[k].kit].d,KIT[FX[k].kit].loop,KIT[FX[k].kit].L]:null]);for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0).toString(36)};
   const example=k=>SPFX[FX[k].sp]?.m;
   // Borrow the live export controls without selecting a different editor effect.
-  async function exportCard(k,name){
+  async function exportCard(k,name,project){
     if(!FX[k]||busy||$("libExport"))throw Error("Export unavailable");
     const label=(ru,en,uk)=>({ru,en,uk})[CVFX_PREFS.get().lang]||ru;
     const dialog=document.createElement("dialog");
     dialog.id="libExport";dialog.setAttribute("aria-labelledby","libExportTitle");
     dialog.innerHTML='<div class="le-head"><strong id="libExportTitle"></strong><button type="button"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 3L13 13M13 3L3 13"/></svg></button></div><div class="le-loading" role="status"></div><div data-pane="exp"></div>';
     const close=dialog.querySelector("button"),status=dialog.querySelector(".le-loading");
+    if(project&&/^[a-z0-9-]+$/.test(project)){
+      const link=document.createElement("a");
+      link.download=project+".bngr";link.href="../bonegyre/projects/"+link.download;
+      link.textContent="↓ .bngr";link.className="le-project";
+      link.title=label("Исходный проект BoneGyre","Original BoneGyre project","Вихідний проєкт BoneGyre");
+      close.before(link);
+    }
     close.setAttribute("aria-label",label("Закрыть","Close","Закрити"));
     dialog.querySelector("strong").textContent=label("Экспорт","Export","Експорт")+" · "+name;
     status.textContent=label("Загрузка…","Loading…","Завантаження…");
@@ -100,6 +109,10 @@
       try{restore?.()}finally{dialog.remove();root.classList.remove("library-export")}
     }
   }
+  function symbolProperty(k){
+    const f=FX[k];
+    return f?.kit||SPFX[f?.sp]?.m.wrap?"kOnly":k==="glint"?"gOnly":f?.toon?"toonOnly":null;
+  }
   window.CVFX_LIB={
     exportCard,
     async downloadSpine(k){
@@ -113,12 +126,13 @@
       return {blob:zip(await spEditFiles(m)),name:m.file+".zip"};
     },
     guide(k,show){
-      if(!SPFX[FX[k]?.sp]?.m.wrap)return;
+      const prop=symbolProperty(k);
+      if(!prop||!CTX[k])return;
       if(show!==undefined){
-        for(const c of [CTX[k],LC[k]])if(c){c.P.kOnly=!show;c.dirty=c.poster=true}
+        for(const c of [CTX[k],LC[k]])if(c){c.P[prop]=!show;c.dirty=c.poster=true}
         if(cur===k)buildPanel();
       }
-      return !CTX[k].P.kOnly;
+      return !CTX[k].P[prop];
     },
     materials(k,host){
       const E=SPFX[FX[k]?.sp];

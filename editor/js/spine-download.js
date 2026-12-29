@@ -571,7 +571,7 @@ ${start}
     title.textContent=t("Листы атласа","Atlas pages","Аркуші атласу")+" · "+sheets.length;
     for(const [i,{file:f,block}] of sheets.entries()){
       const button=document.createElement("button"),img=new Image(),size=document.createElement("span");
-      button.type="button";img.alt=f.name;img.loading="lazy";
+      button.type="button";img.alt=f.name;img.loading=i?"lazy":"eager";
       const view=document.createElement("span");
       view.append(img);
       img.onload=()=>{
@@ -600,7 +600,11 @@ ${start}
     const model=await spModel();
     const result=await engine(model,o,s=>say(formats.atlas+" · "+s));
     showAtlas(result,o);
-    $("xp-atlas-view").scrollIntoView({block:"nearest"});
+    // Measure after decoding. A tall sheet must clear the sticky download bar.
+    const box=$("xp-atlas-view"),first=box.querySelector("img");
+    if(first)await first.decode().catch(()=>{});
+    await nextFrame();
+    if(first?.isConnected&&box.open)box.scrollIntoView({block:"center",behavior:"instant"});
     const note=field("packing").value==="polygons"?t(" · проба прямоугольниками"," · rectangle preview"," · проба прямокутниками"):"";
     return result.pages.map(p=>p.w+"×"+p.h).join(", ")+note;
   }

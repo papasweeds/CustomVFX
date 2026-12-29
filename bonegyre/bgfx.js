@@ -3,7 +3,7 @@
 // File objects stay in this tab; neither images nor directory handles are persisted.
 window.cvfxSources = (() => {
   const root = "BoneGyre_VFX_Library";
-  const V="12291239";
+  const V="12291251";
   const media = (d,ext) => "bonegyre/media/"+encodeURIComponent(d.id)+"."+ext+"?v="+V;
   const category = d => "bg-"+d.cat.toLowerCase().replace(/[^a-z0-9]+/g,"-");
   const localId = d => "bg_"+d.id.replace(/-/g,"_");
@@ -45,6 +45,13 @@ window.cvfxSources = (() => {
     try { lang=JSON.parse(localStorage.getItem("cvfx.prefs.v1")||"{}").lang } catch {}
     return labels[key][lang==="en"?1:lang==="uk"?2:0];
   }
+  // Expose only original editable projects that actually ship with the catalogue.
+  let projects={};
+  function project(it){
+    const key=it.bg?"s_"+localId(it.bg):it.id;
+    const id=projects[key];
+    return typeof id==="string"&&/^[a-z0-9-]+$/.test(id)?id:null;
+  }
   async function load(lib){
     const data=await cvfxUI.json("bonegyre/data.json");
     if(!data?.items?.length)throw Error("catalog");
@@ -60,6 +67,7 @@ window.cvfxSources = (() => {
       if(!lib.cats.some(c=>c.id===id))lib.cats.push({id,name:d.cat,group:""});
       lib.fx["s_"+localId(d)]??=id;
     }
+    projects=data.projects||{};
     packs=data.sourcePacks===true;
     download=data.download==="CustomVFX_Library.zip"?
       (location.hostname==="papasweeds.github.io"?"https://github.com/papasweeds/CustomVFX/releases/download/library-v1/CustomVFX_Library.zip":data.download):"";
@@ -130,7 +138,7 @@ window.cvfxSources = (() => {
   function stop(v){
     if(v){v.pause();v.removeAttribute("src");v.load();v.remove()}
   }
-  return {load,merge,choose,read,media,video,stop,t,root,category,localId,
+  return {project,load,merge,choose,read,media,video,stop,t,root,category,localId,
     drive, get count(){return folders.size},get total(){return catalog.length},
     get download(){return download},has:d=>packs||folders.has(d.id)};
 })();

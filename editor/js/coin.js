@@ -36,8 +36,8 @@ const CoinStudio=(()=>{
     const x=u*2-1,y=1-2*v;
     return [x*Math.sqrt(1-y*y/2),y*Math.sqrt(1-x*x/2)];
   }
-  function geometry(face,edge){
-    const cap=grid("face",10,10,(u,v)=>{
+  function geometry(front,edge,back){
+    const cap=(path,face)=>grid(path,10,10,(u,v)=>{
       const [x,y]=disk(u,v);
       // The painted top has a foreshortened lower arc and asymmetric shoulders.
       // Fit its ink boundary with radial samples. Inner artwork stays in place.
@@ -64,19 +64,21 @@ const CoinStudio=(()=>{
         const k=(1-h*d)/(1-d*(z*c-x*s));
         return [(x*c+z*s)*k,y*k];
       });
-    const parts={left:band(1),right:band(-1),face:cap};
+    const parts={left:band(1),right:band(-1),face:cap("face",front)};
+    if(back)parts.back=cap("back",back);
     const pose=(angle,d)=>({s:Math.sin(angle),c:Math.cos(angle),d});
     for(const [name,p] of Object.entries(parts)){
-      const img=name==="face"?face.img:edge;
-      Object.assign(p.mesh,{vertices:p.vertices(pose(name==="face"?0:name==="left"?pi/2:-pi/2,0)),width:img.width,height:img.height});
+      const img=name==="face"?front.img:name==="back"?back.img:edge;
+      Object.assign(p.mesh,{vertices:p.vertices(pose(img!==edge?0:name==="left"?pi/2:-pi/2,0)),width:img.width,height:img.height});
     }
     const j={skeleton:{spine:"4.2.43",images:"./images/",fps:60,x:-326,y:-326,width:652,height:652},
       bones:[{name:"root"},{name:"lift",parent:"root"},{name:"axis",parent:"lift",length:R}],
       slots:[{name:"rim",bone:"axis"},{name:"disk",bone:"axis",attachment:"face"}],
-      skins:[{name:"default",attachments:{rim:{left:parts.left.mesh,right:parts.right.mesh},disk:{face:cap.mesh}}}],animations:{}};
+      skins:[{name:"default",attachments:{rim:{left:parts.left.mesh,right:parts.right.mesh},disk:{face:parts.face.mesh,...(back?{back:parts.back.mesh}:{})}}}],animations:{}};
     function clip(name,seconds,turns,depth,move){
       const len=Math.round(seconds*60),lift={translate:[],scale:[]},axis={rotate:[]};
       const def={rim:{left:{deform:[]},right:{deform:[]}},disk:{face:{deform:[]}}};
+      if(back)def.disk.back={deform:[]};
       const slots={rim:{attachment:[]},disk:{attachment:[]}};
       const select=(slot,time,name)=>{
         const a=slots[slot].attachment;
@@ -109,9 +111,10 @@ const CoinStudio=(()=>{
         // Keep the last visible geometry as the attachment disappears.
         select("rim",time,radial>(facing>0 ? .001 : .003)?rim:null);
         const visible=depth ? axial>(facing<0 ? .001 : .003) : axial>(facing<0 ? .001 : .0016);
-        select("disk",time,visible?"face":null);
+        const side=back&&c<0?"back":"face";
+        select("disk",time,visible?side:null);
         if(radial>.001)deform("rim",rim,time,at);
-        if(axial>.001)deform("disk","face",time,at);
+        if(axial>.001)deform("disk",side,time,at);
       }
       const animation=j.animations[name]={bones:{lift,axis}};
       if(turns){animation.slots=slots;animation.attachments={default:def}}
@@ -132,10 +135,10 @@ const CoinStudio=(()=>{
   }
   // A full turn starts at the north pole. The six white inserts on the
   // painted cap are not equidistant. Match their angular spans on both halves.
-  function stripe(){
+  function stripe(color){
     const cv=mk(1536,112),g=cv.getContext("2d"),px=cv.width/360;
-    g.fillStyle="#0943cb";g.fillRect(0,0,cv.width,112);
-    for(const [start,end] of [[-13.5,13.5],[43.5,70.5],[101.5,127.5],[161.5,198.5],[232.5,258.5],[289.5,316.5],[346.5,373.5]]){
+    g.fillStyle=color||"#0943cb";g.fillRect(0,0,cv.width,112);
+    if(!color)for(const [start,end] of [[-13.5,13.5],[43.5,70.5],[101.5,127.5],[161.5,198.5],[232.5,258.5],[289.5,316.5],[346.5,373.5]]){
       g.fillStyle="#290b49";g.fillRect(start*px-4,0,(end-start)*px+8,112);
       g.fillStyle="#e2defa";g.fillRect(start*px,0,(end-start)*px,112);
     }
@@ -164,10 +167,11 @@ const CoinStudio=(()=>{
     const area={img,cx:(l+r)/(2*w),cy:(t+b)/(2*h),rx:(r-l)/(2*w),ry:(b-t)/(2*h)};
     fits.set(img,area);return area;
   }
-  const defaults={};
+  const defaults={},autoColor="#dc9e35";
   async function standard(part){
     if(!defaults[part]){
       if(part==="edge")defaults.edge=stripe();
+      else if(part==="gold")defaults.gold=stripe(autoColor);
       else{const im=new Image();im.src=DEFAULT_IMG;await im.decode();const c=mk(im.width,im.height);c.getContext("2d").drawImage(im,0,0);defaults.face=c}
     }
     return defaults[part]
@@ -186,41 +190,57 @@ const CoinStudio=(()=>{
     });
   }
   async function decode(part,file){
-    if(!file)return standard(part);
+    if(!file)return null;
+    if(part==="edge"&&typeof file==="string"&&/^#[a-f0-9]{6}$/i.test(file))return stripe(file);
     const im=await createImageBitmap(file);
     try{
       if(Math.max(im.width,im.height)>4092)throw Error("≤ 4092 px");
       const c=mk(im.width,im.height);c.getContext("2d").drawImage(im,0,0);return c;
     }finally{im.close()}
   }
-  function make(E,images){
-    const j=geometry(fit(images.face,images.face===defaults.face),images.edge),K=SPL.parse(j);
-    Object.assign(K.img,images);K.names=j.slots.map(s=>s.name);K.raw=j;K.camera=K.bounds=[-326,-326,326,326];
-    E.m.minPage=Math.max(...Object.values(images).flatMap(im=>[im.width,im.height]))>2040?4096:2048;
+  // Keep the three choices independent. Only resolved textures are exported,
+  // so either single uploaded side still produces the original two-PNG rig.
+  async function make(materials){
+    const {face,back,edge}=materials;
+    const images={face:face||back||await standard("face"),edge:edge||await standard(face||back?"gold":"edge")};
+    if(face&&back)images.back=back;
+    const j=geometry(fit(images.face,images.face===defaults.face),images.edge,images.back&&fit(images.back,false)),K=SPL.parse(j);
+    Object.assign(K.img,images);K.materials=materials;
+    K.names=j.slots.map(s=>s.name);K.raw=j;K.camera=K.bounds=[-326,-326,326,326];
+    return K;
+  }
+  function pageSize(E,K){
+    E.m.minPage=Math.max(...Object.values(K.img).flatMap(im=>[im.width,im.height]))>2040?4096:2048;
     return K;
   }
   async function load(E){
-    const images={};
-    await Promise.all(["edge","face"].map(async part=>{
+    const materials={};
+    await Promise.all(["edge","face","back"].map(async part=>{
       const file=await store(part).catch(()=>null);
-      try{images[part]=await decode(part,file)}catch{images[part]=await standard(part)}
+      try{
+        const img=await decode(part,file);
+        if(img)fit(img,false);
+        materials[part]=img;
+        if(part==="edge"&&typeof file==="string")materials.color=file;
+      }catch{materials[part]=null}
     }));
-    return make(E,images)
+    return pageSize(E,await make(materials))
   }
   async function replace(E,part,file){
     const img=await decode(part,file);
-    fit(img,false);
-    const images={...E.K.img,[part]:img};
+    if(img)fit(img,false);
+    const materials={...E.K.materials,[part]:img};
+    if(part==="edge")materials.color=typeof file==="string"?file:null;
+    const K=await make(materials);
     await store(part,file);
-    const K=make(E,images);
-    E.K=K;E.ed=null;
+    E.K=pageSize(E,K);E.ed=null;
     const k="s_"+E.m.id;CTX[k].dirty=CTX[k].poster=true;
     if(cur===k){spPageLimit();ensure(k);stats();if(document.querySelector(".coin-tools"))buildPanel()}
     if(parent!==window)parent.postMessage({cvfx:"coinMaterial"},location.origin);
   }
   // Old browser presets can still select either of the two discontinued clips.
   const clipName=name=>["spin","float"].includes(name)?"perspective":name;
-  return {labels,load,replace,defaults,clipName};
+  return {labels,load,replace,defaults,autoColor,clipName};
 })();
 
 // The preview dialog and inspector share one material state, separate from the
@@ -250,15 +270,19 @@ function coinControls(E,host,inspector){
     }
     box.append(clips)
   }
-  const row=el("div","coin-parts"),note=el("small","coin-note",l("Хранится в этом браузере · Spine JSON + 2 PNG","Saved in this browser · Spine JSON + 2 PNG","Збережено в цьому браузері · Spine JSON + 2 PNG"));
+  const row=el("div","coin-parts"),note=el("small","coin-note"),options=el("div","coin-auto");
   note.setAttribute("role","status");
   const redraw=()=>{
-    row.replaceChildren();
-    for(const part of ["face","edge"]){
-      const face=part==="face",title=face?l("Лицо","Face","Лице"):l("Ребро","Edge","Ребро");
+    row.replaceChildren();options.replaceChildren();
+    const mat=E.K.materials;
+    note.textContent=mat.face&&mat.back?
+      l("Две стороны · 3 PNG","Two sides · 3 PNGs","Дві сторони · 3 PNG"):
+      l("Один рисунок на обе стороны","One image on both sides","Один малюнок на обидва боки");
+    for(const part of ["face","back","edge"]){
+      const face=part!=="edge",title=part==="face"?l("Лицо","Face","Лице"):face?l("Оборот","Back","Зворот"):l("Ребро","Edge","Ребро");
       const div=el("div","coin-part"),pick=el("button","sec"),icon=el("canvas",""),reset=el("button","sec","↺"),input=el("input","");
       icon.width=icon.height=72;
-      const img=E.K.img[part],g=icon.getContext("2d");
+      const img=E.K.img[part]||E.K.img.face,g=icon.getContext("2d");
       if(face){const s=72/Math.max(img.width,img.height);g.drawImage(img,(72-img.width*s)/2,(72-img.height*s)/2,img.width*s,img.height*s)}
       else g.drawImage(img,0,0,img.width/3,img.height,0,18,72,36);
       input.type="file";input.accept="image/png,image/webp,image/jpeg";input.hidden=true;input.dataset.part=part;
@@ -266,17 +290,29 @@ function coinControls(E,host,inspector){
       pick.append(icon,el("span","",title+" ↑"));
       pick.title=face?l("Круглый рисунок, PNG","Round artwork, PNG","Круглий малюнок, PNG"):l("Развёртка ребра по горизонтали","Full horizontal edge strip","Горизонтальна розгортка ребра");
       reset.title=l("Сбросить","Reset","Скинути")+" · "+title;
-      reset.setAttribute("aria-label",reset.title);reset.disabled=img===CoinStudio.defaults[part];
+      reset.setAttribute("aria-label",reset.title);reset.disabled=!mat[part];
       const update=async file=>{
-        row.inert=true;
-        try{await CoinStudio.replace(E,part,file);note.textContent=l("Сохранено","Saved","Збережено")+" · "+title+" ✓";redraw()}
+        box.inert=true;
+        try{await CoinStudio.replace(E,part,file);redraw()}
         catch(e){note.textContent=l("Ошибка","Error","Помилка")+" · "+e.message}
-        finally{row.inert=false}
+        finally{box.inert=false}
       };
+      if(!face){
+        const custom=mat.edge&&!mat.color;
+        if(custom){
+          const auto=el("button","sec",l("Авто-ребро","Auto edge","Авто-ребро"));
+          auto.type="button";auto.onclick=()=>update(null);options.append(auto)
+        }else{
+          const label=el("label","",l("Цвет ребра","Edge color","Колір ребра"));
+          const color=el("input","");color.type="color";color.value=mat.color||(mat.face||mat.back?CoinStudio.autoColor:"#0943cb");
+          color.onchange=()=>update(color.value);
+          label.prepend(color);options.append(label)
+        }
+      }
       pick.onclick=()=>input.click();reset.onclick=()=>update(null);
       input.onchange=()=>{if(input.files[0])update(input.files[0]);input.value=""};
       div.append(pick,reset,input);row.append(div)
     }
   };
-  redraw();box.append(row,note);host.prepend(box);
+  redraw();const bottom=el("div","coin-bottom");bottom.append(options,note);box.append(row,bottom);host.prepend(box);
 }
