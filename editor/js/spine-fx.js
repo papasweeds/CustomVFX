@@ -11,13 +11,14 @@ function registerSp(m,local){
     Object.assign(FX[id].preset,{fps:m.fps||30,spEd:JSON.stringify({solo:m.solo})});
   }
   CTX[id]={P:Object.assign({fx:id,scale:1,fps:30,smooth:true},BASE,FX[id].preset),S:blankS(),dirty:true,poster:true};
-  if(!local){const im=new Image();im.onload=()=>{E.poster=im;CTX[id].poster=true};im.src=EFFECTS_BASE+"spine/"+m.id+"/poster.png"}
+  if(!local&&!m.coin){const im=new Image();im.onload=()=>{E.poster=im;CTX[id].poster=true};im.src=EFFECTS_BASE+"spine/"+m.id+"/poster.png"}
   return id;
 }
 function loadSp(id){
   // a failed load is tried again a few seconds later, three times at most, and the person hears about it once
   const E=SPFX[id];if(E.state&&!(E.state===3&&(E.tries||0)<3&&Date.now()-(E.failAt||0)>4000))return;E.state=1;E.tries=(E.tries||0)+1;const base=EFFECTS_BASE+"spine/"+id+"/";
   const load=async()=>{
+    if(E.m.coin)return CoinStudio.load(E);
     if(E.m.packed){
       const response=await fetch(base+"pack.zip");
       if(!response.ok)throw Error("pack.zip "+response.status);
@@ -166,10 +167,17 @@ function renderSp(ctx,t,s,fw,fh){
   spFace(E,S.src);spEdits(E);
   const K=E.K,b=(E.bnd||K.bounds),bw=Math.max(1,b[2]-b[0]),bh=Math.max(1,b[3]-b[1]),k=Math.min((W+2*pad)/bw,(H+2*pad)/bh)*0.96*P.kSize*s;
   const cx=(b[0]+b[2])/2,cy=(b[1]+b[3])/2,ox=P.spX/100*(W+2*pad)*s,oy=P.spY/100*(H+2*pad)*s,te=t/P.kT;
-  if(!P.spBehind)sym();
+  // A guide for the vortex sits between the original back and front passes.
+  // It is preview-only, so the Spine archive always contains the isolated effect.
+  let guide;
+  if(E.m.wrap&&!P.kOnly&&!P.spBehind){
+    const size=810/Math.max(W,H);
+    guide={index:K.names.findIndex(n=>n.startsWith("fore")),img:S.src,w:W*size,h:H*size};
+  }
+  if(!guide&&!P.spBehind)sym();
   K.ov=E.ov||null;const ED=spDur(E);
   if(te<=ED+1e-6){
-    const L=layer("SP",fw,fh);L.imageSmoothingEnabled=true;SPL.draw(L,K,Math.min(te,ED),[k,0,0,-k,X+ox-k*cx,Y+oy+k*cy]);
+    const L=layer("SP",fw,fh);L.imageSmoothingEnabled=true;SPL.draw(L,K,Math.min(te,ED),[k,0,0,-k,X+ox-k*cx,Y+oy+k*cy],1,guide);
     if(P.spTint>0){const T=layer("SPT",fw,fh);T.drawImage(L.canvas,0,0);T.globalCompositeOperation="color";T.fillStyle=P.kC1;T.fillRect(0,0,fw,fh);T.globalCompositeOperation="destination-in";T.drawImage(L.canvas,0,0);
       L.globalCompositeOperation="source-atop";L.globalAlpha=Math.min(1,P.spTint);L.drawImage(T.canvas,0,0);L.globalAlpha=1;L.globalCompositeOperation="source-over"}
     ctx.setTransform(1,0,0,1,0,0);

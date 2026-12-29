@@ -418,9 +418,13 @@ SPL.tinted2=function(K,path,img,r,g,b,dk){
 };
 SPL.BLEND={additive:"lighter",screen:"screen",multiply:"multiply",normal:"source-over"};
 // M maps skeleton space (y up) to canvas pixels: [a,b,c,d,e,f] as in setTransform
-SPL.draw=function(ctx,K,t,M,alpha){
+SPL.draw=function(ctx,K,t,M,alpha,insert){
   const st=SPL.pose(K,t),w=st.w,S=K.slots,ga=alpha??1;let clipEnd=-1;
   for(let oi=0;oi<S.length;oi++){const i=st.order[oi];
+    if(insert&&insert.index===i){
+      ctx.save();ctx.setTransform(...M);ctx.scale(1,-1);ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over";
+      ctx.drawImage(insert.img,-insert.w/2,-insert.h/2,insert.w,insert.h);ctx.restore();
+    }
     draw:{if(!st.act[S[i].b])break draw;const an=st.att[i];if(!an)break draw;const a=K.atts[i][an];if(!a)break draw;
       if(a.type==="clipping"){if(clipEnd>=0)break draw;const P=SPL.verts(K,i,st);ctx.save();ctx.setTransform(M[0],M[1],M[2],M[3],M[4],M[5]);ctx.beginPath();
         for(let q=0;q<P.length;q+=2)q?ctx.lineTo(P[q],P[q+1]):ctx.moveTo(P[q],P[q+1]);ctx.closePath();ctx.clip();clipEnd=a.end;break draw}

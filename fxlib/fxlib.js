@@ -77,6 +77,7 @@
   function retry(){
     lib=loading=null;partial=false;window.fxlibOpen();
   }
+  let exampleLink=new URLSearchParams(location.search).get("example");
   let source=new URLSearchParams(location.search).has("examples")?"examples":"",pending=new URLSearchParams(location.search).get("bg"),hoverVideo,loading,opening=false;
   const deepFx=new URLSearchParams(location.search).get("fx");
   if(!pending&&deepFx?.startsWith("s_bg_"))pending=deepFx.slice(5).replace(/_/g,"-");
@@ -141,12 +142,18 @@
   function renameCat(id,v){const base=(lib.cats.find(c=>c.id===id)||{}).name;if(!base||v===base)delete ST.cats[id];else ST.cats[id]=v;save();build()}
   // ---- posters: one at a time, pause during scrolling and the full-screen view
   const PIC={},queue=[];
+  addEventListener("message",e=>{
+    if(e.origin!==location.origin||e.data?.cvfx!=="coinMaterial")return;
+    const it=fx?.find(i=>i.coin);if(!it)return;
+    if(/^blob:/.test(PIC[it.id]||""))URL.revokeObjectURL(PIC[it.id]);
+    delete PIC[it.id];want(it);
+  });
   function want(it){if(PIC[it.id]||queue.some(x=>x.id===it.id))return;queue.push(it);pump()}
   async function pump(){if(busy)return;busy=true;
     try{while(queue.length){if(host.hidden){await sleep(400);continue}if(performance.now()-lastScroll<180||PVW){await sleep(150);continue}
       const it=queue.shift();if(PIC[it.id])continue;await syms();const key=pkey(it),hit=await DB.get("poster",it.id);
-      if(hit&&hit.blob&&hit.k===key){show(it.id,URL.createObjectURL(hit.blob));continue}
-      if(it.sp&&!SYMS[it.id]&&await spPoster(it))continue;
+      if(!it.coin&&hit&&hit.blob&&hit.k===key){show(it.id,URL.createObjectURL(hit.blob));continue}
+      if(it.sp&&!it.coin&&!SYMS[it.id]&&await spPoster(it))continue;
       const A=api();if(!A){queue.unshift(it);await sleep(500);continue}
       // a poster that could not be drawn is tried again later and never kept, so a card never stays blank for good
       let ok=false,symOk=true;try{await symReady(it.id)}catch(e){symOk=false}try{ok=await A.load(it.id)}catch(e){}
@@ -329,7 +336,7 @@
     dlg.append(top,stage,clips,meta,act,extra,note);document.body.appendChild(dlg);
     dlg.addEventListener("click",e=>{if(e.target===dlg)dlg.close()});
     dlg.addEventListener("keydown",e=>{if(e.target.tagName==="INPUT"||e.target.tagName==="SELECT")return;if(e.key==="ArrowLeft"){e.preventDefault();step(-1)}else if(e.key==="ArrowRight"){e.preventDefault();step(1)}});
-    dlg.addEventListener("close",()=>{if(dlg.open)return;setAddress(null);BG.stop(dlg._ui.video);dlg._ui.video=null;cancelAnimationFrame(praf);PVW=null;pump()});
+    dlg.addEventListener("close",()=>{if(dlg.open)return;const url=new URL(location.href);url.searchParams.delete("example");history.replaceState(null,"",url);setAddress(null);BG.stop(dlg._ui.video);dlg._ui.video=null;cancelAnimationFrame(praf);PVW=null;pump()});
     dlg._ui={clips,nm,num,hide,star,cv,cat,kd,sb,rb,pv,nx,x,stage,extra,act,note}}
   function order(){
     const list=fx.filter(shown);
@@ -344,7 +351,7 @@
     updateHide(it);U.star.setAttribute("aria-pressed",favorites.has(it.id));U.nm.value=nameOf(it);U.cat.textContent="";cats().forEach(c=>{const o=el("option",null,catName(c.id));o.value=c.id;U.cat.appendChild(o)});U.cat.value=catOf(it.id);
     const K=KIND[it.kind]||KIND.code;U.kd.textContent=t(K[0]);U.kd.className="fl-dk "+K[1];U.sb.textContent=SYMS[it.id]?t("Заменить свой символ…"):t("Добавить свой символ…");U.rb.hidden=!SYMS[it.id];
     U.pv.hidden=U.nx.hidden=order().length<2;if(!dlg.open){dlg.showModal();U.x.focus()}else if(document.activeElement===U.nm)U.x.focus();
-    U.clips.hidden=true;U.clips.replaceChildren();
+    U.act.querySelector(".fl-json")?.remove();U.clips.hidden=true;U.clips.replaceChildren();dlg.querySelector(".coin-tools")?.remove();
     U.sb.hidden=!!it.collection&&!it.face;
     BG.stop(U.video);U.video=null;U.note.textContent="";dlg.scrollTop=0;
     U.cv.hidden=U.act.hidden=!!useBg(it);U.extra.hidden=!useBg(it);
@@ -366,19 +373,46 @@
       await symReady(it.id).catch(()=>{});if(!await A.load(it.id,retrySource))throw Error();
     }catch(e){if(PVW===me)U.note.replaceChildren(UIX.notice(UIX.t("badMedia"),"retry",()=>openPv(it,true)));return}if(PVW!==me)return;me.live=true;cancelAnimationFrame(praf);let t0=performance.now();
     if(it.collection){
+      const download=el("button","fl-dl fl-json","↓ Spine JSON + PNG");
+      download.type="button";download.title=localized(["Все клипы в ZIP","All clips in ZIP","Усі кліпи в ZIP"]);
+      download.onclick=async()=>{
+        download.disabled=true;
+        try{
+          const {blob,name}=await A.downloadSpine(it.id);
+          const link=el("a"),url=URL.createObjectURL(blob);
+          link.href=url;link.download=name;link.click();
+          setTimeout(()=>URL.revokeObjectURL(url),10000);
+        }catch(e){if(PVW===me)report(e.message)}
+        finally{download.disabled=false}
+      };
+      U.act.append(download);
       const clips=A.clips(it.id);
       for(const clip of clips){
-        const label=clip.name.startsWith("idle")?["Покой","Idle","Спокій"]:
-          it.keywords.includes("shot")?["Выстрел","Shot","Постріл"]:["Активация","Activate","Активація"];
+        const label=clip.label|| (clip.name.startsWith("idle")?["Покой","Idle","Спокій"]:
+          it.keywords.includes("shot")?["Выстрел","Shot","Постріл"]:["Активация","Activate","Активація"]);
         const b=el("button","fl-dl",localized(label));b.type="button";b.title=clip.name;
         b.setAttribute("aria-pressed",clip.active);
         b.onclick=()=>{
           A.playClip(it.id,clip.name);t0=performance.now();
-          for(const node of U.clips.children)node.setAttribute("aria-pressed",node===b);
+          for(const node of U.clips.children)if(node.title)node.setAttribute("aria-pressed",node===b);
         };
         U.clips.append(b);
       }
       U.clips.hidden=!clips.length;
+      if(A.guide(it.id)!==undefined){
+        const b=el("button","fl-dl",localized(["С фишкой","With chip","З фішкою"]));
+        b.setAttribute("aria-pressed",A.guide(it.id));b.type="button";
+        const updateGuide=()=>{
+          b.setAttribute("aria-pressed",A.guide(it.id));
+          U.note.textContent=A.guide(it.id)?localized(["Фишка только для просмотра · в Spine только вихрь","Preview chip · only the vortex exports to Spine","Фішка для перегляду · у Spine тільки вихор"]):"";
+        };
+        b.onclick=()=>{A.guide(it.id,!A.guide(it.id));updateGuide()};
+        updateGuide();U.clips.append(b)
+      }
+      if(it.coin){
+        A.materials(it.id,dlg);
+        U.clips.after(dlg.querySelector(".coin-tools"));
+      }
     }
     const loop=now=>{if(PVW!==me)return;try{A.frame(it.id,(now-t0)/1000,cv)}catch(e){return}praf=requestAnimationFrame(loop)};praf=requestAnimationFrame(loop)}
   // ---- right-click menu
@@ -665,6 +699,10 @@
     if(io)io.disconnect();io="IntersectionObserver" in window?new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){io.unobserve(e.target);const it=fx.find(i=>i.id===e.target.dataset.id);if(it)want(it)}}),{root:host,rootMargin:"200px"}):null;
     if(partial)bar.after(UIX.notice(BG.t("partial"),"retry",retry));
     draw();folderLabel();jump(keep);
+    if(exampleLink&&!partial&&fx.length){
+      const item=fx.find(i=>i.collection&&i.id===exampleLink);
+      if(item){exampleLink=null;openPv(item)}
+    }
     if(pending&&!partial){
       const it=fx.find(i=>i.bg?.id===pending);pending=null;
       if(it){if(source==="custom"||source==="examples"){source="";build()}openPv(it)}

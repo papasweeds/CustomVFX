@@ -29,10 +29,26 @@ const base="http://127.0.0.1:8427/",errors=[];
  if(extras.length){
    await p.locator('[data-source="examples"]').click();
    assert.equal(await cards.count(),extras.length);
+   const coin=p.locator('.fl-card[data-id="s_coin_studio"]');
+   await coin.click();
+   const dialog=p.locator('.fl-dlg[open]');
+   await dialog.locator('.coin-tools').waitFor();
+   assert.equal(await dialog.locator('.coin-part input[type=file]').count(),2);
+   assert.deepEqual(await dialog.locator('.fl-clips button').evaluateAll(list=>list.map(b=>b.title)),
+     ["perspective","straight","spin","float","toss"]);
+   await dialog.locator('.fl-clips button').last().click();
+   assert.equal(await dialog.locator('.fl-clips button[aria-pressed=true]').getAttribute('title'),"toss");
+   const result=await editor.evaluate(async()=>{
+     const old=cur,{blob}=await CVFX_LIB.downloadSpine('s_coin_studio');
+     const out=await spRead(await unzip(await blob.arrayBuffer()),'coin');
+     return [old===cur,out.ver,out.lost.length,out.anims,Object.keys(out.bytes).sort()];
+   });
+   assert.deepEqual(result,[true,'4.2.43',0,5,['edge','face']]);
+   await p.keyboard.press('Escape');
    await p.locator('.fl-sources [data-source=""]').click();
  }
  assert.deepEqual(snapshot.filter(a=>a.length>1).map(a=>a.length),[7,10,4,7,3]);
- assert.deepEqual(snapshot.flat().sort(),visible.map(([id])=>id).concat(extras.map(i=>i.id)).sort());
+ assert.deepEqual(snapshot.flat().sort(),visible.map(([id])=>id).concat(extras.map(i=>i.id).filter(id=>!(id in numbers))).sort());
  const legacy=Object.keys(numbers).filter(k=>reserved.includes(numbers[k]));
  assert(await editor.evaluate(ids=>ids.every(k=>FX[k].retired&&tiles[k].el.hidden&&$("fx").querySelector('[value="'+k+'"]').hidden),legacy));
  const search=input(p,"fxlib");

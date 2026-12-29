@@ -142,6 +142,7 @@
   "s_seq_zeus_bg": "build",
   "s_level_up": "build",
   "s_rays_from_point": "build",
+  "s_coin_studio": "cell",
   "s_fountain_of_sparks": "build"
  },
  "numbers": {
@@ -391,6 +392,7 @@
   "s_bg_water_splash": 244,
   "s_bg_fireworks_launch": 245,
   "s_bg_spine_bone_following": 246,
-  "s_bg_tap_ripple": 247
+  "s_bg_tap_ripple": 247,
+  "s_coin_studio": 250
  }
 }

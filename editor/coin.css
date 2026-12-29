@@ -1,0 +1,28 @@
+.coin-tools{display:grid;gap:9px;padding:12px;color:var(--tx);background:var(--panel);border-bottom:1px solid var(--line)}
+.coin-modes{display:flex;flex-wrap:wrap;gap:4px}
+.coin-modes button{flex:auto;font-size:11px;padding:6px}
+.coin-modes [aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--acc);color:var(--acc)}
+.coin-parts,.coin-part{display:flex;gap:4px;min-width:0}
+.coin-part{flex:1}
+.coin-part button{display:flex;align-items:center;justify-content:center;gap:4px;font:inherit;cursor:pointer;background:var(--field);border:1px solid var(--line);color:var(--tx);border-radius:7px;padding:4px;min-height:38px}
+.coin-part button:first-child{flex:1;font-size:12px}
+.coin-part button+button{font-size:17px;width:26px}
+.coin-part button:disabled{opacity:.35;cursor:default}
+.coin-part button:hover:enabled{color:var(--acc);border-color:var(--acc)}
+.coin-part canvas{width:28px;height:28px}
+.coin-part input[hidden]{display:none}
+.coin-note{color:var(--dim);font-size:11px}
+.fl-dlg .coin-tools{padding:5px 12px 9px;text-align:center}
+.fl-dlg .fl-clips{flex-wrap:wrap}
+.fl-dlg .fl-clips .fl-dl{min-width:0;padding:7px 10px}
+#soonPop .coin-open{width:100%;color:var(--acc);border:0;border-radius:9px;background:var(--field);font:inherit;cursor:pointer;padding:9px}
+.fl-dlg:has(.coin-tools) .fl-stage{max-height:clamp(188px,calc(94vh - 310px),560px)}
+@media(max-width:530px){.fl-dlg:has(.coin-tools) .fl-stage{max-height:clamp(164px,calc(94vh - 386px),460px)}}
+.fl-dlg .fl-json{color:var(--acc);border-color:var(--acc)}
+@media(max-width:530px){
+ .fl-dlg:has(.coin-tools) .fl-dn{font-size:12px}
+ .fl-dlg:has(.coin-tools) .fl-da .fl-dl{flex:auto;justify-content:center;padding:7px;font-size:11px}
+ .fl-dlg:has(.coin-tools) .fl-stage{max-height:clamp(164px,calc(94vh - 448px),460px)}
+ .coin-part button:first-child{padding-inline:2px;white-space:nowrap}
+ .coin-part canvas{width:22px;height:22px}
+}

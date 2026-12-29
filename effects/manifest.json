@@ -231,6 +231,25 @@
    "name": "Trail · Fire shot",
    "duration": 0.8,
    "group": "combat"
+  },
+  {
+   "id": "coin_studio",
+   "name": "Конструктор монет",
+   "labels": [
+    "Конструктор монет",
+    "Coin studio",
+    "Конструктор монет"
+   ],
+   "collection": "CustomVFX",
+   "group": "ui",
+   "packed": true,
+   "coin": true,
+   "minPage": 2048,
+   "solo": "perspective",
+   "fps": 60,
+   "duration": 2,
+   "poster": 0.105,
+   "keywords": "монета монеты фишка ребро вращение обертання coin chip spin"
   }
  ]
 }
