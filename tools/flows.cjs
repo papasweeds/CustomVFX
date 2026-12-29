@@ -26,6 +26,11 @@ const base="http://127.0.0.1:8427/",errors=[];
  assert.ok(await blocks.evaluateAll(nodes=>nodes.every(n=>n.querySelectorAll(".fl-card").length<=6)));
  assert.equal(await p.locator('.fl-card[data-id="s_coin_studio"]').count(),1);
  assert.ok(await p.locator('.fl-pack').count()>0);
+ const cells=p.locator('.fl-types [data-type="cells"]');
+ await cells.click();
+ assert.deepEqual(await cards.locator(".fl-num").allTextContents(),
+   [49,55,77,92,93,94,91,88,103,104,114,109,108,120,148,168].map(n=>"#"+String(n).padStart(3,"0")));
+ await cells.click();
  await view.selectOption("grid");
  const numbers=require("../effects/library.json").numbers;
  const reserved=[12,29,30,52,53,54,56,58,59,63,64];
@@ -33,7 +38,7 @@ const base="http://127.0.0.1:8427/",errors=[];
  const snapshot=await cards.evaluateAll(nodes=>nodes.map(c=>(c.dataset.items||c.dataset.id).split(" ")));
  const editor=p.frames().find(f=>f.url().includes("/editor/"));
  const extras=await editor.evaluate(()=>CVFX_LIB.list().filter(i=>i.collection));
- assert.equal(snapshot.length,210+extras.length);
+ assert.equal(snapshot.length,211+extras.length);
  assert.equal(await p.locator(".fl-sources, .fl-tag, [data-source]").count(),0);
  const type=k=>p.locator('.fl-types [data-type="'+k+'"]');
  for(const k of ["fire","vortex","volt","coins"]){
@@ -65,7 +70,7 @@ const base="http://127.0.0.1:8427/",errors=[];
    await p.keyboard.press('Escape');
    await p.locator('.fl-types [data-type=""]').click();
  }
- assert.deepEqual(snapshot.filter(a=>a.length>1).map(a=>a.length),[7,10,4,7,3]);
+ assert.deepEqual(snapshot.filter(a=>a.length>1).map(a=>a.length),[7,10,4,7,2]);
  assert.deepEqual(snapshot.flat().sort(),visible.map(([id])=>id).concat(extras.map(i=>i.id).filter(id=>!(id in numbers))).sort());
  const legacy=Object.keys(numbers).filter(k=>reserved.includes(numbers[k]));
  assert(await editor.evaluate(ids=>ids.every(k=>FX[k].retired&&tiles[k].el.hidden&&$("fx").querySelector('[value="'+k+'"]').hidden),legacy));

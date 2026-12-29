@@ -355,6 +355,10 @@
     dlg._ui={clips,nm,num,hide,star,cv,cat,sb,rb,pv,nx,x,stage,extra,act,note}}
   function sectionItems(list,id){
     const items=list.filter(i=>catOf(i.id)===id);
+    if(id==="cells"){
+      const rank=it=>{const n=EffectTypes.cells.indexOf(it.id);return n<0?Infinity:n};
+      items.sort((a,b)=>rank(a)-rank(b));
+    }
     // Keep the interactive constructor reachable in the six-card preview.
     if(id==="coins")items.sort((a,b)=>Number(b.id==="s_coin_studio")-Number(a.id==="s_coin_studio"));
     return items;
@@ -471,7 +475,7 @@
     ["Движение и 3D","Motion & 3D","Рух і 3D","tfDrop tfSide tfZoom tfFloat tfJelly tfFlipY tfFlipX tfTilt tfSpinIn tfPopOut"],
     ["Вихри","Vortices","Вихори","k_vortexArc k_vortexFire k_vortexWater k_vortexVolt"],
     ["Орбы","Orbs","Орби","k_orbPink k_orbWater k_orbBubble k_orbSwirl k_orbFire k_orbSlime k_orbWind"],
-    ["Облака и всплески","Clouds & bursts","Хмари та сплески","k_crescentBubbles k_hitBigDust k_iceSummon"]
+    ["Облака и всплески","Clouds & bursts","Хмари та сплески","k_hitBigDust k_iceSummon"]
   ];
   const familyOf=new Map(families.flatMap(f=>f[3].split(" ").map(id=>[id,f])));
   const localized=a=>a[L()==="en"?1:L()==="uk"?2:0];

@@ -2,7 +2,16 @@
 // Shared by the library and by the editor, which only has the installed effects.
 // First match is the default section. Other matches also work as search filters.
 window.EffectTypes=(()=>{
+  // Curated in display order, independent of the language and catalogue numbers.
+  const cells=[
+    "k_holoCube","k_crescentBubbles","s_tommy_gun_scatter",
+    "s_seq_zeus_burst","s_seq_zeus_intro","s_seq_zeus_multi","s_seq_zeus_bg","s_seq_frame_asia",
+    "s_bg_wild_lock","s_bg_wild_meteor","s_bg_symbol_win_glitch_lock",
+    "s_bg_wild_tesla_charge","s_bg_wild_step","s_bg_symbol_win_tesla_pulse",
+    "s_bg_pulsating_frame_2","s_bg_toon_gacha_card_reveal"
+  ];
   const types=[
+    ["cells","Ячейки","Cells","Комірки"],
     ["fire","Огонь","Fire","Вогонь"],
     ["vortex","Вихри","Vortices","Вихори"],
     ["volt","Молнии","Lightning","Блискавки"],
@@ -69,6 +78,7 @@ window.EffectTypes=(()=>{
     cell:/pulsating-frame|gacha|tap-ripple|button-glow/
   };
   function classify(key,bg){
+    if(cells.includes(key))return ["cells"];
     const set=new Set(tags.get(key));
     const id=bg?.id||key.replace(/^s_bg_/,"").replaceAll("_","-").toLowerCase();
     if(bg||!set.size){
@@ -78,5 +88,5 @@ window.EffectTypes=(()=>{
     }
     return set.size?[...set]:["other"];
   }
-  return {types,classify};
+  return {types,classify,cells};
 })();
