@@ -5,8 +5,6 @@ const CoinStudio=(()=>{
   const labels={
     perspective:["Перспектива","Perspective","Перспектива"],
     straight:["Без перспективы","Orthographic","Без перспективи"],
-    spin:["По кругу","Spin","По колу"],
-    float:["Вверх-вниз","Float","Вгору-вниз"],
     toss:["Подброс","Toss","Підкид"]
   };
   const pi=Math.PI,R=240,h=.112,round=x=>Math.round(x*1e4)/1e4;
@@ -92,7 +90,9 @@ const CoinStudio=(()=>{
       // the UV seam and the change from the front to the reverse cap.
       const times=new Set(Array.from({length:len+1},(_,i)=>round(i/60)));
       if(turns){
-        const enter=Math.asin(depth+.002)/(2*pi),exit=Math.acos(depth*h+.002)/(2*pi);
+        // In orthographic view the cap jumps across the whole rim at
+        // profile. Cut it at subpixel width, keying both sides separately.
+        const enter=Math.asin(depth+.002)/(2*pi),exit=Math.acos(depth*h+(depth ? .002 : .0013))/(2*pi);
         for(let n=0;n<turns*2;n++)for(const f of [enter,exit,.5-exit,.5-enter]){
           const phase=(n*.5+f)/turns;
           times.add(round(seconds*(name==="toss" ? .15+.7*phase : phase)));
@@ -108,7 +108,8 @@ const CoinStudio=(()=>{
         const radial=Math.abs(s)-depth,axial=Math.abs(c)-depth*h;
         // Keep the last visible geometry as the attachment disappears.
         select("rim",time,radial>(facing>0 ? .001 : .003)?rim:null);
-        select("disk",time,axial>(facing<0 ? .001 : .003)?"face":null);
+        const visible=depth ? axial>(facing<0 ? .001 : .003) : axial>(facing<0 ? .001 : .0016);
+        select("disk",time,visible?"face":null);
         if(radial>.001)deform("rim",rim,time,at);
         if(axial>.001)deform("disk","face",time,at);
       }
@@ -121,23 +122,27 @@ const CoinStudio=(()=>{
     }
     clip("perspective",2,1,.19,t=>({roll:-19*Math.sin(2*pi*t),y:12*Math.sin(2*pi*t)**2}));
     clip("straight",2,1,0,()=>({}));
-    clip("spin",2,0,0,t=>({roll:-360*t}));
-    clip("float",2.4,0,0,t=>({y:54*Math.sin(2*pi*t)}));
     clip("toss",2,2,.12,t=>{
-      const q=Math.max(0,Math.min(1,(t-.15)/.7)),arc=4*q*(1-q),dip=t<.15?Math.sin(pi*t/.15)**2:t>.85?Math.sin(pi*(1-t)/.15)**2:0;
+      const q=Math.max(0,Math.min(1,(t-.15)/.7)),dip=t<.15?Math.sin(pi*t/.15)**2:0;
+      // Ease the final descent into the setup pose, then hold it.
+      const height=4*q*(1-q),arc=q>.9 ? height*(1-((q-.9)/.1)**3) : height;
       return {phase:q,y:95*arc-32*dip,scale:1-.22*arc,roll:-18*arc+6*dip}
     });
     return j;
   }
-  // Original full-wrap strip. White inlays match the ten alternating fields of the chip.
+  // A full turn starts at the north pole. The six white inserts on the
+  // painted cap are not equidistant. Match their angular spans on both halves.
   function stripe(){
-    const cv=mk(1536,112),g=cv.getContext("2d"),w=cv.width/5;
-    for(let i=0;i<=5;i++){
-      const x=(i-.5)*w;
-      g.fillStyle="#0943cb";g.fillRect(x-1,0,w+2,112);
-      g.fillStyle="#290b49";g.fillRect(x+w*.27,0,w*.46,112);
-      g.fillStyle="#e2defa";g.fillRect(x+w*.29,0,w*.42,112);
-      for(let j=0;j<10;j++){g.fillStyle="#25115066";g.fillRect(x+j*w/10,0,3,112);g.fillStyle="#ffffff55";g.fillRect(x+j*w/10+3,0,2,112)}
+    const cv=mk(1536,112),g=cv.getContext("2d"),px=cv.width/360;
+    g.fillStyle="#0943cb";g.fillRect(0,0,cv.width,112);
+    for(const [start,end] of [[-13.5,13.5],[43.5,70.5],[101.5,127.5],[161.5,198.5],[232.5,258.5],[289.5,316.5],[346.5,373.5]]){
+      g.fillStyle="#290b49";g.fillRect(start*px-4,0,(end-start)*px+8,112);
+      g.fillStyle="#e2defa";g.fillRect(start*px,0,(end-start)*px,112);
+    }
+    for(let i=0;i<60;i++){
+      const x=i*6*px;
+      g.fillStyle="#25115066";g.fillRect(x,0,3,112);
+      g.fillStyle="#ffffff55";g.fillRect(x+3,0,2,112);
     }
     const grad=g.createLinearGradient(0,0,0,112);
     for(const [at,color] of [[0,"#24052d"],[.065,"#24052d"],[.08,"#fafaff80"],[.15,"#ffffff22"],[.44,"#12094711"],[.88,"#10043480"],[.94,"#350e47"],[1,"#24052d"]])grad.addColorStop(at,color);
@@ -213,7 +218,9 @@ const CoinStudio=(()=>{
     if(cur===k){spPageLimit();ensure(k);stats();if(document.querySelector(".coin-tools"))buildPanel()}
     if(parent!==window)parent.postMessage({cvfx:"coinMaterial"},location.origin);
   }
-  return {labels,load,replace,defaults};
+  // Old browser presets can still select either of the two discontinued clips.
+  const clipName=name=>["spin","float"].includes(name)?"perspective":name;
+  return {labels,load,replace,defaults,clipName};
 })();
 
 // The preview dialog and inspector share one material state, separate from the
@@ -231,7 +238,7 @@ function coinControls(E,host,inspector){
     const clips=el("div","coin-modes"),ed=JSON.parse(CTX[k].P.spEd||"{}");
     for(const [name,label] of Object.entries(CoinStudio.labels)){
       const b=el("button","sec",l(...label));b.title=name;b.type="button";
-      b.setAttribute("aria-pressed",ed.solo===name);
+      b.setAttribute("aria-pressed",CoinStudio.clipName(ed.solo)===name);
       b.onclick=()=>{
         const data=JSON.parse(CTX[k].P.spEd||"{}");
         data.solo=name;if(data.an?.[name])delete data.an[name].off;

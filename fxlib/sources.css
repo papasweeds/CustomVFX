@@ -1,6 +1,4 @@
 #fxlib .rf-tools{align-items:center}
-#fxlib .fl-sources{padding:3px;background:var(--field);border-radius:18px;gap:2px}
-#fxlib .fl-sources button{height:26px;flex-shrink:0}
 #fxlib .fl-folder{border:1px solid var(--line)}
 #fxlib .fl-hn{font-size:13px}
 #fxlib .fl-results{grid-template-columns:1fr}
@@ -9,7 +7,7 @@
 #fxlib .fl-pic:has(>canvas.fl-live,>video)>img{visibility:hidden}
 #fxlib .fl-pic video,.fl-source video{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain;background:var(--fx-stage,#0a0b12)}
 #fxlib .fl-new{position:absolute;right:5px;top:6px;color:var(--acc-tx,var(--acc));font-size:8px;font-weight:700;background:var(--panel);border-radius:6px;padding:1px 4px}
-#fxlib .fl-card:hover .fl-tag,#fxlib .fl-card:hover .fl-new{opacity:0}
+#fxlib .fl-card:hover .fl-new{opacity:0}
 /* content-visibility clips outside shadows. Paint the focus ring inside the tile. */
 #fxlib .fl-card:is(:hover,:focus-visible) .fl-pic::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:3;border:2px solid var(--acc);border-radius:inherit;background:transparent;opacity:1}
 #fxlib .fl-t{line-height:1.35;white-space:normal;display:block;overflow-wrap:anywhere}
@@ -29,17 +27,12 @@
 .fl-dlg .fl-da[hidden]{display:none}
 @media(max-width:780px){
   #fxlib .rf-tools{gap:6px}
-  #fxlib .fl-sources{flex:1 0 100%;max-width:100%;box-sizing:border-box}
-  #fxlib .fl-sources button{padding:0 8px;flex:1;font-size:11.5px}
-  #fxlib .fl-sources i{margin-left:3px}
   #fxlib .rf-tools input{min-width:115px;width:100px}
   #fxlib .rf-tools select{flex:0 1 110px}
   #fxlib .fl-folder{font-size:11px;padding:0 8px}
   .fl-source .fl-da button{flex:auto}
   .fl-source .fl-stage .fl-nav{height:32px;width:32px}
 }
-#fxlib.fl-bg .fl-tag{display:none}
-#fxlib.fl-bg .fl-pic{aspect-ratio:4/3}
 #fxlib .fl-hn{white-space:normal;overflow-wrap:anywhere;line-height:1.22}
 #fxlib .fl-sec:has(.fl-grid:empty){display:none}
 .fl-hint{color:var(--mut);font-size:12px;margin:10px 0}
@@ -106,9 +99,6 @@
   #fxlib .rf-tools .cx-share{grid-column:3;grid-row:2}
   #fxlib .rf-tools .fl-density{grid-row:2;grid-column:2}
   #fxlib .rf-tools .fl-fav{grid-row:1;grid-column:3;justify-self:end;min-width:40px;padding:0 6px}
-  #fxlib .fl-sources{grid-row:1;grid-column:1/-1;margin-right:58px;max-width:none}
-  #fxlib .fl-sources i{margin-left:0}
-  #fxlib .fl-sources button{padding:0 3px;font-size:10.5px;gap:3px;justify-content:center;flex:1 0 auto}
   #fxlib .rf-tools .fl-dl:first-of-type:not(.fl-fav){grid-column:1/-1}
 }
 
@@ -163,17 +153,38 @@
 #fxlib.fl-compact .fl-stack{left:3px;bottom:4px;padding:3px 4px;font-size:9px}
 #fxlib.fl-compact .fl-stack:before{display:none}
 
-/* Optional Spine collections with two independent clips per rig. */
+/* Clip switcher for multi-animation rigs. */
 .fl-clips:not([hidden]){display:flex;justify-content:center;gap:6px;padding:8px}
 .fl-clips .fl-dl{min-width:106px;justify-content:center}
 .fl-clips .fl-dl[aria-pressed=true]{border-color:var(--acc);color:var(--acc);background:color-mix(in srgb,var(--acc) 10%,var(--field))}
 .fl-dlg .fl-da button[hidden]{display:none}
-#fxlib .fl-collection{min-width:0}
-#fxlib .fl-collection h3{margin:8px 0 12px;font-size:16px}
-#fxlib .fl-collection+.fl-collection{margin-top:24px;padding-top:14px;border-top:1px solid var(--line)}
-#fxlib:not(.fl-compact) .fl-collection .fl-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,clamp(152px,17vw,224px)),1fr))}
-@media(max-width:600px){
-  #fxlib .fl-sources:has([data-source="examples"]){flex-wrap:wrap;height:auto;border-radius:12px}
-  #fxlib .fl-sources:has([data-source="examples"]) button{flex:1 1 42%}
-  #fxlib:not(.fl-compact) .fl-collection .fl-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+#fxlib .fl-types{display:flex;flex-wrap:wrap;gap:5px;margin-top:0}
+#fxlib .fl-types button{padding:0 11px;gap:6px;flex:none;font-size:12px;justify-content:center}
+#fxlib .fl-types i{font-size:10.5px;opacity:.76;font-variant-numeric:tabular-nums}
+#fxlib .fl-types button[hidden]{display:none}
+#fxlib .fl-view{width:156px;flex:none;padding-right:14px}
+#fxlib .fl-folder{flex:none}
+#fxlib .fl-fav,#fxlib .fl-density{display:inline-flex;align-items:center;justify-content:center}
+#fxlib .fl-fav{gap:5px}
+#fxlib .fl-fav i{margin:0}
+.fl-dlg .fl-dc select{width:180px;padding-right:13px}
+@media(max-width:860px){
+  #fxlib .fl-types{overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none;overscroll-behavior-x:contain}
+  #fxlib .fl-types button{height:32px}
+  #fxlib .rf-tools{display:flex;flex-wrap:wrap;gap:6px}
+  #fxlib .rf-tools input{flex:1 1 calc(100% - 181px);min-width:100px;width:auto}
+  #fxlib .rf-tools .fl-fav{order:1}
+  #fxlib .rf-tools .fl-density{order:2}
+  #fxlib .fl-sort{order:3;flex:1 1 50%}
+  #fxlib .rf-tools .fl-folder{order:4}
+  #fxlib .rf-tools .cx-share{order:2}
+  #fxlib .rf-tools>.fl-dl:first-of-type{order:6}
+}
+@media(max-width:620px){
+  #fxlib .rf-tools input{flex-basis:calc(100% - 170px)}
+  #fxlib .rf-tools .cx-share{order:2}
+  #fxlib .fl-sort{flex:1 1 calc(100% - 142px)}
+  #fxlib .fl-sort .fl-view{flex:1;min-width:0;width:110px;padding-right:11px}
+  #fxlib .rf-tools .fl-folder{flex:0 0 auto;font-size:11px}
+  #fxlib .fl-total{min-width:2.5ch}
 }

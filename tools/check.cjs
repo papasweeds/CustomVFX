@@ -23,16 +23,16 @@ srv.listen(0,"127.0.0.1",async()=>{const base="http://127.0.0.1:"+srv.address().
       p.on("response",r=>{if(r.status()>=400&&r.url().startsWith(base))fail(n+" · "+tab+": "+r.status()+" "+r.url().slice(base.length))});
       await p.goto(base,{waitUntil:"domcontentloaded"});await p.waitForTimeout(5000);
       for(tab of ["editor","fxlib","bgfx","sfx","refs"]){if(tab==="bgfx"){
-          await p.locator("#fxlib .fl-sources button").last().click();
+          await p.locator("#fxlib .fl-types button").first().click();
           const expected=JSON.parse(fs.readFileSync(path.join(ROOT,"bonegyre/data.json"))).items;
           const input=p.locator("#fxlib input[type=search]");
           await input.fill("BoneGyre");
           const ids=await p.locator("#fxlib .fl-card").evaluateAll(nodes=>nodes.map(el=>el.dataset.id));
           if(new Set(ids).size!==expected.length||ids.length!==expected.length)fail(n+" · catalog count");
-          await input.fill("");
+
           await p.locator("#fxlib .fl-card").first().click();
           await p.waitForFunction(()=>document.querySelector(".fl-source video")?.currentTime>0);
-          await p.keyboard.press("Escape");
+          await p.keyboard.press("Escape");await input.fill("");
         }else{
           await p.locator('[data-tab="'+tab+'"]').click();
           const visible=await p.locator('[data-tab="'+tab+'"]').evaluate(b=>{

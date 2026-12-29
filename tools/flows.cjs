@@ -26,16 +26,26 @@ const base="http://127.0.0.1:8427/",errors=[];
  const editor=p.frames().find(f=>f.url().includes("/editor/"));
  const extras=await editor.evaluate(()=>CVFX_LIB.list().filter(i=>i.collection));
  assert.equal(snapshot.length,210+extras.length);
+ assert.equal(await p.locator(".fl-sources, .fl-tag, [data-source]").count(),0);
+ const type=k=>p.locator('.fl-types [data-type="'+k+'"]');
+ for(const k of ["fire","vortex","volt","coins"]){
+   await type(k).click();
+   assert.equal(await cards.count(),Number(await type(k).locator("i").textContent()));
+   if(["vortex","fire"].includes(k)&&extras.some(e=>e.id==="s_street_fire_a3"))
+     assert.equal(await p.locator('.fl-card[data-id="s_street_fire_a3"]').count(),1);
+ }
+ await type("").click();
+ assert.equal(await cards.count(),snapshot.length);
  if(extras.length){
-   await p.locator('[data-source="examples"]').click();
-   assert.equal(await cards.count(),extras.length);
+   await p.locator('[data-type="coins"]').click();
+   assert.ok(await cards.count()>=1);
    const coin=p.locator('.fl-card[data-id="s_coin_studio"]');
-   await coin.click();
+   await coin.click();assert.match(p.url(),/example=s_coin_studio/);
    const dialog=p.locator('.fl-dlg[open]');
    await dialog.locator('.coin-tools').waitFor();
    assert.equal(await dialog.locator('.coin-part input[type=file]').count(),2);
    assert.deepEqual(await dialog.locator('.fl-clips button').evaluateAll(list=>list.map(b=>b.title)),
-     ["perspective","straight","spin","float","toss"]);
+     ["perspective","straight","toss"]);
    await dialog.locator('.fl-clips button').last().click();
    assert.equal(await dialog.locator('.fl-clips button[aria-pressed=true]').getAttribute('title'),"toss");
    const result=await editor.evaluate(async()=>{
@@ -43,9 +53,9 @@ const base="http://127.0.0.1:8427/",errors=[];
      const out=await spRead(await unzip(await blob.arrayBuffer()),'coin');
      return [old===cur,out.ver,out.lost.length,out.anims,Object.keys(out.bytes).sort()];
    });
-   assert.deepEqual(result,[true,'4.2.43',0,5,['edge','face']]);
+   assert.deepEqual(result,[true,'4.2.43',0,3,['edge','face']]);
    await p.keyboard.press('Escape');
-   await p.locator('.fl-sources [data-source=""]').click();
+   await p.locator('.fl-types [data-type=""]').click();
  }
  assert.deepEqual(snapshot.filter(a=>a.length>1).map(a=>a.length),[7,10,4,7,3]);
  assert.deepEqual(snapshot.flat().sort(),visible.map(([id])=>id).concat(extras.map(i=>i.id).filter(id=>!(id in numbers))).sort());
@@ -113,7 +123,7 @@ const base="http://127.0.0.1:8427/",errors=[];
    const button=first(".cx-retry");await button.waitFor();
    await p.unroute(glob);await button.click();
    if(video)await p.waitForFunction(()=>document.querySelector(".fl-source video")?.currentTime>0);
-   else if(s==="fxlib")await p.locator(".fl-sources").waitFor();
+   else if(s==="fxlib")await p.locator(".fl-types").waitFor();
    else await input(p,s).waitFor();
  }
  console.log("five simulated failures recovered");

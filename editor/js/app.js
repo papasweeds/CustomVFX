@@ -66,7 +66,7 @@ function selectFx(k){if(!own(FX,k))return;if(typeof histRec==="function"&&histT)
   try{history.replaceState(null,"","#"+k);if(parent!==window)parent.postMessage({cvfx:"fx",id:k},location.origin)}catch(e){}if(typeof histRec==="function")histRec()}
 const GALG=[["Основные","Основные эффекты"],["Огонь","Мультяшный огонь"],["Движение","Движение символа"],["3D","Псевдо-3D"],["Боевые","Боевые VFX — вихри, молния, руны, удары"],["Орбы","Магические орбы — циклы"],["UI и удары","UI и удары — взрывы, дым, баффы, рамки"],["Загруженные","Загруженные из файла"]];
 const galGroup=k=>FX[k].kit||FX[k].sp?({combat:4,orb:5,ui:6}[FX[k].grp]??7):FX[k].toon?1:FX[k].tf?(FX[k].name[0]==="3"?3:2):0;
-const galSec=[];let galCat=-1,galKind=null;const fxKind=k=>FX[k].sp?"spine":FX[k].kit?"json":"code";const FAV=new Set();try{const v=JSON.parse(localStorage.getItem("cvfx.fav.v1")||"[]");if(Array.isArray(v))v.forEach(k=>FAV.add(k))}catch(e){}
+const galSec=[];let galCat=-1,galType="";const FAV=new Set();try{const v=JSON.parse(localStorage.getItem("cvfx.fav.v1")||"[]");if(Array.isArray(v))v.forEach(k=>FAV.add(k))}catch(e){}
 GALG.forEach((g,i)=>{const d=document.createElement("details");d.className="grp";d.open=true;d.innerHTML="<summary></summary><div class='grid'></div>";d.firstChild.textContent=g[0];d.firstChild.title=g[1];d.firstChild.appendChild(document.createElement("i"));$("gal").appendChild(d);galSec.push(d)});
 let posterSkip=0;const tileIO="IntersectionObserver" in window?new IntersectionObserver(es=>es.forEach(e=>{const t=tiles[e.target.dataset.k];if(t)t.vis=e.isIntersecting}),{rootMargin:"200px"}):null;
 addEventListener("storage",e=>{
@@ -78,14 +78,19 @@ addEventListener("storage",e=>{
     galFilter();
   }catch{}
 });
-function addTile(k){if(tiles[k]){tiles[k].el.lastChild.textContent=FX[k].name;return}const d=document.createElement("button");d.className="tile"+(k===cur?" on":"");d.title=FX[k].name;d.innerHTML="<canvas width='"+TILE+"' height='"+TILE+"'></canvas><i class='fav' title='В избранное'>★</i><u class='tag'></u><span></span>";d.querySelector(".tag").className="tag t-"+fxKind(k);d.oncontextmenu=e=>{e.preventDefault();tileMenu(k,e.clientX,e.clientY)};longPress(d,()=>{const r=d.getBoundingClientRect();tileMenu(k,r.left+20,r.top+20)});d.lastChild.textContent=FX[k].name;d.classList.toggle("isfav",FAV.has(k));
-  d.onpointerenter=e=>{if(e.pointerType&&e.pointerType!=="mouse")return;hov=k;hovT=0};d.onpointerleave=()=>{if(hov===k){hov=null;CTX[k].poster=true}};d.onclick=e=>{if(e.target.classList.contains("fav")){FAV.has(k)?FAV.delete(k):FAV.add(k);d.classList.toggle("isfav",FAV.has(k));try{localStorage.setItem("cvfx.fav.v1",JSON.stringify([...FAV]))}catch(err){}galFilter();return}selectFx(k);if(matchMedia("(max-width:860px)").matches)setTab("set")};galSec[galGroup(k)].lastChild.appendChild(d);d.dataset.k=k;tiles[k]={el:d,cv:d.firstChild,g:galGroup(k),kind:fxKind(k),vis:!tileIO};if(tileIO)tileIO.observe(d)}
+function addTile(k){if(tiles[k]){tiles[k].el.lastChild.textContent=FX[k].name;return}const d=document.createElement("button");d.className="tile"+(k===cur?" on":"");d.title=FX[k].name;d.innerHTML="<canvas width='"+TILE+"' height='"+TILE+"'></canvas><i class='fav' title='В избранное'>★</i><span></span>";d.oncontextmenu=e=>{e.preventDefault();tileMenu(k,e.clientX,e.clientY)};longPress(d,()=>{const r=d.getBoundingClientRect();tileMenu(k,r.left+20,r.top+20)});d.lastChild.textContent=FX[k].name;d.classList.toggle("isfav",FAV.has(k));
+  d.onpointerenter=e=>{if(e.pointerType&&e.pointerType!=="mouse")return;hov=k;hovT=0};d.onpointerleave=()=>{if(hov===k){hov=null;CTX[k].poster=true}};d.onclick=e=>{if(e.target.classList.contains("fav")){FAV.has(k)?FAV.delete(k):FAV.add(k);d.classList.toggle("isfav",FAV.has(k));try{localStorage.setItem("cvfx.fav.v1",JSON.stringify([...FAV]))}catch(err){}galFilter();return}selectFx(k);if(matchMedia("(max-width:860px)").matches)setTab("set")};galSec[galGroup(k)].lastChild.appendChild(d);d.dataset.k=k;tiles[k]={el:d,cv:d.firstChild,g:galGroup(k),types:EffectTypes.classify(k),vis:!tileIO};if(tileIO)tileIO.observe(d)}
 for(const k in FX)addTile(k);
 function galView(v,keep){$("gal").classList.toggle("list",v==="list");$("vGrid").setAttribute("aria-pressed",v!=="list");$("vList").setAttribute("aria-pressed",v==="list");if(!keep)try{localStorage.setItem("cvfx.view.v1",v)}catch(e){}}
 $("vGrid").onclick=()=>galView("grid");$("vList").onclick=()=>galView("list");try{galView(localStorage.getItem("cvfx.view.v1")||"grid",1)}catch(e){}
 const galEmpty=document.createElement("div");galEmpty.className="empty";galEmpty.textContent="Ничего не найдено";galEmpty.hidden=true;$("gal").appendChild(galEmpty);
-function galFilter(){const q=$("q").value.trim().toLowerCase(),n=GALG.map(()=>0),tb=curTab();for(const k in tiles){const t=tiles[k],ok=!FX[k].retired&&(galCat===-2?FAV.has(k):galCat===-1||(tb&&tb.fx.includes(k)))&&(galKind==null||t.kind===galKind)&&(!q||FX[k].name.toLowerCase().includes(q));t.el.hidden=!ok;if(!ok&&hov===k){hov=null;CTX[k].poster=true}if(ok)n[t.g]++}
-  let tot=0;galSec.forEach((d,i)=>{d.hidden=!n[i];d.firstChild.lastChild.textContent=n[i];tot+=n[i];if(q&&n[i])d.open=true});galEmpty.hidden=tot>0;galEmpty.textContent=q||galKind!=null?"Ничего не найдено":galCat===-2?"В избранном пусто. Наведите на эффект и нажмите ★.":tb?"Во вкладке пусто. Правый клик по эффекту (на телефоне — долгое нажатие) и выберите «"+tb.name+"».":"Ничего не найдено"}
+function galFilter(){
+  const available=new Set();
+  for(const [key,tile] of Object.entries(tiles))if(!FX[key].retired)for(const id of tile.types)available.add(id);
+  for(const option of typePicker.options)option.hidden=!!option.value&&!available.has(option.value);
+  if(galType&&!available.has(galType))galType=typePicker.value="";
+  const q=$("q").value.trim().toLowerCase(),n=GALG.map(()=>0),tb=curTab();for(const k in tiles){const t=tiles[k],ok=!FX[k].retired&&(galCat===-2?FAV.has(k):galCat===-1||(tb&&tb.fx.includes(k)))&&(!galType||t.types.includes(galType))&&(!q||FX[k].name.toLowerCase().includes(q));t.el.hidden=!ok;if(!ok&&hov===k){hov=null;CTX[k].poster=true}if(ok)n[t.g]++}
+  let tot=0;galSec.forEach((d,i)=>{d.hidden=!n[i];d.firstChild.lastChild.textContent=n[i];tot+=n[i];if(q&&n[i])d.open=true});galEmpty.hidden=tot>0;galEmpty.textContent=q||galType?"Ничего не найдено":galCat===-2?"В избранном пусто. Наведите на эффект и нажмите ★.":tb?"Во вкладке пусто. Правый клик по эффекту (на телефоне — долгое нажатие) и выберите «"+tb.name+"».":"Ничего не найдено"}
 // user tabs: up to 4 named collections with a colour and an optional sign; effects are added from the tile menu (right click / long press)
 let TABS=[];try{const v=JSON.parse(localStorage.getItem("cvfx.tabs.v1")||"[]");if(Array.isArray(v))TABS=v.filter(t=>t&&t.id&&typeof t.name==="string").slice(0,4).map(t=>({id:String(t.id),name:t.name.slice(0,24),color:/^#[0-9a-f]{6}$/i.test(t.color)?t.color:"#2bb8ff",icon:typeof t.icon==="string"?t.icon.slice(0,2):"",fx:Array.isArray(t.fx)?t.fx.filter(x=>typeof x==="string"):[]}))}catch(e){}
 const tabsSave=()=>{try{localStorage.setItem("cvfx.tabs.v1",JSON.stringify(TABS))}catch(e){}},curTab=()=>typeof galCat==="string"?TABS.find(t=>t.id===galCat):null;
@@ -116,7 +121,13 @@ function tileMenu(k,x,y){popMenu(x,y,(m,shut)=>{const item=(lbl,on,fn,col)=>{con
   if(!TABS.length){const h=document.createElement("div");h.className="menu-h";h.textContent="Свои вкладки создаются кнопкой «+» над списком";m.appendChild(h)}
   if(FX[k].spine||FX[k].sp){m.appendChild(document.createElement("hr"));const b=document.createElement("button");b.textContent="Проверить выгрузку Spine";b.onclick=()=>{shut();if(cur!==k)selectFx(k);let n=0;const go=()=>{const E=FX[k].sp&&SPFX[FX[k].sp];if(E&&!(E.K&&E.K.raw)&&n++<50)return setTimeout(go,120);$("slotBtn").click()};setTimeout(go,60)};m.appendChild(b)}
   if(FX[k].user||tiles[k].g===7){const b=document.createElement("button");b.textContent="Удалить из моих эффектов";b.style.color="var(--err)";b.onclick=()=>{shut();userDelete(k)};m.appendChild(b)}})}
-[...$("legend").children].forEach(b=>{b.onclick=()=>{galKind=galKind===b.dataset.k?null:b.dataset.k;[...$("legend").children].forEach(c=>c.setAttribute("aria-pressed",c.dataset.k===galKind));galFilter()}});
+const typePicker=$("galType");
+const typeLang=({en:1,uk:2})[CVFX_PREFS.get().lang]||0;
+const typeTitle=["Все типы","All types","Усі типи"][typeLang];
+typePicker.setAttribute("aria-label",typeTitle);
+typePicker.add(new Option(typeTitle,""));
+for(const [id,...labels] of EffectTypes.types)typePicker.add(new Option(labels[typeLang],id));
+typePicker.onchange=()=>{galType=typePicker.value;galFilter()};
 chipsBuild();
 $("q").oninput=galFilter;galFilter();
 if(BOOT.error||BOOT.failed.length){const w=document.createElement("div");w.className="empty warn";w.textContent=BOOT.error?"Библиотека эффектов не загрузилась ("+BOOT.error.message+"). Доступны только встроенные эффекты.":"Не загрузились файлы: "+BOOT.failed.join(", ");$("gal").prepend(w)}
@@ -463,7 +474,7 @@ function tlHook(el,track,T,onMove,onClick){el.addEventListener("pointerdown",e=>
   const ru=$("tlruler"),seek=e=>{const r=ru.getBoundingClientRect();use(cur);PL.t=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*S.duration;PL.hold=0;if(PL.playing)$("play").onclick()};
   ru.addEventListener("pointerdown",e=>{ru.setPointerCapture(e.pointerId);seek(e);ru.onpointermove=seek});ru.addEventListener("pointerup",()=>{ru.onpointermove=null});
   // adding a layer: a small searchable list of the effects that can lie on top
-  const add=$("tladd"),pop=$("tlpop"),q=$("tlq"),list=$("tllist"),fill=()=>{const s=q.value.trim().toLowerCase();list.innerHTML="";Object.keys(FX).filter(k=>!FX[k].retired&&canLayer(k)&&(!s||FX[k].name.toLowerCase().includes(s))).forEach(k=>{const b=document.createElement("button");b.innerHTML="<u class='tag t-"+fxKind(k)+"'></u>";b.appendChild(document.createTextNode(FX[k].name));
+  const add=$("tladd"),pop=$("tlpop"),q=$("tlq"),list=$("tllist"),fill=()=>{const s=q.value.trim().toLowerCase();list.innerHTML="";Object.keys(FX).filter(k=>!FX[k].retired&&canLayer(k)&&(!s||FX[k].name.toLowerCase().includes(s))).forEach(k=>{const b=document.createElement("button");b.appendChild(document.createTextNode(FX[k].name));
       b.onclick=()=>{pop.hidden=true;const L=layGet();if(L.length>=6)return toast("Не больше 6 слоёв",1);L.push({fx:k,st:Math.round(Math.min(PL.t,Math.max(0,S.duration-0.05))*100)/100});CTX[k].dirty=true;laySet(L);edit=k;buildPanel()};list.appendChild(b)});if(!list.children.length){const d=document.createElement("div");d.className="menu-h";d.textContent="Ничего не найдено";list.appendChild(d)}};
   document.body.appendChild(pop);add.onclick=e=>{e.stopPropagation();pop.hidden=!pop.hidden;if(!pop.hidden){q.value="";fill();const r=add.getBoundingClientRect();pop.style.left=Math.max(6,Math.min(r.left,innerWidth-246))+"px";pop.style.bottom=(innerHeight-r.top+6)+"px";setTimeout(()=>q.focus(),30)}};q.oninput=fill;document.addEventListener("pointerdown",e=>{if(!pop.hidden&&!e.target.closest("#tlpop,#tladd"))pop.hidden=true});
   // the settings panel edits the selected layer: its controls work on that layer's parameters

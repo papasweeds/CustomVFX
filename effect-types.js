@@ -1,0 +1,82 @@
+"use strict";
+// Shared by the library and by the editor, which only has the installed effects.
+// First match is the default section. Other matches also work as search filters.
+window.EffectTypes=(()=>{
+  const types=[
+    ["fire","Огонь","Fire","Вогонь"],
+    ["vortex","Вихри","Vortices","Вихори"],
+    ["volt","Молнии","Lightning","Блискавки"],
+    ["coins","Монеты","Coins","Монети"],
+    ["light","Свет","Light","Світло"],
+    ["smoke","Дым","Smoke","Дим"],
+    ["burst","Взрывы","Bursts","Вибухи"],
+    ["water","Вода и лёд","Water & ice","Вода й лід"],
+    ["nature","Природа","Nature","Природа"],
+    ["magic","Магия","Magic","Магія"],
+    ["combat","Бой","Combat","Бій"],
+    ["move","Движение","Motion","Рух"],
+    ["cell","Символы","Symbols","Символи"],
+    ["reel","Барабаны","Reels","Барабани"],
+    ["win","Выигрыш","Wins","Виграш"],
+    ["bg","Фоны","Backgrounds","Фони"],
+    ["other","Прочее","Other","Інше"]
+  ];
+  const tags=new Map();
+  function add(type,ids){
+    for(const id of ids.split(/\s+/)){
+      if(!tags.has(id))tags.set(id,new Set());
+      tags.get(id).add(type);
+    }
+  }
+  add("vortex","s_street_vortex s_street_fire_a3 k_vortexFire k_vortexWater k_vortexVolt k_vortexArc k_orbSwirl k_leafWhirl s_merge_swirl");
+  add("coins","s_coin_studio s_flying_coins");
+  add("fire","s_project_22_07 s_untitled_project");
+  add("water","s_particles");
+  add("combat","s_tommy_gun_scatter");
+  add("fire","fire toon toonIdle toonPerim toonIgnite toonBurst toonImplode blast k_meteor k_orbFire k_vortexFire k_fireFrame s_street_fire_a3 s_comet_shower s_wild_forge_strike s_seq_trail_win s_seq_trail_shot");
+  add("volt","electric k_thunder k_vortexVolt k_swordBuff s_beam_laser_sweep s_pulse_cannon");
+  add("water","k_orbWater k_orbBubble k_orbSwirl k_vortexWater k_iceCube k_iceSummon k_crescentBubbles");
+  add("nature","k_orbWind k_orbSlime k_leafWhirl k_crystalBloom");
+  add("light","glint stars aura k_mergeFlash k_holoCube k_heartOrbit s_rays_from_point s_fountain_of_sparks s_beam_laser_sweep");
+  add("smoke","puff k_darkSmoke k_hitDustRing k_hitBigDust k_iceSummon k_crescentBubbles");
+  add("burst","pop crack dissolve k_cubeBlast k_blastPurple k_gemShatter s_nova s_seq_explosion_asia s_seq_explosion_mexico s_seq_explosion_catrina s_seq_explosion_catrina2 s_seq_zeus_burst toonBurst toonImplode blast");
+  add("magic","k_darkEye k_runeCircle k_scar k_darkSmoke k_orbPink k_debuffMark k_arrowBuff k_vortexArc k_orbFire k_orbWater k_orbBubble k_orbSwirl k_orbWind k_orbSlime s_nova");
+  add("combat","slash k_bladeHit k_swordBuff k_hitDustRing k_hitBigDust s_wild_forge_strike s_pulse_cannon s_seq_trail_shot");
+  add("move","tfDrop tfSide tfZoom tfFloat tfJelly tfFlipY tfFlipX tfTilt tfSpinIn tfPopOut k_arrowUp");
+  add("cell","k_unlock s_seq_land_anubis s_seq_land_dragon s_seq_sym_anubis s_seq_sym_dragon glint pop puff slash crack dissolve stars aura");
+  add("reel","s_seq_frame_asia s_seq_spin_dragon s_seq_zeus_intro s_seq_zeus_multi");
+  add("win","s_level_up s_seq_trail_win s_seq_zeus_multi s_fountain_of_sparks");
+  add("bg","s_seq_zeus_bg");
+  const groups={
+    "Wilds":"cell","Win Symbols":"cell","Big Wins":"win","Backgrounds":"bg",
+    "Reel Anticipation":"reel","Smoke & Steam":"smoke","Shatter & Time":"burst",
+    "Character and Combat":"combat","Isometric RPG":"combat"
+  };
+  const rules={
+    coins:/coins|money-rain|royal-treasury|plinko|dig-up-treasure/,
+    vortex:/vortex|black-hole|swirl|spiral|tornado|whirlwind|sinkhole|orbit-collapse/,
+    volt:/lightning|tesla|thunder|storm|static-aura|overcharge|overload/,
+    fire:/hellfire|fireball|embers|meteor|magma|comet|solar-well/,
+    water:/water|frost|cold-vortex|winterglass|tide|rainy|ripple|splash/,
+    nature:/sakura|vine|glade|earth-fissure|toxic-pool/,
+    smoke:/smoke|steam|mist/,
+    burst:/explode|explosion|shatter|burst|firework|firecracker|amber-break|fissure/,
+    light:/glow|shine|rays|light|gleam|sparks|spark-cascade|shimmer|bokeh|sunbeam|sun-heartbeat|sun-saber|firefly|holy-aura/,
+    move:/velocity|bounce|dash|trail|bone-following|move-command|grapple|boomerang|launch|step/,
+    win:/loot|level-up|gacha|firework|coins|treasure|confetti|shimmering-gems|plinko/,
+    magic:/arcane|rift-|magic|heal|summon|aura|wisps|energy|elemental|shield|orb-pickup|sigil|gate|void/,
+    combat:/blade|slam|strike|thud|impact|slash|hit|punch|combo|bullet|missiles|claw|blow|saber/,
+    cell:/pulsating-frame|gacha|tap-ripple|button-glow/
+  };
+  function classify(key,bg){
+    const set=new Set(tags.get(key));
+    const id=bg?.id||key.replace(/^s_bg_/,"").replaceAll("_","-").toLowerCase();
+    if(bg||!set.size){
+      if(bg?.cat==="Backgrounds")set.add("bg");
+      for(const [type,re] of Object.entries(rules))if(re.test(id))set.add(type);
+      if(groups[bg?.cat]&&(groups[bg.cat]!=="combat"||!set.size))set.add(groups[bg.cat]);
+    }
+    return set.size?[...set]:["other"];
+  }
+  return {types,classify};
+})();

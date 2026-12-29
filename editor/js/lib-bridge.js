@@ -64,7 +64,7 @@
       const E=SPFX[FX[k]?.sp];
       if(!E?.K||!E.m.packed)return [];
       const ed=JSON.parse(CTX[k].P.spEd||"{}");
-      return E.K.anims.map(a=>({name:a.name,label:E.m.coin?CoinStudio.labels[a.name]:E.m.wrap?(a.name==="idle"?["Мягкий","Soft","М’який"]:["Яркий","Bright","Яскравий"]):null,active:a.name===ed.solo}));
+      return E.K.anims.map(a=>({name:a.name,label:E.m.coin?CoinStudio.labels[a.name]:E.m.wrap?(a.name==="idle"?["Мягкий","Soft","М’який"]:["Яркий","Bright","Яскравий"]):null,active:a.name===(E.m.coin?CoinStudio.clipName(ed.solo):ed.solo)}));
     },
     playClip(k,name){
       if(!this.clips(k).some(a=>a.name===name))return;

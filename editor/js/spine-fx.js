@@ -114,7 +114,8 @@ async function seqRead(files,fallbackName){
   return{j,bytes,lost:[],atlas:false,seq:true,frames,base:(fallbackName||"sequence"),total:frames,anims:Object.keys(anims).length,slots:slots.length,ver:"4.2"}}
 
 // the edits made in the panel live in P.spEd as JSON: {an:{name:{off,sp,sh}},sl:{slot:{hide,c,a}}}
-function spEdits(E){if(E.edSrc!==P.spEd||!E.ed){E.edSrc=P.spEd;let ed={};try{ed=JSON.parse(P.spEd||"{}")||{}}catch(e){}E.ed=ed;const K=E.K;
+function spEdits(E){if(E.edSrc!==P.spEd||!E.ed){E.edSrc=P.spEd;let ed={};try{ed=JSON.parse(P.spEd||"{}")||{}}catch(e){}if(E.m.coin)ed.solo=CoinStudio.clipName(ed.solo);
+    E.ed=ed;const K=E.K;
     if(K){if(K.skin0==null)K.skin0=K.skin;const want=ed.skin||K.skin0;if(K.setSkin&&want&&want!==K.skin)K.setSkin(want);const sl=[];for(const n in ed.sl||{}){const i=K.names?K.names.indexOf(n):-1,o=ed.sl[n];if(i>=0)sl[i]={hide:!!o.hide,c:o.c?SPL.hex(o.c.replace("#","")+"ff").slice(0,3):null,a:o.a}}E.ov={an:ed.an||{},sl,solo:ed.solo&&K.anims.some(a=>a.name===ed.solo)?ed.solo:null};K.ov=E.ov;E.bnd=K.camera||((E.ov.solo||ed.skin)?SPL.bounds(K,40):null)}}
   return E.ed}
 function spDur(E){const K=E.K;if(!K)return E.m.duration||2;const edd=spEdits(E),an=edd.an||{};if(E.ov&&E.ov.solo){const A=K.anims.find(a=>a.name===E.ov.solo),o=an[A.name];return Math.max(0.05,A.dur/((o&&o.sp)||1)+((o&&o.sh)||0))}let d=0,any=false;for(const A of K.anims){const o=an[A.name];if(o&&o.off)continue;any=true;d=Math.max(d,A.dur/((o&&o.sp)||1)+((o&&o.sh)||0))}// a skeleton whose animations are all of zero length (a still picture, one key at 0) still plays as a still for the library's length or 1 s
