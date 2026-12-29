@@ -172,5 +172,24 @@ window.cvfxTour=startTour;
 // the page is ready: drop the loader here and tell the site shell
 const ld=$i("loader");if(ld){ld.classList.add("out");setTimeout(()=>ld.remove(),450)}
 try{if(parent!==window)parent.postMessage({cvfx:"ready"},location.origin)}catch(e){}
-if(!PR.get().setup)setTimeout(()=>{if(!dlg.open)openPrefs(true)},650);
+// The library borrows the hidden editor iframe for exports. Start onboarding
+// only after the editor tab itself has been visible for the whole delay.
+if(!PR.get().setup){
+  const host=window.frameElement;
+  let timer;
+  const watch=new MutationObserver(scheduleWelcome);
+  function scheduleWelcome(){
+    clearTimeout(timer);
+    if(host?.hidden){
+      if(dlg.open&&dlg.classList.contains("first"))dlg.close();
+      return;
+    }
+    timer=setTimeout(()=>{
+      if(PR.get().setup){watch.disconnect();return}
+      if(!host?.hidden&&!dlg.open&&!document.documentElement.classList.contains("library-export"))openPrefs(true);
+    },650);
+  }
+  if(host)watch.observe(host,{attributes:true,attributeFilter:["hidden"]});
+  scheduleWelcome();
+}
 })();

@@ -596,7 +596,7 @@ html.prefs-only,html.prefs-only body{background:transparent!important}
 #delivery #info-label{color:var(--mut);font-weight:400}
 
 html.library-export,html.library-export body{background:transparent!important}
-.library-export body>:not(dialog):not(#toast){visibility:hidden!important}
+.library-export #prefs.first,.library-export #prefs.first::backdrop,.library-export body>:not(dialog):not(#toast){visibility:hidden!important}
 #libExport{padding:0;width:min(394px,94vw);max-height:92dvh;overscroll-behavior:contain;overflow:auto}
 #libExport::backdrop{background:rgb(0 0 0/.45)}
 #libExport .le-head{position:sticky;top:0;display:flex;align-items:center;gap:12px;padding:10px 12px 8px 16px;background:var(--panel);z-index:4;border-bottom:1px solid var(--line)}
