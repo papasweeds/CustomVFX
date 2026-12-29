@@ -8,9 +8,9 @@ const SpineDownload=(()=>{
     component:false,background:"#101116"};
   const ids={mode:"spmode",pma:"sppma",version:"spver"},field=k=>$(ids[k]||"xp-"+k);
   let opt={...defaults},local=false,clipKey="",group="spine";
-  const groups={spine:["json","binary"],preview:["html","gif","video"],assets:["sheet","particles","dev"]};
+  const groups={spine:["project","json","binary"],preview:["html","atlas","gif","video"],assets:["sheet","particles","dev"]};
   const saved={spine:"json",preview:"html",assets:"sheet"};
-  const formats={json:"JSON",binary:"Binary",html:"HTML",gif:"GIF",video:t("Видео","Video","Відео"),
+  const formats={project:t("Проект","Project","Проєкт"),json:"JSON",binary:"Binary",html:"HTML",atlas:t("Атлас","Atlas","Атлас"),gif:"GIF",video:t("Видео","Video","Відео"),
     sheet:t("Лист","Sheet","Аркуш"),particles:t("Частицы","Particles","Частинки"),dev:t("Пакет","Bundle","Пакет")};
   function select(type){
     clearAtlasView();
@@ -26,6 +26,13 @@ const SpineDownload=(()=>{
   const number=(k,n,min,max)=>`<input id="xp-${k}" class="txt" type="number" required min="${min}" max="${max}" aria-label="${n}">`;
   const pair=(title,x,y,min,max)=>`<div class="xp-pair"><span>${title}</span>${number(x,title+" X",min,max)} × ${number(y,title+" Y",min,max)}</div>`;
   const unavailable=()=>t("Запустите CustomVFX локально со Spine","Start CustomVFX locally with Spine","Запустіть CustomVFX локально зі Spine");
+  function updateCutoff(){
+    const n=field("alphaThreshold").valueAsNumber;
+    $("xp-cutoff").textContent=!Number.isFinite(n)?"":n===0?
+      t("Обрезаются только полностью прозрачные края.","Only fully transparent edges are trimmed.","Обрізаються лише повністю прозорі краї."):
+      t("При обрезке прозрачными считаются пиксели с альфа ≤ ","Trimming treats pixels as transparent at alpha ≤ ","Під час обрізання прозорими вважаються пікселі з альфа ≤ ")+n+".";
+    $("xp-cutoff").hidden=!field("stripWhitespaceX").checked&&!field("stripWhitespaceY").checked;
+  }
   function mount(){
     try{const old=JSON.parse(localStorage.getItem(key)||"{}");
       for(const k in defaults)if(typeof old[k]===typeof defaults[k])opt[k]=old[k];
@@ -33,9 +40,10 @@ const SpineDownload=(()=>{
     }catch{}
     $("sp-options").innerHTML=`
       <label class="xp-row"><span>${t("Имя файла","File name","Ім’я файлу")}</span><input class="txt" id="xp-file" maxlength="90"></label>
+      <p id="xp-project" class="hint">${t("Проект Spine с анимацией","Animated Spine project","Проєкт Spine з анімацією")}<br>.spine · images/ · Game/ · Check.json</p>
       <div id="xp-data">
       ${pick("mode",t("Текстуры","Textures","Текстури"),[["edit",t("Отдельные PNG","Separate PNGs","Окремі PNG")],["engine",t("Общий атлас","Shared atlas","Спільний атлас")],["raw",t("Без текстур","No textures","Без текстур")]])}
-      <p id="xp-textures" class="hint" aria-live="polite"></p>
+      <div id="xp-textures" class="xp-row" aria-live="polite"></div>
       <details><summary>${t("Дополнительно","Advanced","Додатково")}</summary>
       ${pick("version",t("Версия","Version","Версія"),[["auto","Auto"],["4.2","4.2"],["4.3","4.3"]])}
       ${flag("pretty",t("JSON с отступами","Pretty print JSON","JSON з відступами"))}
@@ -47,27 +55,41 @@ const SpineDownload=(()=>{
       ${pick("clip",t("Анимация","Animation","Анімація"),[])}
       <label class="xp-row"><span>${t("Фон","Background","Тло")}</span><input id="xp-background" type="color"></label>
       <div class="xp-flags">${flag("controls",t("Управление","Controls","Керування"))}${flag("debug",t("Сетка / Debug","Mesh / debug","Сітка / Debug"))}${flag("component","Web Component")}</div></div>`;
+    const toggle=(k,icon,label,full)=>`<label class="xp-toggle"><input type="checkbox" id="${ids[k]||"xp-"+k}" aria-label="${full}"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${icon}"/></svg><span>${label}</span></label>`;
     $("sp-pack").innerHTML=`<details id="spatl"><summary><span>${t("Упаковка атласа","Texture Packer","Пакування атласу")}</span><small id="xp-summary"></small></summary>
       ${pick("format",t("Формат","Format","Формат"),[["png","PNG"],["webp","WebP"]])}
       ${pick("packing",t("Способ","Packing","Спосіб"),[["rectangles",t("Прямоугольники","Rectangles","Прямокутники")],["polygons",t("Полигоны","Polygons","Полігони")]])}
       <p class="hint" id="xp-hull"></p>
       ${pair(t("Мин. Ш × В","Min W × H","Мін. Ш × В"),"minWidth","minHeight",1,8192)}
       ${pair(t("Макс. Ш × В","Max W × H","Макс. Ш × В"),"maxWidth","maxHeight",1,8192)}
-      <div class="xp-trim">
-        <span>${t("Срезать пустые края","Trim transparent edges","Обрізати прозорі краї")}</span>
-        ${flag("stripWhitespaceX", "X")}${flag("stripWhitespaceY", "Y")}
+      <div class="xp-switches">
+        ${toggle("stripWhitespaceX","M3 3v14M17 3v14M6 10h8M8 8l-2 2 2 2M12 8l2 2-2 2","X",t("Обрезать по X","Trim X","Обрізати по X"))}
+        ${toggle("stripWhitespaceY","M3 3h14M3 17h14M10 6v8M8 8l2-2 2 2M8 12l2 2 2-2","Y",t("Обрезать по Y","Trim Y","Обрізати по Y"))}
+        ${toggle("rotation","M3.5 10a6.5 6.5 0 1 1 1.9 4.6M3.5 5.5V10H8","90°",t("Разрешить поворот","Allow rotation","Дозволити поворот"))}
+        ${toggle("alias","M7 7h10v10H7zM4.5 13H3V3h10v1.5",t("Дубли","Merge","Дублі"),t("Объединять дубликаты","Merge duplicates","Об’єднувати дублікати"))}
+        ${toggle("ignoreBlankImages","M3 3h14v14H3zM3 17L17 3",t("Без пустых","Skip blank","Без пустих"),t("Пропускать пустые кадры","Skip blank frames","Пропускати порожні кадри"))}
       </div>
-      ${flag("rotation",t("Разрешить поворот на 90°","Allow 90° rotation","Дозволити поворот на 90°"))}
-      ${flag("alias",t("Объединять дубликаты","Merge identical images","Об’єднувати дублікати"))}
-      ${flag("ignoreBlankImages",t("Пропускать пустые картинки","Skip blank images","Пропускати порожні зображення"))}
-      <details><summary>${t("Отступы и альфа","Padding and alpha","Відступи й альфа")}</summary>
-      ${pair(t("Зазор X / Y","Gap X / Y","Проміжок X / Y"),"paddingX","paddingY",0,64)}
-      <label class="xp-row"><span>${t("Порог альфа","Alpha threshold","Поріг альфа")}</span>${number("alphaThreshold",t("Порог альфа","Alpha threshold","Поріг альфа"),0,254)}</label>
-      ${flag("edgePadding",t("Отступ по краям листа","Pad page edges","Відступ по краях аркуша"))}${flag("pma",t("Умножить цвет на альфа (PMA)","Premultiply alpha (PMA)","Помножити колір на альфа (PMA)"))}
+      <details id="xp-pad" open><summary>${t("Отступы и прозрачность","Spacing and transparency","Відступи та прозорість")}</summary>
+      <div class="xp-gaps">
+      <label><span>${t("По горизонтали","Horizontal gap","По горизонталі")}</span><span>${number("paddingX",t("Отступ по горизонтали","Horizontal gap","Відступ по горизонталі"),0,64)}<small>px</small></span></label>
+      <label><span>${t("По вертикали","Vertical gap","По вертикалі")}</span><span>${number("paddingY",t("Отступ по вертикали","Vertical gap","Відступ по вертикалі"),0,64)}<small>px</small></span></label>
+      <label><span>${t("Порог альфа","Alpha threshold","Поріг альфа")}</span><span>${number("alphaThreshold",t("Порог прозрачности","Alpha threshold","Поріг прозорості"),0,254)}<small>/ 255</small></span></label>
+      <small id="xp-cutoff"></small>
+      </div><div id="xp-edges">
+      ${flag("edgePadding",t("Края","Edges","Краї"))}${flag("pma","PMA")}
+      </div>
       </details></details><p class="hint" id="xp-local"></p>`;
+    field("alphaThreshold").oninput=updateCutoff;
+    field("alphaThreshold").setAttribute("aria-describedby","xp-cutoff");
     const preview=document.createElement("details");
     preview.id="xp-atlas-view";preview.hidden=true;
-    $("msg").after(preview);
+    $("xp-visual").append(preview);
+    $("xp-look").textContent=t("Показать атлас","Preview atlas","Показати атлас");
+    $("xp-look").onclick=()=>run(previewAtlas,formats.atlas);
+    $("png8").nextElementSibling.textContent="PNG-8";
+    $("png8").setAttribute("aria-label",t("PNG · 256 цветов","PNG · 256 colours","PNG · 256 кольорів"));
+    field("pma").setAttribute("aria-label",t("Умножить цвет на альфа","Premultiplied alpha","Помножити колір на альфа"));
+    field("edgePadding").setAttribute("aria-label",t("Отступ по краям листа","Pad page edges","Відступ по краях аркуша"));
     $("delivery").addEventListener("input",clearAtlasView);
     field("mode").setAttribute("aria-describedby","xp-textures");
     field("packing").setAttribute("aria-describedby","xp-hull");
@@ -111,7 +133,8 @@ const SpineDownload=(()=>{
       clearAtlasView();
       const type=opt.type;
       if(["sheet","gif","video","particles","dev"].includes(type))return $("ex_"+(type==="particles"?"json":type)).click();
-      run(download,type==="html"?"HTML":type==="binary"?"Spine Binary":"Spine JSON");
+      if(type==="atlas")return run(previewAtlas,formats.atlas);
+      run(download,type==="project"?"Spine · .spine":type==="html"?"HTML":type==="binary"?"Spine Binary":"Spine JSON");
     };
     window.refreshExport=sync;
     sync();
@@ -139,9 +162,9 @@ const SpineDownload=(()=>{
     if(!preview.hidden&&preview.dataset.effect!==cur)clearAtlasView();
     const data=group==="spine",canRaw=FX[cur]?.raw&&!FX[cur]?.sp&&!revOn();
     if(opt.type==="particles"&&!canRaw)opt.type=saved.assets="sheet";
-    const type=opt.type,html=type==="html",binary=type==="binary",bundle=type==="dev",
+    const type=opt.type,html=type==="html",project=type==="project",binary=type==="binary",bundle=type==="dev",
       sheet=type==="sheet",gif=type==="gif",frames=sheet||gif||type==="video"||bundle,
-      pack=html||bundle||data&&opt.mode==="engine";
+      pack=type==="atlas"||project||html||bundle||data&&opt.mode==="engine";
     const sp=SPFX[FX[cur]?.sp],names=Object.keys(sp?.K?.raw?.animations||{});
     const signature=JSON.stringify([cur,...names]);
     if(clipKey!==signature){
@@ -156,13 +179,13 @@ const SpineDownload=(()=>{
     field("mode").querySelector('[value="raw"]').hidden=binary;
     $("sp-scale").hidden=type==="particles"||!!sp&&data&&!pack;
     $("spSeq").closest("label").hidden=!!sp||!(data||html||bundle)||$("spSeq").disabled;
-    $("xp-html").hidden=!html;$("xp-data").hidden=!data;
+    $("xp-html").hidden=!html;$("xp-data").hidden=!data||project;$("xp-project").hidden=!project;
     $("frame-options").hidden=!frames&&!pack;
     $("c_export").hidden=!frames;
     if($("c_export").lastElementChild)$("c_export").lastElementChild.hidden=!gif&&!bundle;
     $("pack").closest("label").hidden=!sheet&&!bundle;
     $("smooth").closest("label").hidden=!frames;
-    const png=$("png8").closest("label"),pngTarget=pack&&!bundle?$("spatl").lastElementChild:$("frame-options");
+    const png=$("png8").closest("label"),pngTarget=pack&&!bundle?$("xp-edges"):$("frame-options");
     if(png.parentElement!==pngTarget)pngTarget.append(png);
     png.hidden=!sheet&&!bundle&&(!pack||opt.format!=="png");
     $("wgt").hidden=!sheet&&!bundle;
@@ -179,6 +202,11 @@ const SpineDownload=(()=>{
     $("sp-pack").hidden=!pack&&!data;
     field("pretty").parentElement.hidden=binary;
     $("spatl").hidden=!pack;
+    $("xp-visual").hidden=!pack;
+    $("delivery").classList.toggle("has-atlas",pack);
+    $("delivery").classList.toggle("has-config",pack||frames);
+    $("xp-look").hidden=type==="atlas";
+    if(type==="atlas")$("spatl").open=true;
     const mesh=canPackMesh(),polygons=mesh&&opt.packing==="polygons";
     // Keep the user's preference for mesh rigs when switching to a sequence and back.
     field("packing").disabled=!mesh;
@@ -189,15 +217,18 @@ const SpineDownload=(()=>{
       t("По контуру сетки. Кадры остаются прямоугольными.","Uses mesh outlines. Frames stay rectangular.","За контуром сітки. Кадри залишаються прямокутними."):
       t("Прямоугольники. Полигоны доступны только для сеток.","Rectangles. Polygon packing requires meshes.","Прямокутники. Полігони доступні лише для сіток.");
     const file=binary?".skel":".json",ext=opt.format.toUpperCase();
-    const content=opt.mode==="engine"?
-      t("Для игры","For runtime","Для гри")+" · "+file+" + .atlas + "+ext:
-      opt.mode==="edit"?t("Для правки в Spine","For editing in Spine","Для редагування у Spine")+" · "+file+" + images/":
-      t("Только .json. Нужны свои текстуры.","Just .json. Supply matching textures.", "Лише .json. Потрібні свої текстури.");
-    $("xp-textures").textContent=content;
+    const format=opt.mode==="engine"?[file,".atlas",ext]:opt.mode==="edit"?[file,"images/"]:[file];
+    const purpose=opt.mode==="engine"?t("Для игры","Runtime","Для гри"):
+      opt.mode==="edit"?t("Для правки","Editing","Для редагування"):t("Только данные","Data only","Лише дані");
+    const heading=document.createElement("span"),chips=document.createElement("span");
+    heading.textContent=purpose;
+    for(const label of format){const chip=document.createElement("code");chip.textContent=label;chips.append(chip)}
+    $("xp-textures").replaceChildren(heading,chips);
+    updateCutoff();
     field("pma").disabled=opt.format==="webp";
     field("pma").checked=opt.format==="png"&&opt.pma;
     $("xp-summary").textContent=(opt.format==="png"?"PNG":"WebP")+" ≤ "+opt.maxWidth+"×"+opt.maxHeight;
-    const need=binary||pack&&polygons||(data||bundle)&&(opt.version!=="auto"||opt.cleanup||!opt.extra);
+    const need=project||binary||type!=="atlas"&&pack&&polygons||(data||bundle)&&(opt.version!=="auto"||opt.cleanup||!opt.extra);
     $("xp-local").hidden=!need;$("xp-local").textContent=local?t("Через локальный Spine","Via local Spine","Через локальний Spine"):unavailable();
     document.querySelectorAll(".sp-types button").forEach(b=>b.setAttribute("aria-pressed",group===b.dataset.group));
     for(const b of $("xp-formats").children){
@@ -205,9 +236,15 @@ const SpineDownload=(()=>{
       b.setAttribute("aria-pressed",type===b.dataset.type);
     }
     const card=$("ex_spine");
-    card.querySelector("b").textContent=t("Скачать","Download","Завантажити");
-    card.querySelector("small").textContent=bundle||sheet||data&&opt.mode!=="raw"?".zip":html?".html":binary?".skel":gif?".gif":type==="video"?"MP4 / WebM":".json";
-    card.title=type==="dev"?t("Spine, спрайт-лист и GIF","Spine, sheet and GIF","Spine, аркуш і GIF"):formats[type];
+    card.disabled=need&&!local;
+    card.setAttribute("aria-describedby",need?"xp-local":"msg");
+    card.querySelector("b").textContent=type==="atlas"?$("xp-look").textContent:project?t("Собрать проект","Build project","Зібрати проєкт"):t("Скачать","Download","Завантажити");
+    card.querySelector("small").textContent=type==="atlas"?"":project||bundle||sheet||data&&opt.mode!=="raw"?".zip":html?".html":binary?".skel":gif?".gif":type==="video"?"MP4 / WebM":".json";
+    if(need&&!local){
+      card.querySelector("b").textContent=t("Нужен локальный Spine","Local Spine required","Потрібен локальний Spine");
+      card.querySelector("small").textContent="";
+    }
+    card.title=need&&!local?unavailable():type==="dev"?t("Spine, спрайт-лист и GIF","Spine, sheet and GIF","Spine, аркуш і GIF"):formats[type];
     try{localStorage.setItem(key,JSON.stringify({...opt,page:opt.maxWidth}))}catch{}
   }
   function prefs(){
@@ -260,7 +297,9 @@ const SpineDownload=(()=>{
       }
       files.push({name:m.name+".atlas",data:txt(atlas)});
     }
-    return {files,warnings:+res.headers.get("X-Spine-Warnings")};
+    const project=o.project?out["Effect.spine"]:null;
+    if(o.project&&(!project?.length||!out["Effect.skel"]?.length))throw Error("Spine · "+t("Неполный проект","Incomplete project","Неповний проєкт"));
+    return {files,warnings:+res.headers.get("X-Spine-Warnings"),project,images:o.project?inputs.slice(2):null};
   }
   async function encodePage(c,o){
     if(o.format==="webp"){
@@ -399,7 +438,7 @@ const SpineDownload=(()=>{
     validate(o);checkImages(m);
     const conversion=o.binary||!o.original;
     let result;
-    if(o.packing==="polygons"||conversion&&m.kind!=="seq"){
+    if(o.packing==="polygons"){
       result=await native(m,o,onp);
     }else{
       // For baked sequences the skeleton format must not change how frames are packed.
@@ -408,6 +447,7 @@ const SpineDownload=(()=>{
       if(converted){
         result.files.push(...converted.files);
         result.warnings=converted.warnings;
+        result.project=converted.project;result.images=converted.images;
       }
     }
     const atlas=read(result.files.find(f=>f.name.endsWith(".atlas")).data);
@@ -536,6 +576,7 @@ ${start}
       view.append(img);
       img.onload=()=>{
         const w=img.naturalWidth,h=img.naturalHeight;
+        view.style.width="min(100%, calc((min(44vh, 390px) - 38px) * "+(w/h)+"))";view.style.justifySelf="center";
         size.textContent=(i+1)+" · "+w+"×"+h;
         if(o.packing==="rectangles")view.append(footprints(block,w,h));
       };
@@ -553,12 +594,22 @@ ${start}
     }
     box.dataset.effect=cur;box.append(title,grid);box.open=true;box.hidden=false;
   }
+  async function previewAtlas(){
+    // Preview is entirely browser-side, including for the Binary and Project tabs.
+    const o={...prefs(),version:"auto",extra:true,cleanup:false,binary:false,packing:"rectangles"};
+    const model=await spModel();
+    const result=await engine(model,o,s=>say(formats.atlas+" · "+s));
+    showAtlas(result,o);
+    $("xp-atlas-view").scrollIntoView({block:"nearest"});
+    const note=field("packing").value==="polygons"?t(" · проба прямоугольниками"," · rectangle preview"," · проба прямокутниками"):"";
+    return result.pages.map(p=>p.w+"×"+p.h).join(", ")+note;
+  }
   async function download(){
     sync();
-    const o=prefs(),html=o.type==="html",pack=html||o.mode==="engine";
-    o.binary=o.type==="binary";o.pack=pack;
-    if(html)Object.assign(o,{version:"auto",cleanup:false,extra:true});
-    const m=await spModel(),name=clean(field("file").value);
+    const o=prefs(),html=o.type==="html",project=o.type==="project",pack=project||html||o.mode==="engine";
+    o.binary=project||o.type==="binary";o.pack=pack;o.project=project;
+    if(html||project)Object.assign(o,{version:"auto",cleanup:false,extra:true});
+    const m=await spModel(undefined,cur,{keepPaths:!pack&&o.mode==="raw"}),name=clean(field("file").value);
     if(name)m.name=m.file=name;
     const progress=s=>say("Spine · "+s);
     let result;
@@ -578,8 +629,8 @@ ${start}
         if(o.pretty)result.files[0].data=txt(JSON.stringify(m.json,null,2));
       }
     }
-    const blob=html?await htmlFile(m,result.files,o):zip(result.files);
-    await save(blob,html?m.name+".html":m.file+(o.binary?"_binary":pack?"_engine":"")+".zip");
+    const blob=project?await SpineProject.bundle(m,result):html?await htmlFile(m,result.files,o):zip(result.files);
+    await save(blob,project?m.name+"_Spine.zip":html?m.name+".html":m.file+(o.binary?"_binary":pack?"_engine":"")+".zip");
     if(pack)showAtlas(result,o);
     return [(blob.size/1048576).toFixed(2)+" MB",result.regions?t("Областей","Regions","Ділянок")+" "+result.regions:"",
       m.missing?.length?spMissText(m):"",result.warnings&&o.warnings?t("Предупреждений Spine","Spine warnings","Попереджень Spine")+" "+result.warnings:""].filter(Boolean).join(" · ");

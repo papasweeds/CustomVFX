@@ -608,7 +608,7 @@ html.library-export,html.library-export body{background:transparent!important}
 body:has(#app.exporting) #libExport #delivery{pointer-events:none}
 
 /* Export options keep a single hit area per setting, with no stripe over the checkbox. */
-#delivery :is(#xp-textures,#xp-hull){margin:2px 12px 8px;padding:0;line-height:1.45}
+#delivery #xp-hull{margin:2px 12px 8px;padding:0;line-height:1.45}
 #delivery .chk{border-radius:6px;box-shadow:none;transition:background .1s,color .1s}
 #delivery .chk:has(:focus-visible){outline:2px solid var(--acc);outline-offset:-2px}
 #delivery .xp-trim{display:flex;align-items:center;gap:4px;padding:2px 6px 2px 12px;color:var(--mut)}
@@ -619,7 +619,7 @@ body:has(#app.exporting) #libExport #delivery{pointer-events:none}
 @media (pointer:coarse){#delivery #spatl .chk{min-height:40px}}
 
 #xp-atlas-view>div{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:0 12px}
-#xp-atlas-view button{display:grid;gap:4px;height:auto;padding:6px;min-width:0;background:var(--field);color:var(--mut);font-size:11px}
+#xp-atlas-view button{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;height:auto;padding:6px;min-width:0;background:var(--field);color:var(--mut);font-size:11px}
 #xp-atlas-view button:is(:disabled,[aria-pressed=true]){grid-column:1/-1;opacity:1;cursor:default}
 #xp-atlas-view button[aria-pressed]{cursor:zoom-in}
 #xp-atlas-view button[aria-pressed=true]{cursor:zoom-out}
@@ -628,3 +628,80 @@ body:has(#app.exporting) #libExport #delivery{pointer-events:none}
 #xp-atlas-view button>span:first-child{position:relative;align-self:center}
 #xp-atlas-view canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:.75}
 #xp-atlas-view button[aria-pressed=false] canvas{display:none}
+
+#libExport{width:min(1000px,96vw);max-width:96vw;overflow:hidden;max-height:94dvh}
+#libExport[open]{display:flex;flex-direction:column}
+#libExport .le-head button{display:grid;place-items:center;flex:none;line-height:0}
+#libExport .le-head button svg{display:block}
+#libExport [data-pane=exp]{min-height:0;overflow:auto}
+#libExport #delivery{padding-bottom:0}
+#libExport .xp-bottom{position:sticky;bottom:0;background:var(--panel);padding:5px 12px;border-top:1px solid var(--line);z-index:3}
+#libExport .sp-download{padding:0}
+#libExport .sp-types{padding:10px 12px}
+#libExport .sp-types .xc{flex-direction:row;min-height:38px;height:38px;gap:8px}
+#libExport .sp-types .xc svg{width:18px;height:18px}
+#delivery .xp-switches,#delivery #xp-edges,#delivery .xp-gaps{display:flex;gap:4px;padding:5px 12px}
+#delivery .xp-toggle,#delivery #xp-edges .chk{cursor:pointer;position:relative;display:flex;align-items:center;justify-content:center;gap:4px;flex:1;padding:5px 4px;min-height:30px;border-radius:7px;background:var(--field);color:var(--mut);font-size:11px;white-space:nowrap}
+#delivery .xp-toggle:has(:checked),#delivery #xp-edges .chk:has(:checked){background:color-mix(in srgb,var(--acc) 13%,var(--panel));color:var(--acc-tx,var(--acc));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 45%,transparent)}
+#delivery .xp-toggle:has(:focus-visible){outline:2px solid var(--acc)}
+#delivery .xp-toggle input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;margin:0}
+#delivery .xp-toggle svg{width:14px;height:14px;flex:none}
+#delivery #xp-look{margin:10px 12px;width:calc(100% - 24px);height:34px;background:var(--field);color:var(--acc-tx,var(--acc));border-radius:8px;justify-content:center}
+#delivery #xp-look:hover{background:var(--hover)}
+#delivery #xp-project{margin:6px 12px 10px}
+#libExport #xp-formats{margin:0 12px 12px}
+#libExport .xp-columns>div{min-width:0}
+#libExport #xp-atlas-view{margin:0}
+#libExport #xp-atlas-view>div{max-height:min(44vh,390px);overflow:auto}
+#libExport #xp-visual:has(#xp-look[hidden]):has(#xp-atlas-view[hidden]){display:none}
+#libExport:not(:has(.has-config)){width:min(520px,95vw)}
+#libExport:not(:has(.has-atlas)){max-width:min(720px,96vw)}
+@media(min-width:710px){
+  #libExport .has-config .xp-columns{display:grid;grid-template-columns:minmax(0,1fr) minmax(317px,1fr);padding-bottom:10px}
+  #libExport .xp-config{border-left:1px solid var(--line)}
+  #libExport #spatl{margin:0;border-top:0}
+  #libExport .xp-bottom{display:flex;flex-direction:row-reverse;align-items:center;gap:10px}
+  #libExport .sp-download{width:255px;flex:none}
+  #libExport #msg{flex:1}
+  #libExport #xp-visual{grid-column:1/-1}
+}
+@media(min-width:990px){
+  #libExport .has-atlas .xp-columns{grid-template-columns:1fr 1.12fr 1fr}
+  #libExport #xp-visual{grid-column:3;border-left:1px solid var(--line)}
+}
+
+/* Centred disclosure glyphs use the same optical box in both states. */
+summary::before{
+  width:12px;height:12px;margin:0;border:0;background:currentColor;opacity:.68;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M4.25 2.5 7.75 6l-3.5 3.5' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E") center/contain no-repeat;
+  transform:none
+}
+details[open]>summary::before{transform:rotate(90deg)}
+summary:hover::before{opacity:1}
+#delivery summary{line-height:16px;align-items:center}
+#delivery #xp-textures{padding-block:3px 9px}
+#xp-textures>span:last-child{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+#xp-textures code{display:inline-grid;place-items:center;padding:0 6px;height:20px;color:var(--mut);font:500 11px/1 var(--font);background:var(--field);border-radius:5px}
+#delivery .xp-switches{display:grid;grid-template-columns:1fr 1fr 1.23fr 1.5fr 2fr}
+#delivery .xp-toggle{min-width:0;gap:3px;padding:0 2px;height:30px;line-height:14px}
+#delivery .xp-toggle svg{display:block;width:14px;height:14px;align-self:center}
+#delivery .xp-toggle span{display:flex;align-items:center;height:14px;line-height:14px}
+#delivery .xp-gaps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding-block:2px 4px}
+#delivery .xp-gaps label{display:grid;grid-template-rows:auto 28px;gap:4px;min-width:0;font-size:11px;color:var(--mut);line-height:14px}
+#delivery .xp-gaps label>span:first-child{align-self:end}
+#delivery .xp-gaps label>span:last-child{position:relative;display:flex;align-items:center;min-width:0}
+#delivery .xp-gaps input{width:100%;min-width:0;height:28px;border:1px solid var(--line);border-radius:6px;background:var(--field);color:var(--tx);padding:0 24px 0 8px;font:500 12px var(--font);appearance:textfield}
+#delivery .xp-gaps input::-webkit-inner-spin-button{appearance:none}
+#delivery .xp-gaps input:focus{border-color:var(--acc)}
+#delivery .xp-gaps input:invalid{border-color:var(--warn)}
+#delivery .xp-gaps label:last-of-type input{padding-right:35px}
+#delivery .xp-gaps label small{position:absolute;right:7px;font-size:10px;pointer-events:none}
+#delivery #xp-cutoff{grid-column:1/-1;font-size:10.5px;line-height:14px;color:var(--mut)}
+#delivery #xp-edges .chk{height:30px;line-height:14px}
+#delivery #xp-edges input{margin:0}
+#delivery #xp-edges .chk:has(:focus-visible){outline:2px solid var(--acc)}
+@media(max-width:359px){
+ #delivery .xp-switches{gap:3px;grid-template-columns:1fr 1fr 1.24fr 1.55fr 2fr}
+ #delivery .xp-toggle{font-size:10px;gap:2px}
+ #delivery .xp-toggle svg{width:12px;height:12px}
+}

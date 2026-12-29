@@ -89,12 +89,17 @@
   window.fxlibClose=()=>{hoverStop();menuOff()};
   const PV="9";// bump to redraw every cached poster
   let lib=null,fx=null,kind="",q="",dragId=null,tries=0,hovering=null,hraf=0,ht0=0,menu=null,io=null,busy=false,lastScroll=0;
-  const KEY="cvfx.fxlib.v1";let ST={move:{},names:{},cats:{}};const TRAY=window.cvfxTray?cvfxTray("fxlib"):null;
-  try{const v=JSON.parse(localStorage.getItem(KEY)||"{}");for(const k of["move","names","cats"])if(v&&v[k]&&typeof v[k]==="object")ST[k]=v[k]}catch(e){}
+  const KEY="cvfx.fxlib.v1";let ST={move:{},names:{},cats:{},sections:[]};
+  const personal=id=>/^user_[a-z0-9_]+$/.test(id);
+  function readOrder(v){
+    ST.sections=Array.isArray(v?.sections)?[...new Set(v.sections.filter(id=>typeof id==="string"))]:[];
+  }
+  let panel="";const TRAY=window.cvfxTray?cvfxTray("fxlib"):null;
+  try{const v=JSON.parse(localStorage.getItem(KEY)||"{}");readOrder(v);for(const k of["move","names","cats"])if(v&&v[k]&&typeof v[k]==="object")ST[k]=v[k]}catch(e){}
   const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(ST))}catch(e){toast(UIX.t("failed"))}};
   // another open tab's renames and moves are taken over, so this tab never writes them away
-  addEventListener("storage",e=>{if(e.key!==KEY||!e.newValue)return;try{const v=JSON.parse(e.newValue);for(const k of["move","names","cats"])ST[k]=v&&v[k]&&typeof v[k]==="object"&&!Array.isArray(v[k])?v[k]:{}}catch(x){return}
-    if(lib&&fx&&!PVW&&!menu&&!dragId&&!host.querySelector(".fl-t input"))build()});
+  addEventListener("storage",e=>{if(e.key!==KEY||!e.newValue)return;try{const v=JSON.parse(e.newValue);readOrder(v);for(const k of["move","names","cats"])ST[k]=v&&v[k]&&typeof v[k]==="object"&&!Array.isArray(v[k])?v[k]:{}}catch(x){return}
+    if(lib&&fx&&!PVW&&!menu&&!dragId&&!host.querySelector(".rn-in"))build()});
   const L=()=>{try{return JSON.parse(localStorage.getItem("cvfx.prefs.v1")||"{}").lang||"ru"}catch(e){return"ru"}};
   const TR={en:{"Не удалось открыть картинку":"Could not open the picture","Просмотр":"Preview","код":"code","Поиск по названию":"Search by name","Все типы":"All kinds","Наборные (JSON)":"Kit (JSON)","Встроенные":"Built-in","Ничего не найдено":"Nothing found","Открыть в редакторе":"Open in the editor","Экспортировать":"Export","Добавить свой символ…":"Add own symbol…","Заменить свой символ…":"Replace own symbol…","Убрать свой символ":"Remove own symbol","Ждём редактор…":"Waiting for the editor…","Редактор не ответил. Обновите страницу.":"The editor did not answer. Reload the page.","Не удалось загрузить категории":"Could not load the categories","Прочее":"Other","На всю страницу":"Full page","Назад ко всем":"Back to all","свой символ":"own symbol","символ убран":"symbol removed","Переименовать":"Rename","Переименовать раздел":"Rename the section","Раздел":"Section","Закрыть":"Close","Предыдущий":"Previous","Следующий":"Next","Другие разделы":"Other sections","Свёрнуто":"Minimised","Имя эффекта":"Effect name"},
     uk:{"Не удалось открыть картинку":"Не вдалося відкрити картинку","Просмотр":"Перегляд","код":"код","Поиск по названию":"Пошук за назвою","Все типы":"Усі типи","Наборные (JSON)":"Наборні (JSON)","Встроенные":"Вбудовані","Ничего не найдено":"Нічого не знайдено","Открыть в редакторе":"Відкрити в редакторі","Экспортировать":"Експортувати","Добавить свой символ…":"Додати свій символ…","Заменить свой символ…":"Замінити свій символ…","Убрать свой символ":"Прибрати свій символ","Ждём редактор…":"Чекаємо на редактор…","Редактор не ответил. Обновите страницу.":"Редактор не відповів. Оновіть сторінку.","Не удалось загрузить категории":"Не вдалося завантажити категорії","Прочее":"Інше","На всю страницу":"На всю сторінку","Назад ко всем":"Назад до всіх","свой символ":"свій символ","символ убран":"символ прибрано","Переименовать":"Перейменувати","Переименовать раздел":"Перейменувати розділ","Раздел":"Розділ","Закрыть":"Закрити","Предыдущий":"Попередній","Следующий":"Наступний","Другие разделы":"Інші розділи","Свёрнуто":"Згорнуто","Имя эффекта":"Назва ефекту"}};
@@ -160,13 +165,16 @@
   const cats=()=>{
     const list=EffectTypes.types.map(([id])=>({id,name:typeName(id),group:""}));
     for(const c of lib.cats)if(!list.some(x=>x.id===c.id))list.push(c);
+    for(const id of ST.sections)if(personal(id)&&ST.cats[id]&&!list.some(c=>c.id===id))list.push({id});
+    const rank=new Map(ST.sections.map((id,i)=>[id,i]));
+    list.sort((a,b)=>(rank.get(a.id)??Infinity)-(rank.get(b.id)??Infinity));
     return list.map(c=>ST.cats[c.id]?{...c,name:ST.cats[c.id]}:c);
   };
-  const catOf=id=>{const c=ST.move[id]||naturalCat(id);return isType(c)||lib.cats.some(x=>x.id===c)?c:"other"};
+  const catOf=id=>{const c=ST.move[id]||naturalCat(id);return isType(c)||personal(c)&&ST.cats[c]||lib.cats.some(x=>x.id===c)?c:"other"};
   const catName=id=>{if(isType(id))return ST.cats[id]||typeName(id);const c=cats().find(x=>x.id===id);return c?(c.group?c.group+" · ":"")+c.name:id};
   function renameFx(it,v){const base=(lib.names&&lib.names[it.id])||it.name;if(v===base)delete ST.names[it.id];else ST.names[it.id]=v;save();
     host.querySelectorAll(".fl-card").forEach(c=>{if(c.dataset.id===it.id&&!c.dataset.items){c.setAttribute("aria-label",v);const n=c.querySelector(".fl-t");if(n&&!n.querySelector("input"))n.textContent=v}});if(PVW&&PVW.it===it)PVW.nm.value=v;}
-  function renameCat(id,v){const base=isType(id)?typeName(id):lib.cats.find(c=>c.id===id)?.name;if(!base||v===base)delete ST.cats[id];else ST.cats[id]=v;save();build()}
+  function renameCat(id,v){const base=isType(id)?typeName(id):lib.cats.find(c=>c.id===id)?.name;if(!personal(id)&&(!base||v===base))delete ST.cats[id];else ST.cats[id]=v;save();build()}
   // ---- posters: one at a time, pause during scrolling and the full-screen view
   const PIC={},queue=[];
   addEventListener("message",e=>{
@@ -270,7 +278,7 @@
     if(PVW&&useBg(PVW.it))sourcePanel(PVW.it);
     return true;
   }
-  async function take(it,download,solo=false){
+  async function take(it,download,solo=false,exporting=false){
     if(opening)return;
     opening=true;
     const current=PVW, d=it.bg;
@@ -281,7 +289,9 @@
       const result=await api().source(BG.localId(d),d.name,files,download);
       if(current!==PVW||host.hidden)return;
       report("");
-      if(solo){
+      if(exporting){
+        await go(it,"exp",result);
+      }else if(solo){
         const U=dlg._ui;
         BG.stop(U.video);U.video=null;U.cv.hidden=false;current.solo=true;
         U.cv.width=800;U.cv.height=600;
@@ -324,6 +334,7 @@
       action(BG.t("edit"),()=>take(it,false),!href);
       const mode=action(UIX.t(PVW.solo?"demo":"solo"),()=>PVW.solo?openPv(it):take(it,false,true));
       mode.classList.add("fl-mode");
+      action(t("Экспортировать"),()=>take(it,false,false,true));
       action(BG.t("zip"),()=>take(it,true));
     }else{
       connectButton=action(BG.t("connect"),()=>connect().catch(e=>report(e.message)));
@@ -465,7 +476,7 @@
     const item=(label,fn,cls)=>{const b=el("button",cls||null,label);b.type="button";b.setAttribute("role","menuitem");b.onclick=()=>{menuOff();fn()};menu.appendChild(b)};
     if(useBg(it)){
       if(BG.has(it.bg)){
-        item(BG.t("edit"),()=>take(it,false));item(BG.t("zip"),()=>take(it,true));
+        item(BG.t("edit"),()=>take(it,false));item(t("Экспортировать"),()=>take(it,false,false,true));item(BG.t("zip"),()=>take(it,true));
       }else item(BG.t("connect"),()=>connect().catch(e=>toast(e.message)));
       if(it.variant)item(BG.t("existing"),()=>go(it,null));
     }else{
@@ -477,7 +488,7 @@
     document.body.appendChild(menu);const r=menu.getBoundingClientRect();menu.style.left=Math.max(8,Math.min(x,innerWidth-r.width-8))+"px";menu.style.top=Math.max(8,Math.min(y,innerHeight-r.height-8))+"px";menu.querySelector("button").focus();
     menu.addEventListener("keydown",e=>{if(e.key!=="ArrowDown"&&e.key!=="ArrowUp")return;e.preventDefault();const bs=[...menu.querySelectorAll("button")],i=bs.indexOf(document.activeElement);bs[(i+(e.key==="ArrowDown"?1:-1)+bs.length)%bs.length].focus()})}
   let exportingCard=false;
-  async function go(it,pane){
+  async function go(it,pane,key=it.id){
     const A=api();
     if(pane!=="exp"){
       A?.open(it.id,pane);
@@ -493,10 +504,10 @@
     if(preview)dlg.close();
     try{
       host.inert=header.inert=true;
-      await symReady(it.id);
+      await symReady(key);
       if(host.hidden)return;
       fe.classList.add("export-layer");
-      await A.exportCard(it.id,nameOf(it));
+      await A.exportCard(key,nameOf(it));
     }catch(err){console.error(err);toast(localized(["Не удалось открыть экспорт","Could not open export","Не вдалося відкрити експорт"]))}
     finally{
       fe.classList.remove("export-layer");
@@ -687,7 +698,14 @@
     node.addEventListener("dragleave",e=>{if(!node.contains(e.relatedTarget))node.classList.remove("drop")});
     node.addEventListener("drop",e=>{
       if(!dragId)return;
-      e.preventDefault();const item=dragId;endDrag();moveItems(item,cid);
+      e.preventDefault();const item=dragId;endDrag();
+      if(item.section){
+        const ids=cats().map(c=>c.id),from=ids.indexOf(item.section),to=ids.indexOf(cid);
+        if(from<0||to<0||from===to)return;
+        ids.splice(from,1);ids.splice(to,0,item.section);
+        ST.sections=ids;save();draw();return;
+      }
+      panel="";moveItems(item,cid);
     });
   }
   const hb=(ico,title,fn,txt)=>{const b=el("button","fl-hb");b.type="button";b.title=title;b.setAttribute("aria-label",title);b.innerHTML=ICO[ico];if(txt)b.append(el("span",null,txt));b.onclick=e=>{e.stopPropagation();fn()};return b};
@@ -731,10 +749,25 @@
     total.title=localized(["Карточки","Cards","Картки"])+" · "+total.textContent;
     total.setAttribute("aria-label",total.title);
     const available=fx.filter(matches);
-    for(const b of host.querySelectorAll(".fl-types button")){
+    const minimized=cats().filter(c=>TRAY?.has(c.id));
+    const min=host.querySelector(".fl-minimized"),tags=host.querySelector(".fl-tags");
+    if(!minimized.length&&panel==="tray")panel="";
+    min.disabled=!minimized.length;
+    min.querySelector("i").textContent=minimized.length;
+    min.setAttribute("aria-expanded",panel==="tray");
+    tags.setAttribute("aria-expanded",panel==="tags");
+    tags.setAttribute("aria-pressed",!!kind);
+    tags.firstChild.textContent=kind?catName(kind):localized(["Теги","Tags","Теги"]);
+    host.querySelector(".fl-tag-list").hidden=panel!=="tags";
+    if(panel==="tray"){
+      const all=fx.filter(i=>!omitted.has(i.id));
+      for(const {id} of minimized)tray.push({id,name:catName(id),ico:ICO[id]||ICO.all,n:packs(sectionItems(all,id)).length,
+        go:()=>{TRAY.restore(id);resetView();build();revealSection(id)},drop:n=>dropTarget(n,id)});
+    }
+    for(const b of host.querySelectorAll(".fl-types [data-type]")){
       const id=b.dataset.type,n=packs(id?available.filter(i=>belongs(i,id)):available).length;
       b.querySelector("i").textContent=n;
-      b.setAttribute("aria-pressed",id===kind);
+      b.setAttribute("aria-pressed",id?id===kind:!filt&&panel!=="tray");
       b.hidden=!!id&&id!==kind&&!n;
     }
     if(filt){
@@ -744,20 +777,31 @@
       }
     }else cats().forEach(c=>{
       const its=packs(sectionItems(list,c.id)),open=expanded.has(c.id);
-      if(!its.length&&!open&&!fx.some(i=>ST.move[i.id]&&naturalCat(i.id)===c.id))return;
+      if(!personal(c.id)&&!its.length&&!open&&!fx.some(i=>ST.move[i.id]&&naturalCat(i.id)===c.id))return;
       const ico=ICO[c.id]||ICO.all;
-      if(TRAY?.has(c.id)){
-        tray.push({id:c.id,name:catName(c.id),ico,n:its.length,go:()=>{TRAY.restore(c.id);build()},drop:n=>dropTarget(n,c.id)});return;
-      }
+      if(TRAY?.has(c.id))return;
       const sec=el("section","fl-sec"+(open?" fl-full":"")),h=el("h3","fl-h"),ic=el("span","rf-ico");
       sec.dataset.section=c.id;ic.innerHTML=ico;
+      h.draggable=true;
+      ic.title=localized(["Перетащить раздел","Move section","Перетягнути розділ"]);
+      h.ondragstart=e=>{
+        if(h.querySelector("input")||e.target.closest("button")){e.preventDefault();return}
+        hoverStop();dragId={section:c.id};e.dataTransfer.effectAllowed="move";
+        e.dataTransfer.setData("text/plain",catName(c.id));sec.classList.add("drag");host.classList.add("dragging");
+      };
+      h.ondragend=endDrag;
       const hn=el("span","fl-hn",catName(c.id));hn.title=catName(c.id);
       const ren=()=>window.cvfxRename?.(hn,catName(c.id),v=>renameCat(c.id,v));
       h.append(ic,hn,el("i",null,its.length),hb("pen",t("Переименовать раздел"),ren));h.lastChild.classList.add("fl-pen");
       const label=open?localized(["Свернуть","Collapse","Згорнути"]):localized(["Развернуть","Expand","Розгорнути"]);
       const button=hb(open?"collapse":"max",label+" · "+catName(c.id),()=>toggleSection(sec),!open&&its.length>6?"+"+(its.length-6):null);
       button.classList.add("fl-expand");button.setAttribute("aria-expanded",open);h.append(button);
-      if(TRAY)h.append(hb("min",TRAY.title(),()=>{TRAY.min(c.id);build()}));
+      if(personal(c.id)&&!Object.values(ST.move).includes(c.id)){
+        h.append(hb("x",localized(["Удалить пустой раздел","Delete empty section","Видалити порожній розділ"]),()=>{
+          delete ST.cats[c.id];ST.sections=ST.sections.filter(id=>id!==c.id);expanded.delete(c.id);save();build();
+        }));
+      }
+      if(TRAY)h.append(hb("min",t("Свёрнуто")+" ↑",()=>{TRAY.min(c.id);panel="tray";build()}));
       sec.onclick=e=>{if(!e.target.closest("button,input,.fl-card")&&(!open||e.target!==g))toggleSection(sec)};
       const g=el("div","fl-grid"),arrived=its.find(pack=>pack.some(i=>moved.includes(i.id)));
       const visible=open?its:its.slice(0,6);
@@ -765,7 +809,7 @@
       for(const pack of visible){
         const tile=packCard(pack);if(pack===arrived)tile.classList.add("fl-arrived");g.append(tile);
       }
-      if(!its.length)g.append(el("p","fl-none","—"));
+      if(!its.length)g.append(el("p","fl-none",localized(["Перетащите эффекты сюда","Drop effects here","Перетягніть ефекти сюди"])));
       sec.classList.toggle("fl-tall",open&&its.length>12);
       if(open)g.addEventListener("scroll",()=>{if(g.contains(hc)||hoverVideo&&g.contains(hoverVideo)||picker&&g.contains(picker.tile))hoverStop()},{passive:true});
       sec.append(h,g);dropTarget(sec,c.id);body.append(sec);
@@ -775,23 +819,61 @@
       grid.scrollTop=scroll.get(n.dataset.section)||0;
       if(tile&&grid.scrollHeight>grid.clientHeight)grid.scrollTop=tile.offsetTop-grid.clientHeight/2+tile.offsetHeight/2;
     }
-    if(!body.children.length&&!tray.length)body.append(UIX.notice(t("Ничего не найдено"),"clear",()=>{
+    if(!body.children.length&&(filt||!minimized.length))body.append(UIX.notice(t("Ничего не найдено"),"clear",()=>{
       kind=q="";hiddenOnly=onlyFav=false;build();jump(0);
     }));
-    if(TRAY){const tr=TRAY.bar(tray,t("Свёрнуто"));if(tr)host.appendChild(tr);host.classList.toggle("has-tray",!!tr)}}
+    if(tray.length)host.querySelector(".rf-bar").append(TRAY.bar(tray,t("Свёрнуто")));
+  }
+  function resetView(){panel=kind=q="";hiddenOnly=onlyFav=false}
+  function revealSection(id){
+    const node=[...host.querySelectorAll(".fl-sec")].find(s=>s.dataset.section===id);
+    if(node)jump(host.scrollTop+node.getBoundingClientRect().top-host.querySelector(".rf-bar").getBoundingClientRect().bottom-10);
+  }
+  function newSection(){
+    const id="user_"+Date.now().toString(36);
+    ST.cats[id]=localized(["Новый раздел","New section","Новий розділ"]);
+    ST.sections.unshift(id);save();resetView();build();jump(0);
+    host.querySelector(".fl-sec .fl-pen")?.click();
+  }
+  function closePanel(){if(panel){panel="";draw()}}
+  document.addEventListener("pointerdown",e=>{
+    if(panel&&!host.hidden&&!e.target.closest("#fxlib .rf-bar")&&!e.target.closest(".fl-sec,.fl-card"))closePanel();
+  });
+  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!host.hidden&&!PVW&&!e.defaultPrevented)closePanel()});
   function build(){if(!lib||!fx)return;const keep=host.scrollTop;host.textContent="";menuOff();
     const bar=el("div","rf-bar"),tools=el("div","rf-tools"),inp=el("input");
     inp.type="search";inp.value=q;inp.placeholder=BG.t("search");inp.setAttribute("aria-label",inp.placeholder);inp.oninput=()=>{q=inp.value;draw();jump(0)};
     tools.append(inp);
     const toggle=el("div","rf-chips fl-types");
     toggle.setAttribute("role","group");toggle.setAttribute("aria-label",t("Все типы"));
-    for(const [id] of [[""],...EffectTypes.types]){
-      const b=el("button",null,id?typeName(id):BG.t("all"));
+    const plus=el("button","fl-add");
+    plus.innerHTML=I("<path d='M10 3v14M3 10h14'/>");
+    plus.title=localized(["Добавить раздел","Add section","Додати розділ"]);plus.setAttribute("aria-label",plus.title);
+    plus.onclick=newSection;toggle.append(plus);
+    const options=el("div","rf-chips fl-types fl-tag-list");
+    const minimized=el("button","fl-minimized",t("Свёрнуто")),tags=el("button","fl-tags",localized(["Теги","Tags","Теги"]));
+    minimized.append(el("i"));
+    for(const [button,key] of [[minimized,"tray"],[tags,"tags"]]){
+      button.onclick=()=>{panel=panel===key?"":key;draw()};
+      button.ondragenter=()=>{if(dragId?.ids&&panel!==key&&!button.disabled){panel=key;drawPanel(key)}};
+    }
+    // Do not replace the source node while the browser is dragging a card.
+    function drawPanel(key){
+      options.hidden=key!=="tags";tags.setAttribute("aria-expanded",!options.hidden);
+      minimized.setAttribute("aria-expanded",key==="tray");
+      bar.querySelector(".tr-tray")?.remove();
+      if(key==="tray")bar.append(TRAY.bar(cats().filter(c=>TRAY.has(c.id)).map(({id})=>({
+        id,name:catName(id),ico:ICO[id]||ICO.all,drop:n=>dropTarget(n,id),
+        go:()=>{TRAY.restore(id);resetView();build();revealSection(id)}
+      })),t("Свёрнуто")));
+    }
+    for(const [id] of [[""],...EffectTypes.types,...ST.sections.filter(personal).filter(id=>ST.cats[id]).map(id=>[id])]){
+      const b=el("button",null,id?catName(id):BG.t("all"));
       const icon=el("span","fl-type-icon");icon.innerHTML=ICO[id]||ICO.all;b.prepend(icon);
       b.append(el("i"));b.type="button";b.dataset.type=id;
       if(id)dropTarget(b,id);
-      b.onclick=()=>{kind=kind===id?"":id;draw();jump(0)};
-      toggle.append(b);
+      b.onclick=()=>{panel="";if(!id){resetView();build()}else{kind=kind===id?"":id;draw()}jump(0)};
+      (id?options:toggle).append(b);
     }
     const fav=el("button","fl-dl fl-fav","★ ");
     fav.title=UIX.t("fav");fav.setAttribute("aria-label",fav.title);
@@ -808,7 +890,14 @@
     }
     const count=el("span","fl-total");count.setAttribute("aria-live","polite");
     tools.append(count);
-    bar.append(tools,toggle);host.append(bar,el("div","fl-body"));
+    if(BG.download){
+      const link=el("a","fl-dl fl-all-zip","↓ ZIP");
+      link.href=BG.download;link.download="CustomVFX_Library.zip";
+      link.title=localized(["Скачать всю библиотеку","Download the entire library","Завантажити всю бібліотеку"]);
+      link.setAttribute("aria-label",link.title);
+      tools.append(link);
+    }
+    toggle.append(minimized,tags);bar.append(toggle,tools,options);host.append(bar,el("div","fl-body"));
     if(io)io.disconnect();io="IntersectionObserver" in window?new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){io.unobserve(e.target);const it=fx.find(i=>i.id===e.target.dataset.id);if(it)want(it)}}),{root:host,rootMargin:"200px"}):null;
     if(partial)bar.after(UIX.notice(BG.t("partial"),"retry",retry));
     draw();jump(keep);

@@ -53,7 +53,7 @@
     const label=(ru,en,uk)=>({ru,en,uk})[CVFX_PREFS.get().lang]||ru;
     const dialog=document.createElement("dialog");
     dialog.id="libExport";dialog.setAttribute("aria-labelledby","libExportTitle");
-    dialog.innerHTML='<div class="le-head"><strong id="libExportTitle"></strong><button type="button">×</button></div><div class="le-loading" role="status"></div><div data-pane="exp"></div>';
+    dialog.innerHTML='<div class="le-head"><strong id="libExportTitle"></strong><button type="button"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 3L13 13M13 3L3 13"/></svg></button></div><div class="le-loading" role="status"></div><div data-pane="exp"></div>';
     const close=dialog.querySelector("button"),status=dialog.querySelector(".le-loading");
     close.setAttribute("aria-label",label("Закрыть","Close","Закрити"));
     dialog.querySelector("strong").textContent=label("Экспорт","Export","Експорт")+" · "+name;
@@ -94,7 +94,7 @@
       ensure(k);DEF=defaultsOf(k);
       panel.replaceWith(marker);dialog.querySelector("[data-pane]").append(panel);
       $("msg").textContent="";$("xp-file").value="";$("spSeq").checked=!FX[k].spine;
-      buildExportPanel();status.hidden=true;
+      buildExportPanel();status.hidden=true;$("spatl").open=true;
       await done;
     }finally{
       try{restore?.()}finally{dialog.remove();root.classList.remove("library-export")}
@@ -145,6 +145,7 @@
     },
     load,frame,setSym,
     async source(id,name,files,download){
+      if(Object.prototype.toString.call(files)==="[object ArrayBuffer]")files=await unzip(files);
       const sp=await spRead(files,name);
       if(!sp)throw Error("Spine JSON");
       if(sp.lost.length){

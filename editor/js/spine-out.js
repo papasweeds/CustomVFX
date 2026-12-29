@@ -15,7 +15,8 @@ function spPadEnd(j,T){if(!T)return j;let mx=0;const walk=v=>{if(Array.isArray(v
 // what a runtime has to support for this skeleton: two-colour tint (a slot's dark colour, rgb2/rgba2 keys) and blend modes other than normal
 function spNeeds(j){let dark=(j.slots||[]).some(sl=>sl&&sl.dark),add=(j.slots||[]).some(sl=>sl&&sl.blend&&sl.blend!=="normal");if(!dark)for(const a in j.animations||{}){const S2=(j.animations[a]||{}).slots||{};for(const n in S2)if(S2[n]&&(S2[n].rgb2||S2[n].rgba2)){dark=true;break}if(dark)break}return{dark,add}}
 const SP_HEAVY=800; // bones exports past this many slots get a hint about the frames mode (fire ≈2000, electric ≈1300 slots vs 1 slot in frames)
-async function spModel(kind,id=cur){ensure(id); // a change made this frame is rebuilt before the export reads the pieces
+async function spModel(kind,id=cur,options){return SpineProject.prepare(await spSourceModel(kind,id),id,options)}
+async function spSourceModel(kind,id=cur){ensure(id); // a change made this frame is rebuilt before the export reads the pieces
   const f=FX[P.fx];
   kind=kind||(f.sp?"sp":spSeqOn()?"seq":"bones");
   if(kind==="sp"){const E=SPFX[f.sp],K=E&&E.K;if(!K||!K.raw)throw new Error("Эффект ещё загружается");const nm=clean(f.name)||"effect",imgs=[],ph=[];

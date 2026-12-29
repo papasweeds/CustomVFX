@@ -92,7 +92,7 @@ def settings(o):
     return cfg
 
 
-def archive(out, cfg):
+def archive(out, cfg, project=None):
     # Spine uses both Effect2.png and Effect_2.png. Only ship pages
     # referenced by this atlas and fail the whole export if one is missing.
     names = ['Effect'+cfg['extension']]
@@ -106,6 +106,9 @@ def archive(out, cfg):
             names.append(name)
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, 'w') as z:
+        if project is not None:
+            check(project.is_file() and not project.is_symlink() and 0 < project.stat().st_size <= LIMIT)
+            z.write(project, 'Effect.spine')
         for name in names:
             f = out/name
             check(f.is_file() and not f.is_symlink() and f.stat().st_size > 0)
@@ -128,7 +131,8 @@ def convert(data):
         log = result.stdout
         if result.returncode or b'ERROR:' in log:
             raise ValueError('pack' if b'packing' in log.lower() else 'spine')
-        return archive(root/'out', cfg), log.count(b'WARNING:')
+        project = root/'Effect.spine' if o.get('project') is True else None
+        return archive(root/'out', cfg, project), log.count(b'WARNING:')
 
 
 def handle(h, post=False):

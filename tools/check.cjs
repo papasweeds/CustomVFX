@@ -24,7 +24,7 @@ srv.listen(0,"127.0.0.1",async()=>{const base="http://127.0.0.1:"+srv.address().
       p.on("response",r=>{if(r.status()>=400&&r.url().startsWith(base))fail(n+" · "+tab+": "+r.status()+" "+r.url().slice(base.length))});
       await p.goto(base,{waitUntil:"domcontentloaded"});await p.waitForTimeout(5000);
       for(tab of ["editor","fxlib","bgfx","sfx","refs"]){if(tab==="bgfx"){
-          await p.locator("#fxlib .fl-types button").first().click();
+          await p.locator("#fxlib .fl-types [data-type]").first().click();
           const expected=JSON.parse(fs.readFileSync(path.join(ROOT,"bonegyre/data.json"))).items;
           const input=p.locator("#fxlib input[type=search]");
           await input.fill("BoneGyre");
