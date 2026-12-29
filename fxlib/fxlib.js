@@ -8,7 +8,8 @@
   const host=document.getElementById("fxlib"),fe=document.getElementById("f-editor");if(!host||!fe)return;
   const BG=window.cvfxSources,UIX=window.cvfxUI;
   const hiddenKey="cvfx.fxlib.hidden.v1";
-  let mode="grid",omitted=new Set(),numbers=new Map();
+  const defaultView="sections";
+  let mode=defaultView,omitted=new Set(),numbers=new Map();
   function readHidden(){
     try{
       const a=JSON.parse(localStorage.getItem(hiddenKey)||"[]");
@@ -85,7 +86,7 @@
   const deepFx=new URLSearchParams(location.search).get("fx");
   if(!pending&&deepFx?.startsWith("s_bg_"))pending=deepFx.slice(5).replace(/_/g,"-");
   const useBg=it=>it.bg;
-  window.fxlibLegacy=()=>{mode="grid";onlyFav=false;full=null;q=kind="";pending=new URLSearchParams(location.search).get("bg")};
+  window.fxlibLegacy=()=>{mode=defaultView;onlyFav=false;full=null;q=kind="";pending=new URLSearchParams(location.search).get("bg")};
   window.fxlibClose=()=>{hoverStop();menuOff()};
   const PV="9";// bump to redraw every cached poster
   let lib=null,fx=null,kind="",q="",full=null,dragId=null,tries=0,hovering=null,hraf=0,ht0=0,menu=null,io=null,busy=false,lastScroll=0;
@@ -135,7 +136,14 @@
   // Existing personal folders, custom names and imported layouts retain their IDs.
   const typeName=id=>localized(EffectTypes.types.find(t=>t[0]===id).slice(1));
   const typeMap=new Map(),isType=id=>EffectTypes.types.some(t=>t[0]===id);
-  const naturalCat=id=>ST.cats[lib.fx[id]]?lib.fx[id]:(typeMap.get(id)?.[0]||"other");
+  // Keep variants together in the section overview. Type filters still match
+  // each individual variant and a manual move always wins.
+  const naturalCat=id=>{
+    if(ST.cats[lib.fx[id]])return lib.fx[id];
+    const family=familyOf.get(id);
+    const representative=family?family[3].split(" ")[0]:id;
+    return typeMap.get(representative)?.[0]||typeMap.get(id)?.[0]||"other";
+  };
   const cats=()=>{
     const list=EffectTypes.types.map(([id])=>({id,name:typeName(id),group:""}));
     for(const c of lib.cats)if(!list.some(x=>x.id===c.id))list.push(c);
@@ -345,13 +353,19 @@
     dlg.addEventListener("keydown",e=>{if(e.target.tagName==="INPUT"||e.target.tagName==="SELECT")return;if(e.key==="ArrowLeft"){e.preventDefault();step(-1)}else if(e.key==="ArrowRight"){e.preventDefault();step(1)}});
     dlg.addEventListener("close",()=>{if(dlg.open)return;const url=new URL(location.href);url.searchParams.delete("example");history.replaceState(null,"",url);setAddress(null);BG.stop(dlg._ui.video);dlg._ui.video=null;cancelAnimationFrame(praf);PVW=null;pump()});
     dlg._ui={clips,nm,num,hide,star,cv,cat,sb,rb,pv,nx,x,stage,extra,act,note}}
+  function sectionItems(list,id){
+    const items=list.filter(i=>catOf(i.id)===id);
+    // Keep the interactive constructor reachable in the six-card preview.
+    if(id==="coins")items.sort((a,b)=>Number(b.id==="s_coin_studio")-Number(a.id==="s_coin_studio"));
+    return items;
+  }
   function order(){
     const list=fx.filter(shown);
     if(mode!=="sections"){
       if(mode==="alpha")list.sort((a,b)=>nameOf(a).localeCompare(nameOf(b),L(),{numeric:true,sensitivity:"base"}));
       return list;
     }
-    return cats().filter(c=>!full||full===c.id).flatMap(c=>list.filter(i=>catOf(i.id)===c.id));
+    return cats().filter(c=>!full||full===c.id).flatMap(c=>sectionItems(list,c.id));
   }
   function step(d){if(!PVW)return;const o=order(),i=o.findIndex(x=>x.id===PVW.it.id);if(!o.length)return;openPv(o[(i+d+o.length)%o.length])}
   async function openPv(it,retrySource=false){hoverStop();menuOff();if(dlg&&dlg._lang!==L()&&!dlg.open){dlg.remove();dlg=null}if(!dlg)mkDlg();const U=dlg._ui;cancelAnimationFrame(praf);const me=PVW={it,nm:U.nm};
@@ -615,7 +629,7 @@
     body.classList.toggle("fl-results",mode!=="sections"||filt&&!full);
     const total=host.querySelector(".fl-total");
     const groups=mode==="sections"?null:packs(list);
-    total.textContent=groups?groups.length:cats().reduce((sum,c)=>sum+(full&&full!==c.id?0:packs(list.filter(i=>catOf(i.id)===c.id)).length),0);
+    total.textContent=groups?groups.length:cats().reduce((sum,c)=>sum+(full&&full!==c.id?0:packs(sectionItems(list,c.id)).length),0);
     total.title=localized(["Карточки","Cards","Картки"])+" · "+total.textContent;
     total.setAttribute("aria-label",total.title);
     const available=fx.filter(matches);
@@ -632,7 +646,7 @@
         groups.forEach(items=>grid.append(packCard(items)));
         body.append(grid);
       }
-    }else cats().forEach(c=>{const its=packs(list.filter(i=>catOf(i.id)===c.id));if(!its.length&&c.id!==full)return;
+    }else cats().forEach(c=>{const its=packs(sectionItems(list,c.id));if(!its.length&&c.id!==full)return;
       const ico=ICO[c.id]||ICO.all;
       if(full?c.id!==full:(TRAY&&TRAY.has(c.id)&&!filt)){tray.push({id:c.id,name:catName(c.id),ico,n:its.length,title:full?t("На всю страницу"):null,go:()=>{if(full)expand(c.id);else{TRAY.restore(c.id);build()}},drop:n=>dropTarget(n,c.id)});return}
       const sec=el("section","fl-sec"+(full?" fl-full":"")),h=el("h3","fl-h"),ic=el("span","rf-ico");ic.innerHTML=ico;
@@ -643,7 +657,7 @@
       const g=el("div","fl-grid");(full||filt?its:its.slice(0,6)).forEach(i=>g.appendChild(packCard(i)));if(!its.length)g.appendChild(el("p","fl-none","—"));
       sec.append(h,g);dropTarget(sec,c.id);body.appendChild(sec)});
     if(!body.children.length&&!tray.length)body.append(UIX.notice(t("Ничего не найдено"),"clear",()=>{
-      kind=q="";mode="grid";onlyFav=false;full=null;build();jump(0);
+      kind=q="";mode=defaultView;onlyFav=false;full=null;build();jump(0);
     }));
     if(TRAY){const tr=TRAY.bar(tray,full?t("Другие разделы"):t("Свёрнуто"));if(tr)host.appendChild(tr);host.classList.toggle("has-tray",!!tr)}}
   let dlEl=null;function dlBtn(){if(dlEl)dlEl.hidden=!changed()}
@@ -676,7 +690,7 @@
     tools.append(UIX.exchange("fxlib",KEY,()=>({state:ST,items:fx,cats:cats()}),next=>{ST=next;build()}));
     const view=el("select","fl-view");
     view.setAttribute("aria-label",UIX.t("view"));
-    for(const id of ["grid","alpha","sections","hidden"]){
+    for(const id of [defaultView,"grid","alpha","hidden"]){
       const o=el("option",null,UIX.t(id)+(id==="hidden"?" · "+fx.filter(i=>omitted.has(i.id)).length:""));
       o.value=id;view.append(o);
     }

@@ -15,7 +15,6 @@
 .fl-dlg .coin-tools{padding:5px 12px 9px;text-align:center}
 .fl-dlg .fl-clips{flex-wrap:wrap}
 .fl-dlg .fl-clips .fl-dl{min-width:0;padding:7px 10px}
-#soonPop .coin-open{width:100%;color:var(--acc);border:0;border-radius:9px;background:var(--field);font:inherit;cursor:pointer;padding:9px}
 .fl-dlg:has(.coin-tools) .fl-stage{max-height:clamp(188px,calc(94vh - 310px),560px)}
 @media(max-width:530px){.fl-dlg:has(.coin-tools) .fl-stage{max-height:clamp(164px,calc(94vh - 386px),460px)}}
 .fl-dlg .fl-json{color:var(--acc);border-color:var(--acc)}
