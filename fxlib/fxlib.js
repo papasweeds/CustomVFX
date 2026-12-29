@@ -908,13 +908,6 @@
     }
     const count=el("span","fl-total");count.setAttribute("aria-live","polite");
     tools.append(count);
-    if(BG.download){
-      const link=el("a","fl-dl fl-all-zip","↓ ZIP");
-      link.href=BG.download;link.download="CustomVFX_Library.zip";
-      link.title=localized(["Скачать всю библиотеку","Download the entire library","Завантажити всю бібліотеку"]);
-      link.setAttribute("aria-label",link.title);
-      tools.append(link);
-    }
     toggle.append(minimized,tags);bar.append(toggle,tools,options);host.append(bar,el("div","fl-body"));
     if(io)io.disconnect();io="IntersectionObserver" in window?new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){io.unobserve(e.target);const it=fx.find(i=>i.id===e.target.dataset.id);if(it)want(it)}}),{root:host,rootMargin:"200px"}):null;
     if(partial)bar.after(UIX.notice(BG.t("partial"),"retry",retry));

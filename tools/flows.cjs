@@ -22,6 +22,7 @@ const base="http://127.0.0.1:8427/",errors=[];
  const total=async()=>Number(await p.locator(".fl-total").textContent());
  const cards=p.locator(".fl-card");
  assert.equal(await p.locator("#fxlib :is(.fl-view,.fl-density,.cx-share,.fl-folder)").count(),0);
+ assert.equal(await p.locator('#fxlib .fl-all-zip, #fxlib a[href*="CustomVFX_Library.zip"]').count(),0);
  const blocks=p.locator(".fl-sec");
  assert.ok(await blocks.count()>5);
  assert.ok(await blocks.evaluateAll(nodes=>nodes.every(n=>n.querySelectorAll(".fl-card").length<=6)));

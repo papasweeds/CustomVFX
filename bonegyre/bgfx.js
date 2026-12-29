@@ -3,11 +3,11 @@
 // File objects stay in this tab; neither images nor directory handles are persisted.
 window.cvfxSources = (() => {
   const root = "BoneGyre_VFX_Library";
-  const V="12291251";
+  const V="12291301";
   const media = (d,ext) => "bonegyre/media/"+encodeURIComponent(d.id)+"."+ext+"?v="+V;
   const category = d => "bg-"+d.cat.toLowerCase().replace(/[^a-z0-9]+/g,"-");
   const localId = d => "bg_"+d.id.replace(/-/g,"_");
-  let catalog = [], folders = new Map(), driveRoot="", packs=false, download="";
+  let catalog = [], folders = new Map(), driveRoot="", packs=false;
   // A Drive link only opens a page. Sharing is controlled by the file owner.
   function drive(d,folder=driveRoot){
     for(const raw of [d.driveUrl,folder]){
@@ -69,8 +69,6 @@ window.cvfxSources = (() => {
     }
     projects=data.projects||{};
     packs=data.sourcePacks===true;
-    download=data.download==="CustomVFX_Library.zip"?
-      (location.hostname==="papasweeds.github.io"?"https://github.com/papasweeds/CustomVFX/releases/download/library-v1/CustomVFX_Library.zip":data.download):"";
     catalog=items;driveRoot=data.driveUrl||"";
   }
   // Preserve the existing editor id, custom title and chosen section for the seven
@@ -140,5 +138,5 @@ window.cvfxSources = (() => {
   }
   return {project,load,merge,choose,read,media,video,stop,t,root,category,localId,
     drive, get count(){return folders.size},get total(){return catalog.length},
-    get download(){return download},has:d=>packs||folders.has(d.id)};
+    has:d=>packs||folders.has(d.id)};
 })();
