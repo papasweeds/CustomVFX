@@ -40,9 +40,25 @@ function spNotes(m){const j=m.json,an=Object.keys(j.animations||{});
   const eng=(dark?"Часть слотов окрашена двумя цветами (Tint Black, у слота есть тёмный цвет): в движке включите поддержку two-color tint, иначе тёмный цвет пропадёт и останется только светлый.\n":"")+(add?"Есть слоты в режиме смешивания Additive/Screen/Multiply — рендер движка должен их поддерживать.\n":"");
   return how+what+heavy+eng+(m.T?"Длительность "+m.T+" с, ":"")+(m.kind==="seq"?P.fps+" к/с, ":"")+"анимации: "+an.join(", ")+", версия данных "+((j.skeleton&&j.skeleton.spine)||"не указана")+".\n"}
 // the archive for editing in Spine: skeleton .json, images/<name>.png, notes; the same layout for all three kinds
-async function spEditFiles(m,onp){const files=[{name:m.name+".json",data:txt(JSON.stringify(m.json))}];let n=0;
+async function spImageFiles(m,onp){
+  const files=[],seen=new Set();
+  if(m.missing?.length||!m.imgs.length)throw Error("Spine · PNG · "+(spMissText(m)||"images/"));
+  for(const {name} of m.imgs){
+    const key=name.normalize("NFC").toLowerCase();
+    if(!name||name.split("/").some(part=>!part||part==="."||part===".."||/[\\:\x00-\x1f]/.test(part))||seen.has(key))
+      throw Error("Spine · images/"+name+".png");
+    seen.add(key);
+  }
+  const names=new Set(m.imgs.map(im=>im.name));
+  for(const name of SPL.parse(m.json).paths)if(!names.has(name))throw Error("Spine · images/"+name+".png");
+  let n=0;
   for(const im of m.imgs){files.push({name:"images/"+im.name+".png",data:await pngBytes(spCanvas(im.src))});if(++n%8===0){onp&&onp(n,m.imgs.length);await nextFrame()}}
-  files.push({name:"КАК ОТКРЫТЬ В SPINE.txt",data:txt(spNotes(m))});return files}
+  return files;
+}
+async function spEditFiles(m,onp,images){
+  const png=images||await spImageFiles(m,onp);
+  return [{name:m.name+".json",data:txt(JSON.stringify(m.json))},...png,{name:"КАК ОТКРЫТЬ В SPINE.txt",data:txt(spNotes(m))}];
+}
 
 /* ---------- checking an export ---------- */
 // returns problems [{lvl:"err"|"warn",msg}] for a skeleton JSON whose pictures are named in imgs; T — the expected length in seconds, if known

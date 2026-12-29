@@ -44,6 +44,7 @@ const base="http://127.0.0.1:8427/";
   console.log("Library modal, context menu, editor selection and scroll OK");
   await page.click('[data-tab="editor"]');
   await ed.locator(".tabs [data-tab=exp]").click();
+  await ed.locator('[data-type="json"]').click();
   await ed.locator("#spmode").selectOption("engine");
   await ed.locator("#spatl > summary").click();
   const frame=page.frames().find(f=>f.url().includes("/editor/"));

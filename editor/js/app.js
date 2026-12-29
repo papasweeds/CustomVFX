@@ -542,9 +542,9 @@ function zip(files){
     h.setUint32(22,f.data.length,true);h.setUint16(26,nm.length,true);h.setUint16(28,0,true);
     chunks.push(new Uint8Array(h.buffer),nm,f.data);
     const c=new DataView(new ArrayBuffer(46));
-    c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(10,0,true);
+    c.setUint32(0,0x02014b50,true);c.setUint16(4,f.executable?0x0314:20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(10,0,true);
     c.setUint16(12,0,true);c.setUint16(14,0x21,true);c.setUint32(16,crc,true);c.setUint32(20,f.data.length,true);c.setUint32(24,f.data.length,true);
-    c.setUint16(28,nm.length,true);c.setUint32(42,off,true);
+    c.setUint16(28,nm.length,true);if(f.executable)c.setUint32(38,0o100755<<16,true);c.setUint32(42,off,true);
     central.push(new Uint8Array(c.buffer),nm);off+=30+nm.length+f.data.length;
   }
   let csize=0;for(const c of central)csize+=c.length;

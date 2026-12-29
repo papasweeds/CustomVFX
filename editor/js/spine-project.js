@@ -168,13 +168,103 @@ const SpineProject=(()=>{
     m.organized=true;
     return m;
   }
+  // Static hosts cannot run a desktop application. Ship all inputs and an explicit
+  // user-run build step. Only a successful native import can create the project.
+  function builders(name,version){
+    if(!/^[a-zA-Z0-9_-]+$/.test(name)||!/^4\.[23]\.\d+$/.test(version))throw Error("Spine · "+name);
+    const unix=mac=>`#!/bin/bash
+cd -- "$(dirname -- "$0")" || exit 1
+fail() { echo "$1"; read -r -p "Press Enter to close."; exit 1; }
+${mac?`app="/Applications/Spine.app/Contents/MacOS/Spine"
+if [ ! -x "$app" ]; then app="$HOME/Applications/Spine.app/Contents/MacOS/Spine"; fi
+if [ ! -x "$app" ]; then
+  folder=$(osascript -e 'POSIX path of (choose file with prompt "Select Spine.app" of type {"com.apple.application-bundle"})') || exit 1
+  app="$folder/Contents/MacOS/Spine"
+fi`:`app=$(command -v Spine || true)
+if [ ! -x "$app" ]; then app="$HOME/Spine/Spine"; fi
+if [ ! -x "$app" ]; then app="/opt/Spine/Spine"; fi`}
+[ -x "$app" ] || fail "Spine not found. Use Import Data: ${name}.json"
+[ -f "./${name}.json" ] && [ -d images ] || fail "Extract the entire ZIP first."
+[ ! -e "./${name}.spine" ] && [ ! -e "./Game/${name}.skel" ] || fail "Project already exists. Extract to a new folder."
+"$app" -u ${version} -i "./${name}.json" -o "./${name}.spine" -r "${name}" -i "./${name}.spine" -o "./Game" -e binary > Build.log 2>&1 || fail "Spine failed. See Build.log"
+if grep -q 'ERROR:' Build.log; then fail "Spine failed. See Build.log"; fi
+[ -s "./${name}.spine" ] && [ -s "./Game/${name}.skel" ] || fail "Incomplete build. See Build.log"
+echo "Created ${name}.spine and Game/${name}.skel"
+${mac?'open -R "./'+name+'.spine"':''}
+`;
+    const win=`@echo off
+setlocal DisableDelayedExpansion
+pushd "%~dp0" || exit /b 1
+set "app=%ProgramFiles%\\Spine\\Spine.com"
+if not exist "%app%" set "app=%ProgramFiles%\\Spine\\Spine.exe"
+if not exist "%app%" set "app=%LOCALAPPDATA%\\Programs\\Spine\\Spine.exe"
+if not exist "%app%" for %%I in (Spine.com Spine.exe) do if not "%%~$PATH:I"=="" set "app=%%~$PATH:I"
+if not exist "%app%" (
+  echo Spine not found. Use Import Data: ${name}.json
+  goto fail
+)
+if not exist "images\\" goto extract
+if not exist "${name}.json" goto extract
+if exist "${name}.spine" goto exists
+if exist "Game\\${name}.skel" goto exists
+"%app%" -u ${version} -i "${name}.json" -o "${name}.spine" -r "${name}" -i "${name}.spine" -o "Game" -e binary > Build.log 2>&1
+if errorlevel 1 goto error
+findstr /C:"ERROR:" Build.log >nul && goto error
+for %%I in ("${name}.spine" "Game\\${name}.skel") do (
+  if not exist "%%~I" goto error
+  if %%~zI EQU 0 goto error
+)
+echo Created ${name}.spine and Game\\${name}.skel
+explorer.exe /select,"%CD%\\${name}.spine"
+popd
+exit /b 0
+:exists
+echo Project already exists. Extract to a new folder.
+goto fail
+:extract
+echo Extract the entire ZIP first.
+goto fail
+:error
+echo Spine failed. See Build.log
+:fail
+popd
+pause
+exit /b 1
+`;
+    return [{name:"Build-macOS.command",data:txt(unix(true)),executable:true},
+      {name:"Build-Windows.cmd",data:txt(win.replace(/\n/g,"\r\n"))},
+      {name:"Build-Linux.sh",data:txt(unix(false)),executable:true}];
+  }
+  async function kit(m,result,progress){
+    const name=m.name,j=m.json,version=j.skeleton.spine.startsWith("4.3")?"4.3.26":"4.2.43";
+    const files=await spEditFiles(m,progress);
+    files.push(...builders(name,version));
+    for(const f of result.files)if(!f.name.endsWith(".txt"))
+      files.push({name:"Game/"+f.name,data:f.name.endsWith(".json")?gameJSON(j):f.data});
+    files.push({name:"README.txt",data:txt([
+      "CustomVFX · Spine "+version,"",
+      "Распакуйте весь ZIP. Для сборки нужен установленный Spine.",
+      "Дважды нажмите Build-macOS.command или Build-Windows.cmd. Linux — Build-Linux.sh.",
+      "После сборки откройте "+name+".spine рядом с images/. В Game появится .skel.",
+      "Если запуск недоступен, в Spine выберите Import Data → "+name+".json → Save Project.",
+      "Подробности ошибки сборки — в Build.log.","",
+      "Extract the entire ZIP. Requires Spine. Run Build-macOS.command, Build-Windows.cmd or Build-Linux.sh.",
+      "Open "+name+".spine beside images/. Game contains the runtime files. If blocked, use Spine → Import Data → "+name+".json → Save Project.",
+      "See Build.log if conversion fails.","",
+      "Розпакуйте ZIP. З установленим Spine запустіть Build-macOS.command, Build-Windows.cmd або Build-Linux.sh.",
+      "Відкрийте "+name+".spine поруч з images/. Або виберіть Import Data → "+name+".json → Save Project."
+    ].join("\n"))});
+    return zip(files.map(f=>({...f,name:name+"/"+f.name})));
+  }
+  const gameJSON=j=>txt(JSON.stringify({...j,skeleton:{...j.skeleton,images:"../images/"}}));
   async function bundle(m,result){
     const j=m.json,name=m.name,files=[],binary=result.files.find(f=>f.name===name+".skel")?.data;
     if(!binary?.length||!result.project?.length||result.images.length!==m.imgs.length)throw Error("Spine · incomplete project");
     const add=(path,data)=>files.push({name:name+"/"+path,data});
     add(name+".spine",result.project);
     for(const f of result.images)add(f.name,f.data);
-    const data=txt(JSON.stringify(j));
+    add(name+".json",txt(JSON.stringify(j)));
+    const data=gameJSON(j);
     add("Game/"+name+".json",data);
     for(const f of result.files)if(!f.name.endsWith(".txt"))add("Game/"+f.name,f.data);
     const digest=async bytes=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),n=>n.toString(16).padStart(2,"0")).join("");
@@ -202,5 +292,5 @@ const SpineProject=(()=>{
     add("Check.json",txt(JSON.stringify(report,null,2)));
     return zip(files);
   }
-  return {prepare,bundle};
+  return {prepare,bundle,kit};
 })();
