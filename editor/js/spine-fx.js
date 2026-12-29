@@ -5,6 +5,11 @@ const SPFX={};
 function registerSp(m,local){
   const id="s_"+m.id,E=SPFX[m.id]={m,state:local?2:0,K:local||null,poster:null,err:null};
   FX[id]={sp:m.id,grp:m.group||"ui",poster:m.poster??0.4,name:m.name,preset:{sp:m.id,pad:90,soft:14,kOnly:true,kT:1,kSize:1,kGlow:0,kPause:0,kC1:"#3aa0ff",spTint:0,spX:0,spY:0,spBehind:false,spEd:""}};
+  if(m.packed){
+    const lang=()=>{try{return JSON.parse(localStorage.getItem("cvfx.prefs.v1")||"{}").lang}catch{}};
+    FX[id].name=m.labels?.[({en:1,uk:2})[lang()]||0]||m.name;
+    Object.assign(FX[id].preset,{fps:m.fps||30,spEd:JSON.stringify({solo:m.solo})});
+  }
   CTX[id]={P:Object.assign({fx:id,scale:1,fps:30,smooth:true},BASE,FX[id].preset),S:blankS(),dirty:true,poster:true};
   if(!local){const im=new Image();im.onload=()=>{E.poster=im;CTX[id].poster=true};im.src=EFFECTS_BASE+"spine/"+m.id+"/poster.png"}
   return id;
@@ -12,10 +17,36 @@ function registerSp(m,local){
 function loadSp(id){
   // a failed load is tried again a few seconds later, three times at most, and the person hears about it once
   const E=SPFX[id];if(E.state&&!(E.state===3&&(E.tries||0)<3&&Date.now()-(E.failAt||0)>4000))return;E.state=1;E.tries=(E.tries||0)+1;const base=EFFECTS_BASE+"spine/"+id+"/";
-  fetch(base+"skeleton.json").then(r=>{if(!r.ok)throw new Error("skeleton.json: "+r.status);return r.json()}).then(j=>{
-    const K=SPL.parse(j);K.raw=j;K.names=j.slots.map(s=>s.name);
-    return Promise.all([...K.paths].map(p=>new Promise(res=>{const im=new Image();im.onload=()=>{K.img[p]=im;res()};im.onerror=()=>res();im.src=base+"images/"+p.split("/").map(encodeURIComponent).join("/")+".png"})))
-      .then(()=>{spPlace(K);K.bounds=SPL.bounds(K,40);E.K=K;E.state=2;for(const k in FX)if(FX[k].sp===id){CTX[k].dirty=true;CTX[k].poster=true}if(typeof cur!=="undefined"&&FX[cur]&&FX[cur].sp===id&&typeof buildPanel==="function")buildPanel()});
+  const load=async()=>{
+    if(E.m.packed){
+      const response=await fetch(base+"pack.zip");
+      if(!response.ok)throw Error("pack.zip "+response.status);
+      const files=await unzip(await response.arrayBuffer());
+      const find=ext=>Object.keys(files).find(n=>n.endsWith(ext));
+      const j=JSON.parse(new TextDecoder().decode(files[find(".json")]));
+      const K=SPL.parse(j),images=await atlasCut(files,find(".atlas"));
+      for(const path of K.paths){
+        if(!images[path])throw Error(path+".png");
+        K.img[path]=images[path];
+      }
+      K.raw=j;K.names=j.slots.map(s=>s.name);
+      // The authored camera stays still through both clips. Flying objects can start outside it.
+      const {x=0,y=0,width,height}=j.skeleton;
+      K.camera=K.bounds=[x,y,x+width,y+height];
+      return K;
+    }
+    const r=await fetch(base+"skeleton.json");
+    if(!r.ok)throw Error("skeleton.json: "+r.status);
+    const j=await r.json(),K=SPL.parse(j);K.raw=j;K.names=j.slots.map(s=>s.name);
+    await Promise.all([...K.paths].map(p=>new Promise(res=>{const im=new Image();im.onload=()=>{K.img[p]=im;res()};im.onerror=()=>res();im.src=base+"images/"+p.split("/").map(encodeURIComponent).join("/")+".png"})));
+    spPlace(K);K.bounds=SPL.bounds(K,40);return K;
+  };
+  load().then(K=>{
+    E.K=K;E.state=2;E.ed=null;
+    for(const k in FX)if(FX[k].sp===id){CTX[k].dirty=true;CTX[k].poster=true}
+    if(typeof cur!=="undefined"&&FX[cur]?.sp===id&&typeof buildPanel==="function"){
+      ensure(cur);buildPanel();stats();
+    }
   }).catch(e=>{E.state=3;E.err=e;E.failAt=Date.now();if(!E.told&&typeof cur!=="undefined"&&FX[cur]&&FX[cur].sp===id&&typeof toast==="function"){E.told=1;toast("Не удалось загрузить Spine-эффект «"+FX[cur].name+"». Проверьте сеть, я попробую ещё раз.",1)}});
 }
 // A Spine export from loose files, a folder or a .zip: skeleton .json plus pictures — an images folder, loose PNGs or an atlas (.atlas + its PNG pages)
@@ -83,7 +114,7 @@ async function seqRead(files,fallbackName){
 
 // the edits made in the panel live in P.spEd as JSON: {an:{name:{off,sp,sh}},sl:{slot:{hide,c,a}}}
 function spEdits(E){if(E.edSrc!==P.spEd||!E.ed){E.edSrc=P.spEd;let ed={};try{ed=JSON.parse(P.spEd||"{}")||{}}catch(e){}E.ed=ed;const K=E.K;
-    if(K){if(K.skin0==null)K.skin0=K.skin;const want=ed.skin||K.skin0;if(K.setSkin&&want&&want!==K.skin)K.setSkin(want);const sl=[];for(const n in ed.sl||{}){const i=K.names?K.names.indexOf(n):-1,o=ed.sl[n];if(i>=0)sl[i]={hide:!!o.hide,c:o.c?SPL.hex(o.c.replace("#","")+"ff").slice(0,3):null,a:o.a}}E.ov={an:ed.an||{},sl,solo:ed.solo&&K.anims.some(a=>a.name===ed.solo)?ed.solo:null};K.ov=E.ov;E.bnd=E.ov.solo||ed.skin?SPL.bounds(K,40):null}}
+    if(K){if(K.skin0==null)K.skin0=K.skin;const want=ed.skin||K.skin0;if(K.setSkin&&want&&want!==K.skin)K.setSkin(want);const sl=[];for(const n in ed.sl||{}){const i=K.names?K.names.indexOf(n):-1,o=ed.sl[n];if(i>=0)sl[i]={hide:!!o.hide,c:o.c?SPL.hex(o.c.replace("#","")+"ff").slice(0,3):null,a:o.a}}E.ov={an:ed.an||{},sl,solo:ed.solo&&K.anims.some(a=>a.name===ed.solo)?ed.solo:null};K.ov=E.ov;E.bnd=K.camera||((E.ov.solo||ed.skin)?SPL.bounds(K,40):null)}}
   return E.ed}
 function spDur(E){const K=E.K;if(!K)return E.m.duration||2;const edd=spEdits(E),an=edd.an||{};if(E.ov&&E.ov.solo){const A=K.anims.find(a=>a.name===E.ov.solo),o=an[A.name];return Math.max(0.05,A.dur/((o&&o.sp)||1)+((o&&o.sh)||0))}let d=0,any=false;for(const A of K.anims){const o=an[A.name];if(o&&o.off)continue;any=true;d=Math.max(d,A.dur/((o&&o.sp)||1)+((o&&o.sh)||0))}// a skeleton whose animations are all of zero length (a still picture, one key at 0) still plays as a still for the library's length or 1 s
   return any&&d>0?d:K.dur>0?K.dur:(E.m&&E.m.duration)||1}
@@ -103,16 +134,40 @@ function spBake(E){const j=JSON.parse(JSON.stringify(E.K.raw)),ed=spEdits(E),r4=
     if(o.c||o.a!=null){s.color=mul(s.color,o.c,o.a);for(const an in j.animations||{}){const T=j.animations[an].slots&&j.animations[an].slots[n];if(!T)continue;
       (T.rgba||[]).forEach(k=>{k.color=mul(k.color,o.c,o.a)});(T.rgb||[]).forEach(k=>{k.color=mul((k.color||"ffffff")+"ff",o.c,1).slice(0,6)});(T.rgba2||[]).forEach(k=>{k.light=mul(k.light,o.c,o.a)});(T.rgb2||[]).forEach(k=>{k.light=mul((k.light||"ffffff")+"ff",o.c,1).slice(0,6)});if(o.a!=null)(T.alpha||[]).forEach(k=>{k.value=r4((k.value??0)*o.a)})}}}
   return j}
+// Skin a round mesh with the current symbol. Trim only transparent margins, keeping
+// the user's source intact. The editor and per-card library images can be different.
+const spFaces=new WeakMap();
+function spFace(E,src){
+  if(!E.m.face||!src)return;
+  let img=spFaces.get(src);
+  if(!img){
+    const {width:w,height:h}=src,d=src.getContext("2d").getImageData(0,0,w,h).data;
+    let l=w,r=-1,u=h,b=-1;
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(d[(y*w+x)*4+3]>0){
+      l=Math.min(l,x);r=Math.max(r,x);u=Math.min(u,y);b=Math.max(b,y);
+    }
+    if(r<l)img=src;
+    else{
+      img=document.createElement("canvas");img.width=r-l+1;img.height=b-u+1;
+      img.getContext("2d").drawImage(src,-l,-u);
+    }
+    spFaces.set(src,img);
+  }
+  if(E.K.img[E.m.face]!==img){
+    E.K.img[E.m.face]=img;E.K.tint.clear();E.K.tintPx=0;
+  }
+}
 function buildSp(){const E=SPFX[P.sp];E.dur=spDur(E);const d=E.dur*P.kT;S.loop=!(P.kPause>0);S.tail=P.kPause>0?P.kPause:0;S.duration=Math.max(0.2,d+S.tail)}
 function renderSp(ctx,t,s,fw,fh){
   const E=SPFX[P.sp],pad=P.pad,W=S.W,H=S.H,X=(pad+W/2)*s,Y=(pad+H/2)*s;
   if((E.state===0||E.state===3)&&(P.fx===cur||(typeof hov!=="undefined"&&P.fx===hov)))loadSp(P.sp);
   const sym=()=>{if(!P.kOnly){ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over";ctx.drawImage(S.src,pad*s,pad*s,W*s,H*s)}};
   if(E.state!==2){sym();if(E.poster){const m=Math.min(fw,fh)*0.92;ctx.globalAlpha=E.state===1?0.45:1;ctx.drawImage(E.poster,X-m/2,Y-m/2,m,m);ctx.globalAlpha=1}return}
+  spFace(E,S.src);spEdits(E);
   const K=E.K,b=(E.bnd||K.bounds),bw=Math.max(1,b[2]-b[0]),bh=Math.max(1,b[3]-b[1]),k=Math.min((W+2*pad)/bw,(H+2*pad)/bh)*0.96*P.kSize*s;
   const cx=(b[0]+b[2])/2,cy=(b[1]+b[3])/2,ox=P.spX/100*(W+2*pad)*s,oy=P.spY/100*(H+2*pad)*s,te=t/P.kT;
   if(!P.spBehind)sym();
-  spEdits(E);K.ov=E.ov||null;const ED=E.dur||K.dur;
+  K.ov=E.ov||null;const ED=spDur(E);
   if(te<=ED+1e-6){
     const L=layer("SP",fw,fh);L.imageSmoothingEnabled=true;SPL.draw(L,K,Math.min(te,ED),[k,0,0,-k,X+ox-k*cx,Y+oy+k*cy]);
     if(P.spTint>0){const T=layer("SPT",fw,fh);T.drawImage(L.canvas,0,0);T.globalCompositeOperation="color";T.fillStyle=P.kC1;T.fillRect(0,0,fw,fh);T.globalCompositeOperation="destination-in";T.drawImage(L.canvas,0,0);

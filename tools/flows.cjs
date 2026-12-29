@@ -23,10 +23,16 @@ const base="http://127.0.0.1:8427/",errors=[];
  const reserved=[12,29,30,52,53,54,56,58,59,63,64];
  const visible=Object.entries(numbers).filter(([,n])=>!reserved.includes(n));
  const snapshot=await cards.evaluateAll(nodes=>nodes.map(c=>(c.dataset.items||c.dataset.id).split(" ")));
- assert.equal(snapshot.length,210);
- assert.deepEqual(snapshot.filter(a=>a.length>1).map(a=>a.length),[7,10,4,7,3]);
- assert.deepEqual(snapshot.flat().sort(),visible.map(([id])=>id).sort());
  const editor=p.frames().find(f=>f.url().includes("/editor/"));
+ const extras=await editor.evaluate(()=>CVFX_LIB.list().filter(i=>i.collection));
+ assert.equal(snapshot.length,210+extras.length);
+ if(extras.length){
+   await p.locator('[data-source="examples"]').click();
+   assert.equal(await cards.count(),extras.length);
+   await p.locator('.fl-sources [data-source=""]').click();
+ }
+ assert.deepEqual(snapshot.filter(a=>a.length>1).map(a=>a.length),[7,10,4,7,3]);
+ assert.deepEqual(snapshot.flat().sort(),visible.map(([id])=>id).concat(extras.map(i=>i.id)).sort());
  const legacy=Object.keys(numbers).filter(k=>reserved.includes(numbers[k]));
  assert(await editor.evaluate(ids=>ids.every(k=>FX[k].retired&&tiles[k].el.hidden&&$("fx").querySelector('[value="'+k+'"]').hidden),legacy));
  const search=input(p,"fxlib");

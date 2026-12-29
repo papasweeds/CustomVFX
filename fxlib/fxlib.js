@@ -77,7 +77,7 @@
   function retry(){
     lib=loading=null;partial=false;window.fxlibOpen();
   }
-  let source="",pending=new URLSearchParams(location.search).get("bg"),hoverVideo,loading,opening=false;
+  let source=new URLSearchParams(location.search).has("examples")?"examples":"",pending=new URLSearchParams(location.search).get("bg"),hoverVideo,loading,opening=false;
   const deepFx=new URLSearchParams(location.search).get("fx");
   if(!pending&&deepFx?.startsWith("s_bg_"))pending=deepFx.slice(5).replace(/_/g,"-");
   const useBg=it=>it.bg&&source!=="custom";
@@ -325,11 +325,12 @@
     b(t("Открыть в редакторе"),()=>{const it=PVW.it;dlg.close();go(it,null)},"fl-dl pri");b(t("Экспортировать"),()=>{const it=PVW.it;dlg.close();go(it,"exp")});
     const sb=b(t("Добавить свой символ…"),()=>pickSym(PVW.it)),rb=b(t("Убрать свой символ"),()=>setSym(PVW.it,null),"fl-dl fl-warn");
     const extra=el("div"),note=el("div","fl-note");note.setAttribute("role","status");
-    dlg.append(top,stage,meta,act,extra,note);document.body.appendChild(dlg);
+    const clips=el("div","fl-clips");clips.hidden=true;
+    dlg.append(top,stage,clips,meta,act,extra,note);document.body.appendChild(dlg);
     dlg.addEventListener("click",e=>{if(e.target===dlg)dlg.close()});
     dlg.addEventListener("keydown",e=>{if(e.target.tagName==="INPUT"||e.target.tagName==="SELECT")return;if(e.key==="ArrowLeft"){e.preventDefault();step(-1)}else if(e.key==="ArrowRight"){e.preventDefault();step(1)}});
     dlg.addEventListener("close",()=>{if(dlg.open)return;setAddress(null);BG.stop(dlg._ui.video);dlg._ui.video=null;cancelAnimationFrame(praf);PVW=null;pump()});
-    dlg._ui={nm,num,hide,star,cv,cat,kd,sb,rb,pv,nx,x,stage,extra,act,note}}
+    dlg._ui={clips,nm,num,hide,star,cv,cat,kd,sb,rb,pv,nx,x,stage,extra,act,note}}
   function order(){
     const list=fx.filter(shown);
     if(mode!=="sections"){
@@ -343,6 +344,8 @@
     updateHide(it);U.star.setAttribute("aria-pressed",favorites.has(it.id));U.nm.value=nameOf(it);U.cat.textContent="";cats().forEach(c=>{const o=el("option",null,catName(c.id));o.value=c.id;U.cat.appendChild(o)});U.cat.value=catOf(it.id);
     const K=KIND[it.kind]||KIND.code;U.kd.textContent=t(K[0]);U.kd.className="fl-dk "+K[1];U.sb.textContent=SYMS[it.id]?t("Заменить свой символ…"):t("Добавить свой символ…");U.rb.hidden=!SYMS[it.id];
     U.pv.hidden=U.nx.hidden=order().length<2;if(!dlg.open){dlg.showModal();U.x.focus()}else if(document.activeElement===U.nm)U.x.focus();
+    U.clips.hidden=true;U.clips.replaceChildren();
+    U.sb.hidden=!!it.collection&&!it.face;
     BG.stop(U.video);U.video=null;U.note.textContent="";dlg.scrollTop=0;
     U.cv.hidden=U.act.hidden=!!useBg(it);U.extra.hidden=!useBg(it);
     dlg.classList.toggle("fl-source",!!useBg(it));
@@ -361,7 +364,22 @@
     const A=api();try{
       if(!A)throw Error();
       await symReady(it.id).catch(()=>{});if(!await A.load(it.id,retrySource))throw Error();
-    }catch(e){if(PVW===me)U.note.replaceChildren(UIX.notice(UIX.t("badMedia"),"retry",()=>openPv(it,true)));return}if(PVW!==me)return;me.live=true;cancelAnimationFrame(praf);const t0=performance.now();
+    }catch(e){if(PVW===me)U.note.replaceChildren(UIX.notice(UIX.t("badMedia"),"retry",()=>openPv(it,true)));return}if(PVW!==me)return;me.live=true;cancelAnimationFrame(praf);let t0=performance.now();
+    if(it.collection){
+      const clips=A.clips(it.id);
+      for(const clip of clips){
+        const label=clip.name.startsWith("idle")?["Покой","Idle","Спокій"]:
+          it.keywords.includes("shot")?["Выстрел","Shot","Постріл"]:["Активация","Activate","Активація"];
+        const b=el("button","fl-dl",localized(label));b.type="button";b.title=clip.name;
+        b.setAttribute("aria-pressed",clip.active);
+        b.onclick=()=>{
+          A.playClip(it.id,clip.name);t0=performance.now();
+          for(const node of U.clips.children)node.setAttribute("aria-pressed",node===b);
+        };
+        U.clips.append(b);
+      }
+      U.clips.hidden=!clips.length;
+    }
     const loop=now=>{if(PVW!==me)return;try{A.frame(it.id,(now-t0)/1000,cv)}catch(e){return}praf=requestAnimationFrame(loop)};praf=requestAnimationFrame(loop)}
   // ---- right-click menu
   let mOpen=null,mAt={id:"",t:0};function menuOff(back){if(menu){menu.remove();menu=null;if(back&&mOpen&&document.body.contains(mOpen))mOpen.focus();mOpen=null}}
@@ -376,7 +394,7 @@
     }else{
     item(t("Открыть в редакторе"),()=>go(it,null));item(t("Экспортировать"),()=>go(it,"exp"))}
     item(t("Переименовать"),()=>{const c=[...host.querySelectorAll(".fl-card")].find(c=>c.dataset.id===it.id);if(c&&!c.dataset.items&&window.cvfxRename)cvfxRename(c.querySelector(".fl-t"),nameOf(it),v=>renameFx(it,v));else openPv(it)});
-    if(!useBg(it))item(SYMS[it.id]?t("Заменить свой символ…"):t("Добавить свой символ…"),()=>pickSym(it));
+    if(!useBg(it)&&(!it.collection||it.face))item(SYMS[it.id]?t("Заменить свой символ…"):t("Добавить свой символ…"),()=>pickSym(it));
     if(!useBg(it)&&SYMS[it.id])item(t("Убрать свой символ"),()=>setSym(it,null),"fl-warn");
     item(hideLabel(it),()=>toggleHidden(it));
     document.body.appendChild(menu);const r=menu.getBoundingClientRect();menu.style.left=Math.max(8,Math.min(x,innerWidth-r.width-8))+"px";menu.style.top=Math.max(8,Math.min(y,innerHeight-r.height-8))+"px";menu.querySelector("button").focus();
@@ -541,12 +559,12 @@
   const shown=i=>{
     if(omitted.has(i.id)!==(mode==="hidden"))return false;
     if(onlyFav&&!favorites.has(i.id))return false;
-    if(source==="custom"&&i.bg&&!i.variant||source==="bg"&&!i.bg||kind&&i.kind!==kind)return false;
+    if(source==="examples"&&!i.collection||source==="custom"&&(i.collection||i.bg&&!i.variant)||source==="bg"&&!i.bg||kind&&i.kind!==kind)return false;
     if(!q.trim())return true;
     if(/^#\d+$/.test(q.trim()))return numbers.get(i.id)===Number(q.trim().slice(1));
     const key=shortcut(q.trim());
     if(/^(?:[macb]\d+|3d\d+|6[abvgde])$/.test(key))return shortcut(i.name.split(" · ")[0])===key;
-    const d=i.bg,hay=norm([...(familyOf.get(i.id)?.slice(0,3)||[]),nameOf(i),i.name,i.id,catName(catOf(i.id)),d&&"BoneGyre",d?.cat,d?.desc,d?.json,
+    const d=i.bg,hay=norm([...(familyOf.get(i.id)?.slice(0,3)||[]),nameOf(i),i.name,i.id,i.keywords,i.collection,catName(catOf(i.id)),d&&"BoneGyre",d?.cat,d?.desc,d?.json,
       d?.events.join(" "),d?.anims.map(a=>a.name).join(" ")].join(" "));
     return norm(q).split(" ").every(part=>hay.includes(part));
   };
@@ -559,13 +577,23 @@
     total.textContent=groups?groups.length:cats().reduce((sum,c)=>sum+(full&&full!==c.id?0:packs(list.filter(i=>catOf(i.id)===c.id)).length),0);
     total.title=localized(["Карточки","Cards","Картки"])+" · "+total.textContent;
     total.setAttribute("aria-label",total.title);
+    host.classList.toggle("fl-examples",source==="examples");
     host.classList.toggle("fl-bg",source==="bg");
     if(full&&!cats().some(c=>c.id===full))full=null;body.classList.toggle("fl-one",!!full);
     if(mode!=="sections"){
       if(list.length){
-        const grid=el("div","fl-grid");
-        groups.forEach(items=>grid.append(packCard(items)));
-        body.append(grid);
+        if(source==="examples"&&mode==="grid"){
+          for(const name of new Set(list.map(i=>i.collection))){
+            const grid=el("div","fl-grid"),section=el("section","fl-collection");
+            section.append(el("h3",null,name),grid);
+            for(const it of list)if(it.collection===name)grid.append(card(it));
+            body.append(section);
+          }
+        }else{
+          const grid=el("div","fl-grid");
+          groups.forEach(items=>grid.append(packCard(items)));
+          body.append(grid);
+        }
       }
     }else cats().forEach(c=>{const its=packs(list.filter(i=>catOf(i.id)===c.id));if(!its.length&&c.id!==full)return;
       const ico=ICO[c.id]||ICO.all;
@@ -588,9 +616,19 @@
     const sel=el("select");sel.setAttribute("aria-label",t("Все типы"));[["",t("Все типы")],["spine","Spine"],["json",t("Наборные (JSON)")],["code",t("Встроенные")]].forEach(([v,l])=>{const o=el("option",null,l);o.value=v;sel.appendChild(o)});sel.value=kind;sel.onchange=()=>{kind=sel.value;full=null;draw();jump(0)};
     dlEl=el("button","fl-dl",t("Скачать раскладку"));dlEl.type="button";dlEl.onclick=download;tools.append(inp,sel,dlEl);dlBtn();
     const toggle=el("div","rf-chips fl-sources");
-    for(const [id,label,count] of [["",BG.t("all"),fx.length],["custom","CustomVFX",fx.filter(i=>!i.bg||i.variant).length],["bg","BoneGyre",BG.total]]){
+    const examples=fx.filter(i=>i.collection);
+    if(!examples.length&&source==="examples")source="";
+    const choices=[["",BG.t("all"),fx.length],["custom","CustomVFX",fx.filter(i=>!i.collection&&(!i.bg||i.variant)).length]];
+    if(examples.length)choices.push(["examples",localized(["Примеры","Examples","Приклади"]),examples.length]);
+    if(BG.total)choices.push(["bg","BoneGyre",BG.total]);
+    for(const [id,label,count] of choices){
       const b=el("button",null,label);b.append(el("i",null,count));b.type="button";b.setAttribute("aria-pressed",source===id);
-      b.onclick=()=>{source=id;full=null;kind="";build();jump(0);host.querySelector(".fl-sources [aria-pressed=true]").focus()};
+      b.dataset.source=id;
+      b.onclick=()=>{
+        const u=new URL(location.href);
+        if(id==="examples"){u.searchParams.set("examples","1");q="";onlyFav=false;mode="grid"}
+        else u.searchParams.delete("examples");
+        history.replaceState(null,"",u);source=id;full=null;kind="";build();jump(0);host.querySelector(".fl-sources [aria-pressed=true]").focus()};
       toggle.append(b);
     }
     const folder=el("button","fl-dl fl-folder");folder.title=BG.root+" · "+BG.t("local");
@@ -605,7 +643,8 @@
     density.onclick=()=>{compact=!compact;setDensity();try{localStorage.setItem("cvfx.compact",compact?"1":"0")}catch{}};
     setDensity();
     tools.append(fav,density);
-    if(BG.total){tools.prepend(toggle);tools.append(folder)}
+    if(BG.total||examples.length)tools.prepend(toggle);
+    if(BG.total)tools.append(folder)
     tools.append(UIX.exchange("fxlib",KEY,()=>({state:ST,items:fx,cats:cats()}),next=>{ST=next;build()}));
     const view=el("select","fl-view");
     view.setAttribute("aria-label",UIX.t("view"));
@@ -628,7 +667,7 @@
     draw();folderLabel();jump(keep);
     if(pending&&!partial){
       const it=fx.find(i=>i.bg?.id===pending);pending=null;
-      if(it){if(source==="custom"){source="";build()}openPv(it)}
+      if(it){if(source==="custom"||source==="examples"){source="";build()}openPv(it)}
       else{setAddress(null);toast(UIX.t("unknown"))}
     }
   }

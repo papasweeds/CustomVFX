@@ -19,6 +19,7 @@ async function spModel(kind){ensure(cur); // a change made this frame is rebuilt
   const f=FX[P.fx];
   kind=kind||(f.sp?"sp":spSeqOn()?"seq":"bones");
   if(kind==="sp"){const E=SPFX[f.sp],K=E&&E.K;if(!K||!K.raw)throw new Error("Эффект ещё загружается");const nm=clean(f.name)||"effect",imgs=[],ph=[];
+    spFace(E,S.src);
     for(const p in K.img){const im=K.img[p];if(im)(im._ph?ph:imgs).push({name:p,src:im})}
     return{kind,name:nm,file:nm+"_spine",json:(j=>{if(j.skeleton)j.skeleton.images="./images/";if(P.kPause>0)for(const an of Object.keys(j.animations||{})){let mx=0;const w=v=>{if(Array.isArray(v)){for(const k of v)if(k&&typeof k==="object"){if(typeof k.time==="number"&&k.time>mx)mx=k.time;for(const q in k)if(q!=="curve"&&typeof k[q]==="object")w(k[q])}}else if(v&&typeof v==="object")for(const q in v)w(v[q])};w(j.animations[an]);
         const one={animations:{[an]:j.animations[an]},bones:j.bones};spPadEnd(one,Math.round((mx+P.kPause)*1e4)/1e4)}return j})(spBake(E)),imgs,ph,missing:ph.map(i=>i.name),T:null,slots:K.names?K.names.length:0,rigid:0}}
@@ -170,6 +171,17 @@ function packPages(items,max,pad){const pages=[],ord=items.slice().sort((a,b)=>M
 function trimImg(src){const c0=spCanvas(src),w=c0.width,h=c0.height,d=c0.getContext("2d",{willReadFrequently:true}).getImageData(0,0,w,h).data;let x0=w,y0=h,x1=-1,y1=-1;
   for(let y=0,p=3;y<h;y++)for(let x=0;x<w;x++,p+=4)if(d[p]){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
   if(x1<0){x0=y0=0;x1=y1=0}const tw=x1-x0+1,th=y1-y0+1;let c=c0;if(tw!==w||th!==h){c=mk(tw,th);c.getContext("2d").drawImage(c0,-x0,-y0)}return{c,ox:x0,oy:h-y1-1,ow:w,oh:h,w:tw,h:th}}
+// A local rig can contain regions wider than the user's usual page. Do not persist
+// the temporary minimum when switching between the engine and edit archives.
+function spPageLimit(){
+  const pg=$("sppage"),m=SPFX[FX[cur]?.sp]?.m;
+  if(!pg)return;
+  const preferred=pg.dataset.preferred||pg.value;
+  pg.dataset.preferred=preferred;
+  const min=m?.minPage||0;
+  for(const option of pg.options)option.disabled=+option.value<min;
+  pg.value=String(Math.max(+preferred,min));
+}
 const spPrefs=()=>{const v=k=>{const e=document.getElementById(k);return e?e:null};return{mode:(v("spmode")||{}).value||"edit",page:+((v("sppage")||{}).value||2048),pma:!!(v("sppma")||{}).checked,png8:png8On()}};
 // "for the engine": skeleton .json + .atlas + PNG pages (name.png, name_2.png, …), the layout every Spine runtime loads
 // pictures that never loaded: a runtime refuses an atlas without their regions, so the engine export stops; the viewer check draws the pink stand-ins
@@ -199,7 +211,7 @@ $("ex_spine").onclick=()=>run(async()=>{const m=await spModel(),o=spPrefs();
 (()=>{const mo=$("spmode"),pg=$("sppage"),pm=$("sppma"),card=$("ex_spine");if(!mo)return;
   const p8=$("png8"),load=()=>{try{const s=JSON.parse(localStorage.getItem("cvfx.spout.v1")||"{}");if(s.mode)mo.value=s.mode;if(s.page)pg.value=String(s.page);pm.checked=!!s.pma;if(p8)p8.checked=!!s.png8}catch(e){}},
     sync=()=>{const en=mo.value==="engine";$("spatl").hidden=!en;card.querySelector("small").textContent=en?"JSON + атлас":"JSON + images";card.title=en?"Spine для движка: skeleton .json, .atlas и упакованные PNG-страницы":"Spine для правки: skeleton .json и папка images — открывается через Import Data";
-      try{localStorage.setItem("cvfx.spout.v1",JSON.stringify({mode:mo.value,page:+pg.value,pma:pm.checked,png8:!!(p8&&p8.checked)}))}catch(e){}};
+      try{localStorage.setItem("cvfx.spout.v1",JSON.stringify({mode:mo.value,page:+(pg.dataset.preferred||pg.value),pma:pm.checked,png8:!!(p8&&p8.checked)}))}catch(e){}};
   const targets=document.querySelectorAll(".export-for button");
   function group(mode){
     const ids=mode==="edit"?["spine","gif","video"]:["spine","sheet","dev","json"];
@@ -208,4 +220,4 @@ $("ex_spine").onclick=()=>run(async()=>{const m=await spModel(),o=spPrefs();
   }
   targets.forEach(b=>b.onclick=()=>{const mode=b.dataset.for;if(mode!=="all"){mo.value=mode;sync()}group(mode)});
   group("all");
-  load();sync();mo.onchange=()=>{sync();group("all")};pg.onchange=pm.onchange=sync;if(p8)p8.addEventListener("change",sync)})();
+  load();spPageLimit();sync();mo.onchange=()=>{sync();group("all")};pg.onchange=()=>{pg.dataset.preferred=pg.value;sync()};pm.onchange=sync;if(p8)p8.addEventListener("change",sync)})();

@@ -162,3 +162,18 @@
 }
 #fxlib.fl-compact .fl-stack{left:3px;bottom:4px;padding:3px 4px;font-size:9px}
 #fxlib.fl-compact .fl-stack:before{display:none}
+
+/* Optional Spine collections with two independent clips per rig. */
+.fl-clips:not([hidden]){display:flex;justify-content:center;gap:6px;padding:8px}
+.fl-clips .fl-dl{min-width:106px;justify-content:center}
+.fl-clips .fl-dl[aria-pressed=true]{border-color:var(--acc);color:var(--acc);background:color-mix(in srgb,var(--acc) 10%,var(--field))}
+.fl-dlg .fl-da button[hidden]{display:none}
+#fxlib .fl-collection{min-width:0}
+#fxlib .fl-collection h3{margin:8px 0 12px;font-size:16px}
+#fxlib .fl-collection+.fl-collection{margin-top:24px;padding-top:14px;border-top:1px solid var(--line)}
+#fxlib:not(.fl-compact) .fl-collection .fl-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,clamp(152px,17vw,224px)),1fr))}
+@media(max-width:600px){
+  #fxlib .fl-sources:has([data-source="examples"]){flex-wrap:wrap;height:auto;border-radius:12px}
+  #fxlib .fl-sources:has([data-source="examples"]) button{flex:1 1 42%}
+  #fxlib:not(.fl-compact) .fl-collection .fl-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}

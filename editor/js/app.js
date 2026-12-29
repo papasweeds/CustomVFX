@@ -62,7 +62,7 @@ function drawTile(k,t){
   const b=tbuf.getContext("2d");b.setTransform(1,0,0,1,0,0);b.clearRect(0,0,fw,fh);render(b,rt(t),ts);
   x.clearRect(0,0,TILE,TILE);x.drawImage(tbuf,(TILE-fw)>>1,(TILE-fh)>>1);
 }
-function selectFx(k){if(!own(FX,k))return;if(typeof histRec==="function"&&histT)histRec();tick.err=0;edit=null;cur=k;ensure(k);PL.t=0;PL.hold=0;$("fx").value=k;$("fxname").textContent=FX[k].name;fitScale();buildPanel();stats();fit();for(const f in tiles)tiles[f].el.classList.toggle("on",f===k);pList();
+function selectFx(k){if(!own(FX,k))return;if(typeof histRec==="function"&&histT)histRec();tick.err=0;edit=null;cur=k;if(typeof spPageLimit==="function")spPageLimit();ensure(k);PL.t=0;PL.hold=0;$("fx").value=k;$("fxname").textContent=FX[k].name;fitScale();buildPanel();stats();fit();for(const f in tiles)tiles[f].el.classList.toggle("on",f===k);pList();
   try{history.replaceState(null,"","#"+k);if(parent!==window)parent.postMessage({cvfx:"fx",id:k},location.origin)}catch(e){}if(typeof histRec==="function")histRec()}
 const GALG=[["Основные","Основные эффекты"],["Огонь","Мультяшный огонь"],["Движение","Движение символа"],["3D","Псевдо-3D"],["Боевые","Боевые VFX — вихри, молния, руны, удары"],["Орбы","Магические орбы — циклы"],["UI и удары","UI и удары — взрывы, дым, баффы, рамки"],["Загруженные","Загруженные из файла"]];
 const galGroup=k=>FX[k].kit||FX[k].sp?({combat:4,orb:5,ui:6}[FX[k].grp]??7):FX[k].toon?1:FX[k].tf?(FX[k].name[0]==="3"?3:2):0;
@@ -935,7 +935,15 @@ const spSeqOn=()=>!(FX[P.fx].sp||(FX[P.fx].spine&&!revOn()&&!$("spSeq").checked)
 // viewerFiles() — the current effect as a Spine runtime loads it (skeleton .json + packed .atlas) — lives in spine-out.js
 // "Check": the Spine export of the current effect is built and opened straight away by our own Spine player, from the very files that would be saved
 $("slotBtn").onclick=()=>run(async()=>{use(cur);const src=FX[cur].name,from=cur,t0=PL.t,v=await viewerFiles(),files={};v.files.forEach(f=>{files[f.name]=f.data});const sp=await spRead(files,v.name);if(!sp)throw new Error("выгрузка не прочиталась как скелет Spine");
-  const K=await spBuild(sp.j,sp.bytes),id=registerSp({id:"chk_"+Date.now().toString(36),name:"Проверка · "+src,duration:K.dur,group:"user"},K);CTX[id].P.kOnly=true;addLocalTile(id);CHK={src:from,id};PL.t=Math.min(t0,S.duration);
+  const K=await spBuild(sp.j,sp.bytes),id=registerSp({id:"chk_"+Date.now().toString(36),name:"Проверка · "+src,duration:K.dur,group:"user"},K);CTX[id].P.kOnly=true;
+  const sourceRig=SPFX[FX[from]?.sp];
+  if(sourceRig?.m.packed){
+    const selected=sourceRig.ov?.solo;
+    if(selected)CTX[id].P.spEd=JSON.stringify({solo:selected});
+    K.camera=K.bounds=sourceRig.K.camera;
+    SPFX[FX[id].sp].m.minPage=sourceRig.m.minPage;
+  }
+  addLocalTile(id);CHK={src:from,id};PL.t=Math.min(t0,S.duration);
   return "выгрузка открыта нашим Spine-плеером — "+sp.anims+" аним., слотов "+sp.slots+", картинок "+Object.keys(sp.bytes).length+" из "+sp.total+(sp.lost.length?" (не хватает: "+sp.lost.slice(0,3).join(", ")+")":"")+". Клавиша B — переключиться на эффект и обратно в тот же момент"},"проверка Spine");
 // B flips between the effect and its export check at the same moment of time, so the two can be compared frame by frame
 let CHK=null;

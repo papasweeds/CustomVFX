@@ -36,8 +36,23 @@
     const x=c.getContext("2d",{willReadFrequently:true});x.imageSmoothingQuality="high";x.drawImage(bm,0,0,c.width,c.height);
     const o={src:c,W:c.width,H:c.height,K:Math.max(0.25,Math.max(c.width,c.height)/366),stamp:performance.now()};prepSym(o);SYM[k]=o;delete LC[k]}
   const vOf=k=>{let h=2166136261;const s=JSON.stringify([FX[k].preset||null,FX[k].sp||"",FX[k].kit||"",FX[k].kit&&KIT[FX[k].kit]?[KIT[FX[k].kit].d,KIT[FX[k].kit].loop,KIT[FX[k].kit].L]:null]);for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0).toString(36)};
+  const example=k=>SPFX[FX[k].sp]?.m;
   window.CVFX_LIB={
-    list:()=>Object.keys(FX).filter(k=>!FX[k].retired).map(k=>({id:k,name:FX[k].name,kind:kindOf(k),sp:FX[k].sp||"",poster:FX[k].poster||0.5,v:vOf(k)})),
+    clips(k){
+      const E=SPFX[FX[k]?.sp];
+      if(!E?.K||!E.m.packed)return [];
+      const ed=JSON.parse(CTX[k].P.spEd||"{}");
+      return E.K.anims.map(a=>({name:a.name,active:a.name===ed.solo}));
+    },
+    playClip(k,name){
+      if(!this.clips(k).some(a=>a.name===name))return;
+      for(const c of [CTX[k],LC[k]])if(c){
+        const ed=JSON.parse(c.P.spEd||"{}");ed.solo=name;
+        c.P.spEd=JSON.stringify(ed);c.dirty=c.poster=true;
+      }
+      if(cur===k){ensure(k);PL.t=0;PL.hold=0;buildPanel();stats()}
+    },
+    list:()=>Object.keys(FX).filter(k=>!FX[k].retired).map(k=>({id:k,name:FX[k].name,collection:example(k)?.collection,keywords:example(k)?.keywords,face:example(k)?.face,kind:kindOf(k),sp:FX[k].sp||"",poster:FX[k].poster||0.5,v:vOf(k)})),
     load,frame,setSym,
     async source(id,name,files,download){
       const sp=await spRead(files,name);
