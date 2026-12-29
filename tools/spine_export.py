@@ -92,6 +92,28 @@ def settings(o):
     return cfg
 
 
+def archive(out, cfg):
+    # Spine uses both Effect2.png and Effect_2.png. Only ship pages
+    # referenced by this atlas and fail the whole export if one is missing.
+    names = ['Effect'+cfg['extension']]
+    if 'packAtlas' in cfg:
+        names.append('Effect.atlas')
+        atlas = out/names[-1]
+        check(atlas.is_file() and not atlas.is_symlink())
+        for page in re.split(r'\n[ \t]*\n+', atlas.read_text(encoding='utf-8-sig').strip()):
+            name = page.split('\n', 1)[0].strip()
+            check(re.fullmatch(r'Effect(?:_?\d+)?\.png', name) and name not in names)
+            names.append(name)
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, 'w') as z:
+        for name in names:
+            f = out/name
+            check(f.is_file() and not f.is_symlink() and f.stat().st_size > 0)
+            check(buf.tell()+f.stat().st_size <= LIMIT*2)
+            z.write(f, name)
+    return buf.getvalue()
+
+
 def convert(data):
     with tempfile.TemporaryDirectory(prefix='customvfx-') as temp:
         root = Path(temp).resolve()
@@ -106,17 +128,7 @@ def convert(data):
         log = result.stdout
         if result.returncode or b'ERROR:' in log:
             raise ValueError('pack' if b'packing' in log.lower() else 'spine')
-        out = root/'out'
-        check((out/('Effect'+cfg['extension'])).is_file())
-        if o['pack']:
-            check((out/'Effect.atlas').is_file() and any(out.glob('*.png')))
-        buf = io.BytesIO()
-        with zipfile.ZipFile(buf, 'w') as z:
-            for f in out.iterdir():
-                if re.fullmatch(r'Effect(?:\d+)?\.(?:json|skel|atlas|png)', f.name) and not f.is_symlink():
-                    check(buf.tell()+f.stat().st_size <= LIMIT*2)
-                    z.write(f, f.name)
-        return buf.getvalue(), log.count(b'WARNING:')
+        return archive(root/'out', cfg), log.count(b'WARNING:')
 
 
 def handle(h, post=False):

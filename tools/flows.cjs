@@ -9,6 +9,7 @@ const base="http://127.0.0.1:8427/",errors=[];
    p.setDefaultTimeout(10000);
    await p.addInitScript(()=>{try{localStorage.setItem("cvfx.prefs.v1",'{"setup":1,"tour":1}')}catch{}});
    p.on("pageerror",e=>{errors.push(e.message);console.error(e.message)});
+   await p.route("**/api/spine",r=>r.abort());
    await p.route("https://**",r=>{if(r.request().url().includes("microlink"))errors.push("automatic lookup");return r.abort()});
    return p;
  }

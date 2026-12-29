@@ -13,6 +13,7 @@ const SpineDownload=(()=>{
   const formats={json:"JSON",binary:"Binary",html:"HTML",gif:"GIF",video:t("Видео","Video","Відео"),
     sheet:t("Лист","Sheet","Аркуш"),particles:t("Частицы","Particles","Частинки"),dev:t("Пакет","Bundle","Пакет")};
   function select(type){
+    clearAtlasView();
     opt.type=type;
     saved[group]=type;
     if(type==="binary"&&opt.mode!=="engine")field("mode").value=opt.mode="engine";
@@ -21,7 +22,7 @@ const SpineDownload=(()=>{
     sync();
   }
   const pick=(k,label,items)=>`<label class="xp-row"><span>${label}</span><select id="${ids[k]||"xp-"+k}">${items.map(([v,n])=>`<option value="${v}">${n}</option>`).join("")}</select></label>`;
-  const flag=(k,label,tip="")=>`<label class="chk" title="${tip}"><input type="checkbox" id="${ids[k]||"xp-"+k}"><span>${label}</span></label>`;
+  const flag=(k,label)=>`<label class="chk"><input type="checkbox" id="${ids[k]||"xp-"+k}"><span>${label}</span></label>`;
   const number=(k,n,min,max)=>`<input id="xp-${k}" class="txt" type="number" required min="${min}" max="${max}" aria-label="${n}">`;
   const pair=(title,x,y,min,max)=>`<div class="xp-pair"><span>${title}</span>${number(x,title+" X",min,max)} × ${number(y,title+" Y",min,max)}</div>`;
   const unavailable=()=>t("Запустите CustomVFX локально со Spine","Start CustomVFX locally with Spine","Запустіть CustomVFX локально зі Spine");
@@ -33,7 +34,8 @@ const SpineDownload=(()=>{
     $("sp-options").innerHTML=`
       <label class="xp-row"><span>${t("Имя файла","File name","Ім’я файлу")}</span><input class="txt" id="xp-file" maxlength="90"></label>
       <div id="xp-data">
-      ${pick("mode",t("Текстуры","Textures","Текстури"),[["edit",t("Папка images","Images folder","Тека images")],["engine",t("Атлас","Atlas","Атлас")],["raw",t("Без текстур","No textures","Без текстур")]])}
+      ${pick("mode",t("Текстуры","Textures","Текстури"),[["edit",t("Отдельные PNG","Separate PNGs","Окремі PNG")],["engine",t("Общий атлас","Shared atlas","Спільний атлас")],["raw",t("Без текстур","No textures","Без текстур")]])}
+      <p id="xp-textures" class="hint" aria-live="polite"></p>
       <details><summary>${t("Дополнительно","Advanced","Додатково")}</summary>
       ${pick("version",t("Версия","Version","Версія"),[["auto","Auto"],["4.2","4.2"],["4.3","4.3"]])}
       ${flag("pretty",t("JSON с отступами","Pretty print JSON","JSON з відступами"))}
@@ -45,19 +47,33 @@ const SpineDownload=(()=>{
       ${pick("clip",t("Анимация","Animation","Анімація"),[])}
       <label class="xp-row"><span>${t("Фон","Background","Тло")}</span><input id="xp-background" type="color"></label>
       <div class="xp-flags">${flag("controls",t("Управление","Controls","Керування"))}${flag("debug",t("Сетка / Debug","Mesh / debug","Сітка / Debug"))}${flag("component","Web Component")}</div></div>`;
-    $("sp-pack").innerHTML=`<details id="spatl"><summary><span>Texture Packer</span><small id="xp-summary"></small></summary>
+    $("sp-pack").innerHTML=`<details id="spatl"><summary><span>${t("Упаковка атласа","Texture Packer","Пакування атласу")}</span><small id="xp-summary"></small></summary>
       ${pick("format",t("Формат","Format","Формат"),[["png","PNG"],["webp","WebP"]])}
-      ${pick("packing",t("Упаковка","Packing","Пакування"),[["rectangles","Rectangles"],["polygons","Polygons"]])}
-      <p class="hint" id="xp-hull">${t("По контуру сетки. У обычных спрайтов остаётся прямоугольник.","Uses mesh hulls. Regions stay rectangular.","За контуром сітки. Звичайні спрайти залишаються прямокутними.")}</p>
+      ${pick("packing",t("Способ","Packing","Спосіб"),[["rectangles",t("Прямоугольники","Rectangles","Прямокутники")],["polygons",t("Полигоны","Polygons","Полігони")]])}
+      <p class="hint" id="xp-hull"></p>
       ${pair(t("Мин. Ш × В","Min W × H","Мін. Ш × В"),"minWidth","minHeight",1,8192)}
       ${pair(t("Макс. Ш × В","Max W × H","Макс. Ш × В"),"maxWidth","maxHeight",1,8192)}
-      <div class="xp-flags">${flag("stripWhitespaceX","Strip X","Strip whitespace X")}${flag("stripWhitespaceY","Strip Y","Strip whitespace Y")}
-      ${flag("rotation","Rotation")}${flag("alias","Alias")}${flag("ignoreBlankImages","Ignore blank images")}</div>
+      <div class="xp-trim">
+        <span>${t("Срезать пустые края","Trim transparent edges","Обрізати прозорі краї")}</span>
+        ${flag("stripWhitespaceX", "X")}${flag("stripWhitespaceY", "Y")}
+      </div>
+      ${flag("rotation",t("Разрешить поворот на 90°","Allow 90° rotation","Дозволити поворот на 90°"))}
+      ${flag("alias",t("Объединять дубликаты","Merge identical images","Об’єднувати дублікати"))}
+      ${flag("ignoreBlankImages",t("Пропускать пустые картинки","Skip blank images","Пропускати порожні зображення"))}
       <details><summary>${t("Отступы и альфа","Padding and alpha","Відступи й альфа")}</summary>
-      ${pair("Padding","paddingX","paddingY",0,64)}
-      <label class="xp-row"><span>Alpha threshold</span>${number("alphaThreshold","Alpha threshold",0,254)}</label>
-      ${flag("edgePadding","Edge padding")}${flag("pma","Premultiplied alpha")}
+      ${pair(t("Зазор X / Y","Gap X / Y","Проміжок X / Y"),"paddingX","paddingY",0,64)}
+      <label class="xp-row"><span>${t("Порог альфа","Alpha threshold","Поріг альфа")}</span>${number("alphaThreshold",t("Порог альфа","Alpha threshold","Поріг альфа"),0,254)}</label>
+      ${flag("edgePadding",t("Отступ по краям листа","Pad page edges","Відступ по краях аркуша"))}${flag("pma",t("Умножить цвет на альфа (PMA)","Premultiply alpha (PMA)","Помножити колір на альфа (PMA)"))}
       </details></details><p class="hint" id="xp-local"></p>`;
+    const preview=document.createElement("details");
+    preview.id="xp-atlas-view";preview.hidden=true;
+    $("msg").after(preview);
+    $("delivery").addEventListener("input",clearAtlasView);
+    field("mode").setAttribute("aria-describedby","xp-textures");
+    field("packing").setAttribute("aria-describedby","xp-hull");
+    field("stripWhitespaceX").setAttribute("aria-label",t("Срезать слева и справа","Trim left and right","Обрізати ліворуч і праворуч"));
+    field("stripWhitespaceY").setAttribute("aria-label",t("Срезать сверху и снизу","Trim top and bottom","Обрізати згори й знизу"));
+    $("spSeq").addEventListener("change",sync);
     $("pack").nextElementSibling.textContent=t("Обрезать пустые края","Trim frames","Обрізати порожні краї");
     $("smooth").nextElementSibling.textContent=t("Сглаживание","Smoothing","Згладжування");
     $("file-label").textContent=t("Имена файлов пакета","Package file names","Імена файлів пакета");
@@ -80,6 +96,7 @@ const SpineDownload=(()=>{
     group=Object.keys(groups).find(k=>groups[k].includes(opt.type))||"spine";
     if(!groups[group].includes(opt.type))opt.type="json";
     saved[group]=opt.type;
+    if(opt.type==="binary"&&opt.mode==="raw")field("mode").value=opt.mode="engine";
     const groupLabels={spine:"Spine",preview:t("Превью","Preview","Прев’ю"),assets:t("Ресурсы","Assets","Ресурси")};
     document.querySelectorAll(".sp-types button").forEach(b=>{
       b.querySelector("b").textContent=groupLabels[b.dataset.group];
@@ -91,6 +108,7 @@ const SpineDownload=(()=>{
     }
     window.exportFileName=()=>["sheet","gif","video","particles"].includes(opt.type)?clean(field("file").value):"";
     $("ex_spine").onclick=()=>{
+      clearAtlasView();
       const type=opt.type;
       if(["sheet","gif","video","particles","dev"].includes(type))return $("ex_"+(type==="particles"?"json":type)).click();
       run(download,type==="html"?"HTML":type==="binary"?"Spine Binary":"Spine JSON");
@@ -101,7 +119,24 @@ const SpineDownload=(()=>{
       local=r.status===204&&r.headers.get("X-CustomVFX")==="1";sync();
     }).catch(()=>{});
   }
+  // Older imports store skins by name. Both formats are accepted by the player.
+  function attachments(json){
+    const skins=json?.skins;
+    return Array.isArray(skins)?skins.map(sk=>sk.attachments||{}):Object.values(skins||{});
+  }
+  function hasMesh(json){
+    return attachments(json).some(sk=>Object.values(sk).some(slot=>
+      Object.values(slot).some(a=>a.type==="mesh"&&a.uvs?.length>=6)));
+  }
+  function canPackMesh(){
+    const fx=FX[cur];
+    if(fx?.sp)return !!hasMesh(SPFX[fx.sp]?.K?.raw);
+    // Only the fragment branch of buildSpine emits meshes. Baked layers use regions.
+    return !!fx?.spine&&!$("spSeq").checked&&!revOn()&&!fx.tf&&!["pop","stars","aura"].includes(cur);
+  }
   function sync(){
+    const preview=$("xp-atlas-view");
+    if(!preview.hidden&&preview.dataset.effect!==cur)clearAtlasView();
     const data=group==="spine",canRaw=FX[cur]?.raw&&!FX[cur]?.sp&&!revOn();
     if(opt.type==="particles"&&!canRaw)opt.type=saved.assets="sheet";
     const type=opt.type,html=type==="html",binary=type==="binary",bundle=type==="dev",
@@ -133,16 +168,36 @@ const SpineDownload=(()=>{
     $("wgt").hidden=!sheet&&!bundle;
     if($("wgt").parentElement!==$("info-label").parentElement)$("info-label").after($("wgt"));
     $("spnote").hidden=sheet;
+    if(FX[cur]?.kit&&data){
+      $("spnote").textContent=t(
+        "Spine сохраняет движение слоёв. Простые движения передаются костями, изменения рисунка — сменой кадров. Для JSON и Binary нужны те же текстуры.",
+        "Spine stores each layer’s motion. Simple transforms use bones and changing artwork uses frames. JSON and Binary need the same textures.",
+        "Spine зберігає рух шарів. Прості рухи передаються кістками, зміни малюнка — зміною кадрів. Для JSON та Binary потрібні ті самі текстури.");
+    }
     $("file-label").parentElement.hidden=!bundle;
     $("info-label").parentElement.hidden=!data&&!bundle&&!sheet;
     $("sp-pack").hidden=!pack&&!data;
     field("pretty").parentElement.hidden=binary;
     $("spatl").hidden=!pack;
-    $("xp-hull").hidden=opt.packing!=="polygons";
+    const mesh=canPackMesh(),polygons=mesh&&opt.packing==="polygons";
+    // Keep the user's preference for mesh rigs when switching to a sequence and back.
+    field("packing").disabled=!mesh;
+    field("packing").value=mesh?opt.packing:"rectangles";
+    field("packing").parentElement.hidden=!mesh;
+    $("xp-hull").hidden=mesh&&!polygons;
+    $("xp-hull").textContent=mesh?
+      t("По контуру сетки. Кадры остаются прямоугольными.","Uses mesh outlines. Frames stay rectangular.","За контуром сітки. Кадри залишаються прямокутними."):
+      t("Прямоугольники. Полигоны доступны только для сеток.","Rectangles. Polygon packing requires meshes.","Прямокутники. Полігони доступні лише для сіток.");
+    const file=binary?".skel":".json",ext=opt.format.toUpperCase();
+    const content=opt.mode==="engine"?
+      t("Для игры","For runtime","Для гри")+" · "+file+" + .atlas + "+ext:
+      opt.mode==="edit"?t("Для правки в Spine","For editing in Spine","Для редагування у Spine")+" · "+file+" + images/":
+      t("Только .json. Нужны свои текстуры.","Just .json. Supply matching textures.", "Лише .json. Потрібні свої текстури.");
+    $("xp-textures").textContent=content;
     field("pma").disabled=opt.format==="webp";
     field("pma").checked=opt.format==="png"&&opt.pma;
-    $("xp-summary").textContent=opt.format==="png"?"PNG · "+opt.maxWidth+"×"+opt.maxHeight:"WebP · "+opt.maxWidth+"×"+opt.maxHeight;
-    const need=binary||pack&&opt.packing==="polygons"||(data||bundle)&&(opt.version!=="auto"||opt.cleanup||!opt.extra);
+    $("xp-summary").textContent=(opt.format==="png"?"PNG":"WebP")+" ≤ "+opt.maxWidth+"×"+opt.maxHeight;
+    const need=binary||pack&&polygons||(data||bundle)&&(opt.version!=="auto"||opt.cleanup||!opt.extra);
     $("xp-local").hidden=!need;$("xp-local").textContent=local?t("Через локальный Spine","Via local Spine","Через локальний Spine"):unavailable();
     document.querySelectorAll(".sp-types button").forEach(b=>b.setAttribute("aria-pressed",group===b.dataset.group));
     for(const b of $("xp-formats").children){
@@ -157,7 +212,7 @@ const SpineDownload=(()=>{
   }
   function prefs(){
     const pma=opt.format==="png"&&opt.pma;
-    return {...opt,pma,premultiplyAlpha:pma,png8:opt.format==="png"&&png8On(),page:Math.max(opt.maxWidth,opt.maxHeight),smooth:P.smooth!==false};
+    return {...opt,packing:field("packing").value,pma,premultiplyAlpha:pma,png8:opt.format==="png"&&png8On(),page:Math.max(opt.maxWidth,opt.maxHeight),smooth:P.smooth!==false};
   }
   function validate(o){
     if(o.minWidth>o.maxWidth||o.minHeight>o.maxHeight)
@@ -213,17 +268,71 @@ const SpineDownload=(()=>{
       if(b?.type!=="image/webp")throw Error(t("Браузер не поддерживает WebP","WebP encoding unavailable","Браузер не підтримує WebP"));
       return new Uint8Array(await b.arrayBuffer());
     }
+    // Use the same straight-alpha rounding as the individual frame PNGs.
+    if(!o.pma&&!o.png8)return pngBytes(c);
     const px=c.getContext("2d").getImageData(0,0,c.width,c.height).data;
     if(o.pma)for(let q=0;q<px.length;q+=4){
       const a=px[q+3]/255;for(let i=q;i<q+3;i++)px[i]=Math.round(px[i]*a);
     }
     return (o.png8?png8Encode:pngEncode)(c.width,c.height,new Uint8Array(px.buffer));
   }
-  // The static site uses MaxRects. Only equal pixels share a rectangle, each name keeps its own offsets.
-  async function rectangles(m,o,progress){
-    const pages=[],unique=[],seen=new Map(),regions=[];
+  // Trial layouts share the same pixels. Only commit positions for the winning plan.
+  function layout(tiles,o){
     const dx=o.paddingX,dy=o.paddingY,ex=o.edgePadding?Math.floor(dx/2):0,ey=o.edgePadding?Math.floor(dy/2):0;
     const W=o.maxWidth-2*ex+dx,H=o.maxHeight-2*ey+dy;
+    function trial(items,rotate,width=W,height=H){
+      const pages=[];
+      for(const it of items){
+        let pos;
+        for(let i=0;i<=pages.length;i++){
+          const pg=pages[i]||{bin:mrBin(width,height),items:[],w:o.minWidth,h:o.minHeight};
+          pos=pg.bin.insert(it.w+dx,it.h+dy,rotate?[it.h+dx,it.w+dy]:null);
+          if(!pos)continue;
+          if(!pages[i])pages.push(pg);
+          pg.items.push({it,x:pos.x+ex,y:pos.y+ey,rot:pos.rot,page:i});
+          pg.w=Math.max(pg.w,pos.x+pos.w-dx+2*ex);
+          pg.h=Math.max(pg.h,pos.y+pos.h-dy+2*ey);
+          break;
+        }
+        if(!pos)return null;
+      }
+      return pages;
+    }
+    const area=a=>a.w*a.h,byArea=(a,b)=>area(b)-area(a);
+    const sorted=tiles.slice().sort(byArea);
+    let best,score=Infinity,turns=Infinity;
+    function consider(pages){
+      if(!pages)return;
+      const size=pages.reduce((n,p)=>n+area(p),0);
+      if(size>score)return;
+      const rotated=pages.reduce((n,p)=>n+p.items.filter(a=>a.rot).length,0);
+      if(size===score&&(pages.length>best.length||pages.length===best.length&&rotated>=turns))return;
+      best=pages;score=size;turns=rotated;
+    }
+    consider(trial(sorted,o.rotation));
+    if(!best){
+      const it=tiles.find(a=>(a.w+dx>W||a.h+dy>H)&&(!o.rotation||a.h+dx>W||a.w+dy>H));
+      throw Error(it.name+" · "+it.w+"×"+it.h+" + padding > "+o.maxWidth+"×"+o.maxHeight);
+    }
+    // Bound the search on large libraries. Narrower bins can avoid a long, nearly empty last row.
+    if(tiles.length>1&&tiles.length<=512){
+      const edge=a=>Math.max(a.w,a.h);
+      const orders=[sorted,sorted.slice().sort((a,b)=>edge(b)-edge(a)),
+        sorted.slice().sort((a,b)=>b.h-a.h),sorted.slice().sort((a,b)=>b.w-a.w)];
+      for(const order of orders)for(const rotate of o.rotation?[false,true]:[false]){
+        if(order!==sorted||rotate!==o.rotation)consider(trial(order,rotate));
+        if(tiles.length<=128)for(const scale of [.95,.9,.8]){
+          consider(trial(order,rotate,Math.floor(W*scale),H));
+          consider(trial(order,rotate,W,Math.floor(H*scale)));
+        }
+      }
+    }
+    for(const pg of best)pg.items=pg.items.map(({it,...pos})=>Object.assign(it,pos));
+    return best;
+  }
+  // The static site uses MaxRects. Only equal pixels share a rectangle, each name keeps its own offsets.
+  async function rectangles(m,o,progress){
+    const unique=[],seen=new Map(),regions=[];
     for(const im of m.imgs){
       const src=spCanvas(im.src),ow=Math.max(1,Math.round(src.width*o.scale)),oh=Math.max(1,Math.round(src.height*o.scale));
       if(ow>16384||oh>16384||ow*oh>32000000)throw Error("Scale · "+im.name+" > 32 MP");
@@ -250,19 +359,7 @@ const SpineDownload=(()=>{
       regions.push({tile,name:im.name,l,oy:oh-b-1,ow,oh});
       if(regions.length%12===0){progress(regions.length+" / "+m.imgs.length);await nextFrame()}
     }
-    for(const it of unique.sort((a,b)=>b.w*b.h-a.w*a.h)){
-      let pos;
-      for(let i=0;i<=pages.length;i++){
-        const pg=pages[i]||{bin:mrBin(W,H),items:[],w:o.minWidth,h:o.minHeight};
-        pos=pg.bin.insert(it.w+dx,it.h+dy,o.rotation?[it.h+dx,it.w+dy]:null);
-        if(!pos)continue;
-        if(!pages[i])pages.push(pg);
-        Object.assign(it,{x:pos.x+ex,y:pos.y+ey,rot:pos.rot,page:i});
-        pg.w=Math.max(pg.w,it.x+pos.w-dx+ex);pg.h=Math.max(pg.h,it.y+pos.h-dy+ey);
-        pg.items.push(it);break;
-      }
-      if(!pos)throw Error(it.name+" · "+it.w+"×"+it.h+" + padding > "+o.maxWidth+"×"+o.maxHeight);
-    }
+    const pages=layout(unique,o);
     const files=[],filter=o.smooth?"Linear":"Nearest";
     let atlas="";
     for(const [i,pg] of pages.entries()){
@@ -291,7 +388,7 @@ const SpineDownload=(()=>{
   function checkImages(m){
     if(m.missing?.length)throw Error(t("Нет картинок","Missing images","Немає зображень")+" · "+spMissText(m));
     m.paths=new Set();
-    for(const sk of m.json.skins||[])for(const group of Object.values(sk.attachments||{}))for(const [k,a] of Object.entries(group)){
+    for(const sk of attachments(m.json))for(const group of Object.values(sk))for(const [k,a] of Object.entries(group)){
       const base=a.path||a.name||k;
       if(!a.sequence)m.paths.add(base);
       else for(let i=0;i<a.sequence.count;i++)m.paths.add(base+String(i+(a.sequence.start??1)).padStart(a.sequence.digits||0,"0"));
@@ -300,8 +397,27 @@ const SpineDownload=(()=>{
   async function engine(m,opts,onp=()=>{}){
     const o=config(m,{...opts,pack:true,premultiplyAlpha:opts.pma});
     validate(o);checkImages(m);
-    const result=o.packing==="polygons"||o.binary||!o.original?await native(m,o,onp):await rectangles(m,o,onp);
+    const conversion=o.binary||!o.original;
+    let result;
+    if(o.packing==="polygons"||conversion&&m.kind!=="seq"){
+      result=await native(m,o,onp);
+    }else{
+      // For baked sequences the skeleton format must not change how frames are packed.
+      const converted=conversion?await native(m,{...o,pack:false},onp):null;
+      result=await rectangles(m,o,onp);
+      if(converted){
+        result.files.push(...converted.files);
+        result.warnings=converted.warnings;
+      }
+    }
     const atlas=read(result.files.find(f=>f.name.endsWith(".atlas")).data);
+    const images=new Map(result.files.filter(f=>f.data?.length&&/\.(png|webp)$/i.test(f.name)).map(f=>[f.name,f]));
+    const sheets=[];
+    for(const block of atlas.trim().split(/(?:\r?\n[ \t]*){2,}/)){
+      const page=block.trim().split(/\r?\n/,1)[0];
+      if(!images.has(page))throw Error(t("Нет страницы атласа","Missing atlas page","Немає сторінки атласу")+" · "+page);
+      sheets.push({file:images.get(page),block});
+    }
     const pages=[...atlas.matchAll(/^size:\s*(\d+),\s*(\d+)/gm)].map(([,w,h])=>({w:+w,h:+h}));
     const regions=(atlas.match(/^bounds:/gm)||[]).length;
     if(!pages.length||pages.some(p=>p.w>o.maxWidth||p.h>o.maxHeight||p.w<o.minWidth||p.h<o.minHeight))
@@ -314,7 +430,7 @@ const SpineDownload=(()=>{
       o.pma?"Premultiplied alpha (PMA)":"Straight alpha",
       "Scale "+o.scale+" · "+o.packing+" · "+pages.map(p=>p.w+"×"+p.h).join(", ")
     ].join("\n"))});
-    return {...result,pages,regions,area:pages.reduce((n,p)=>n+p.w*p.h,0)};
+    return {...result,pages,regions,sheets,area:pages.reduce((n,p)=>n+p.w*p.h,0)};
   }
   // Standalone playback uses the same runtime and atlas decoder as the preview.
   function playback(host,raw,images,options){
@@ -390,6 +506,53 @@ async function mount(host){
 ${start}
 })();</script>`],{type:"text/html;charset=utf-8"});
   }
+  function clearAtlasView(){
+    const box=$("xp-atlas-view");
+    if(box.hidden)return;
+    for(const img of box.querySelectorAll("img"))URL.revokeObjectURL(img.src);
+    box.replaceChildren();box.hidden=true;
+  }
+  // Draw the stored footprints only in the preview. A rotated region swaps its page dimensions.
+  function footprints(block,w,h){
+    const scale=640/Math.max(w,h),cv=mk(Math.max(1,Math.round(w*scale)),Math.max(1,Math.round(h*scale)));
+    const g=cv.getContext("2d");
+    g.scale(scale,scale);g.strokeStyle=getComputedStyle(document.body).getPropertyValue("--acc");
+    g.lineWidth=1.5/scale;
+    for(const match of block.matchAll(/^bounds:\s*(\d+),\s*(\d+),\s*(\d+),\s*(\d+)((?:\r?\n\w+:.*)*)/gm)){
+      const [,x,y,a,b,tags]=match,rot=/rotate:\s*(90|true)/.test(tags);
+      g.strokeRect(+x,+y,rot?+b:+a,rot?+a:+b);
+    }
+    return cv;
+  }
+  function showAtlas(result,o){
+    clearAtlasView();
+    const box=$("xp-atlas-view"),title=document.createElement("summary"),grid=document.createElement("div");
+    const sheets=result.sheets;
+    title.textContent=t("Листы атласа","Atlas pages","Аркуші атласу")+" · "+sheets.length;
+    for(const [i,{file:f,block}] of sheets.entries()){
+      const button=document.createElement("button"),img=new Image(),size=document.createElement("span");
+      button.type="button";img.alt=f.name;img.loading="lazy";
+      const view=document.createElement("span");
+      view.append(img);
+      img.onload=()=>{
+        const w=img.naturalWidth,h=img.naturalHeight;
+        size.textContent=(i+1)+" · "+w+"×"+h;
+        if(o.packing==="rectangles")view.append(footprints(block,w,h));
+      };
+      img.src=URL.createObjectURL(new Blob([f.data],{type:f.name.endsWith(".png")?"image/png":"image/webp"}));
+      button.append(view,size);
+      if(sheets.length>1){
+        button.setAttribute("aria-pressed","false");
+        button.onclick=()=>{
+          const expand=button.getAttribute("aria-pressed")==="false";
+          for(const b of grid.children)b.setAttribute("aria-pressed",String(expand&&button===b));
+          button.scrollIntoView({block:"nearest"});
+        };
+      }else button.disabled=true;
+      grid.append(button);
+    }
+    box.dataset.effect=cur;box.append(title,grid);box.open=true;box.hidden=false;
+  }
   async function download(){
     sync();
     const o=prefs(),html=o.type==="html",pack=html||o.mode==="engine";
@@ -417,7 +580,8 @@ ${start}
     }
     const blob=html?await htmlFile(m,result.files,o):zip(result.files);
     await save(blob,html?m.name+".html":m.file+(o.binary?"_binary":pack?"_engine":"")+".zip");
-    return [(blob.size/1048576).toFixed(2)+" MB",result.pages?.map(p=>p.w+"×"+p.h).join(", "),
+    if(pack)showAtlas(result,o);
+    return [(blob.size/1048576).toFixed(2)+" MB",result.regions?t("Областей","Regions","Ділянок")+" "+result.regions:"",
       m.missing?.length?spMissText(m):"",result.warnings&&o.warnings?t("Предупреждений Spine","Spine warnings","Попереджень Spine")+" "+result.warnings:""].filter(Boolean).join(" · ");
   }
   return {mount,prefs,engine};

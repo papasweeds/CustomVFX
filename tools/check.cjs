@@ -17,6 +17,7 @@ const srv=http.createServer((q,r)=>{let p;try{p=path.join(ROOT,decodeURIComponen
 srv.listen(0,"127.0.0.1",async()=>{const base="http://127.0.0.1:"+srv.address().port+"/";let bad=0;const fail=s=>{bad++;console.log("✕ "+s)};let b;
   try{b=await chromium.launch(process.env.CHROME?{executablePath:process.env.CHROME}:{});
     const page=async(vp,mob)=>{const c=await b.newContext({viewport:vp,isMobile:mob,hasTouch:mob});
+      await c.route("**/api/spine",r=>r.abort());await c.route("https://**",r=>r.abort());
       await c.addInitScript(()=>{try{localStorage.setItem("cvfx.prefs.v1",JSON.stringify({setup:1,tour:1,theme:"dark"}))}catch(e){}});return c.newPage()};
     for(const [n,vp,mob] of [["desktop",{width:1440,height:900},false],["phone",{width:390,height:844},true]]){const p=await page(vp,mob);let tab="start";
       p.on("pageerror",e=>fail(n+" · "+tab+": "+e.message));

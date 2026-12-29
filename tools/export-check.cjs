@@ -7,7 +7,7 @@ const base="http://127.0.0.1:8427/";
   const page=await browser.newPage({viewport:{width:1380,height:900}});
   page.setDefaultTimeout(10000);
   const errors=[];page.on("pageerror",e=>errors.push(e.message));
-  await page.route("**/api/spine",r=>r.fulfill({status:204}));
+  await page.route("**/api/spine",r=>r.abort());
   await page.route("https://**",r=>r.abort());
   await page.addInitScript(()=>{if(!localStorage.getItem("cvfx.prefs.v1"))localStorage.setItem("cvfx.prefs.v1",'{"setup":1,"tour":1}')});
   await page.goto(base+"#fxlib",{waitUntil:"domcontentloaded"});
@@ -58,10 +58,14 @@ const base="http://127.0.0.1:8427/";
     const {files,pages,regions}=await pack({}),map=Object.fromEntries(files.map(f=>[f.name,f.data]));
     const atlas=new TextDecoder().decode(map["sample.atlas"]);
     const images=await atlasCut(map,"sample.atlas");
+    const split=await pack({alias:false});
+    const parts=Object.fromEntries(split.files.map(f=>[f.name,f.data]));
+    const pieces=await atlasCut(parts,"sample.atlas");
+    if(!pieces.a||!pieces.b||!parts["sample_2.png"])throw Error("Lost page in atlas");
     const pixels=g.getImageData(0,0,50,24).data;
     const same=Object.values(images).every(c=>c.width===50&&c.height===24&&c.getContext("2d").getImageData(0,0,50,24).data.every((v,i)=>v===pixels[i]));
     async function fail(o){try{await pack(o);return false}catch{return true}}
-    return {pages,regions,rotated:atlas.includes("rotate:90"),same,aliases:(await pack({alias:false})).pages.length,
+    return {pages,regions,rotated:atlas.includes("rotate:90"),same,aliases:split.pages.length,
       retained:(await pack({ignoreBlankImages:false})).regions,invalid:await fail({minWidth:80}),
       mustRotate:await fail({rotation:false}),noTrim:await fail({stripWhitespaceX:false})};
   });
