@@ -41,11 +41,11 @@ function devReadme(I,pk){const b=pk.base,sp=pk.spine,sh=pk.sheet,nd=sp&&sp.json&
     "- Размер кадра: "+I.frameSize.w+"×"+I.frameSize.h+" px. Символ в центре кадра, прямоугольник символа: x "+I.symbolRect.x+", y "+I.symbolRect.y+", "+I.symbolRect.w+"×"+I.symbolRect.h+" px.",
     "- Точка привязки: центр кадра совпадает с центром символа (0.5, 0.5).",
     "- Режим наложения: "+blendRu+".",
-    png8On()?"- PNG спрайт-листа и атласа сжаты до 256 цветов с прозрачностью (индексированные).":null,
+    png8On()?"- PNG спрайт-листа и PNG-страницы атласа сжаты до 256 цветов с прозрачностью (индексированные).":null,
     "- Выгружено в масштабе "+I.scale+"; чтобы эффект совпал по размеру с исходным символом ("+I.symbolSource.w+"×"+I.symbolSource.h+" px), масштаб в игре "+I.recommendedScale+".",
     I.layers.length?"- Слои таймлайна ("+I.layers.map(l=>l.name).join(", ")+") есть в спрайт-листе и превью"+(sp&&sp.kind==="seq"?" и в Spine — своими слотами (`tl<номер>_<эффект>`).":", в Spine их нет."):null,
     "","## Как подключить","",
-    sp?"**Spine.** Файлы `spine/"+sp.name+".json`, `spine/"+sp.name+".atlas` и PNG-страницы атласа лежат в одной папке. Загрузите скелет вместе с атласом рантаймом Spine версии "+sp.ver+" ("+(sp.pma?"premultiplied alpha — включите PMA":"обычная альфа, без PMA")+"). Анимации: "+anims.map(a=>"`"+a+"`").join(", ")+". Слотов: "+sp.slots+"."+(nd.dark?" Часть слотов окрашена двумя цветами (tint black): включите в рантайме two-color tint, иначе тёмный цвет пропадёт.":"")+(nd.add?" Есть слоты с режимом наложения Additive/Screen/Multiply.":""):"**Spine.** Не выгружен: "+pk.spineErr,
+    sp?"**Spine.** Файлы `spine/"+sp.name+".json`, `spine/"+sp.name+".atlas` и страницы атласа лежат в одной папке. Загрузите скелет вместе с атласом рантаймом Spine версии "+sp.ver+" ("+(sp.pma?"premultiplied alpha — включите PMA":"обычная альфа, без PMA")+"). Анимации: "+anims.map(a=>"`"+a+"`").join(", ")+". Слотов: "+sp.slots+"."+(nd.dark?" Часть слотов окрашена двумя цветами (tint black): включите в рантайме two-color tint, иначе тёмный цвет пропадёт.":"")+(nd.add?" Есть слоты с режимом наложения Additive/Screen/Multiply.":""):"**Spine.** Не выгружен: "+pk.spineErr,
     "",
     sh.multi?"**Спрайт-лист.** Несколько листов `sheet/"+b+"_sheet-0.png` … в формате мультипака TexturePacker (JSON hash, `meta.related_multi_packs`), список кадров анимации — в `sheet/"+b+"_sheet-0.json`. Кадры обрезаны: позиция внутри полного кадра — `spriteSourceSize`, полный размер — `sourceSize`.":
       "**Спрайт-лист.** `sheet/"+b+"_sheet.png` и `sheet/"+b+"_sheet.json` в формате TexturePacker (JSON hash). Анимация `"+sh.anim+"` — список кадров по порядку. "+(sh.packed?"Кадры обрезаны: позиция внутри полного кадра — `spriteSourceSize`, полный размер — `sourceSize`.":"Кадры не обрезаны, сетка "+sh.cols+"×"+sh.rows+"."),
@@ -64,7 +64,7 @@ function devReadme(I,pk){const b=pk.base,sp=pk.spine,sh=pk.sheet,nd=sp&&sp.json&
     "- Exported at scale "+I.scale+"; to match the original symbol ("+I.symbolSource.w+"×"+I.symbolSource.h+" px) use scale "+I.recommendedScale+" in the game.",
     I.layers.length?"- Timeline layers ("+I.layers.map(l=>l.id).join(", ")+") are in the sprite sheet and the preview"+(sp&&sp.kind==="seq"?" and in Spine as their own slots (`tl<number>_<effect>`).":", not in Spine."):null,
     "","## How to use","",
-    sp?"**Spine.** `spine/"+sp.name+".json`, `spine/"+sp.name+".atlas` and the atlas PNG pages stay in one folder. Load the skeleton with its atlas in a Spine runtime, data version "+sp.ver+" ("+(sp.pma?"premultiplied alpha: turn PMA on":"straight alpha, no PMA")+"). Animations: "+anims.map(a=>"`"+a+"`").join(", ")+". Slots: "+sp.slots+"."+(nd.dark?" Some slots use two-colour tint (tint black): turn two-color tint on in the runtime, or the dark colour is lost.":"")+(nd.add?" Some slots use the Additive, Screen or Multiply blend mode.":""):"**Spine.** Not exported: "+pk.spineErr,
+    sp?"**Spine.** `spine/"+sp.name+".json`, `spine/"+sp.name+".atlas` and the atlas pages stay in one folder. Load the skeleton with its atlas in a Spine runtime, data version "+sp.ver+" ("+(sp.pma?"premultiplied alpha: turn PMA on":"straight alpha, no PMA")+"). Animations: "+anims.map(a=>"`"+a+"`").join(", ")+". Slots: "+sp.slots+"."+(nd.dark?" Some slots use two-colour tint (tint black): turn two-color tint on in the runtime, or the dark colour is lost.":"")+(nd.add?" Some slots use the Additive, Screen or Multiply blend mode.":""):"**Spine.** Not exported: "+pk.spineErr,
     "",
     sh.multi?"**Sprite sheet.** Several sheets `sheet/"+b+"_sheet-0.png` … as a TexturePacker multipack (JSON hash, `meta.related_multi_packs`); the animation frame list is in `sheet/"+b+"_sheet-0.json`. Frames are trimmed: `spriteSourceSize` is the offset inside the full frame, `sourceSize` the full size.":
       "**Sprite sheet.** `sheet/"+b+"_sheet.png` and `sheet/"+b+"_sheet.json`, TexturePacker JSON hash. Animation `"+sh.anim+"` lists the frames in order. "+(sh.packed?"Frames are trimmed: `spriteSourceSize` is the offset inside the full frame, `sourceSize` the full size.":"Frames are not trimmed, grid "+sh.cols+"×"+sh.rows+"."),
@@ -89,7 +89,7 @@ async function devPack(){const base=devBase(),files=[],I=devInfo(),pk={base,file
   // spine for the engine
   try{say("Для разработчика: Spine…");const m=Object.assign(await spModel(),{name:base}),o=spPrefs(),e=await spEngineFiles(m,o,s=>say("Для разработчика: Spine — "+s));
     for(const f of e.files)files.push({name:"spine/"+f.name,data:f.data});
-    pk.spine={kind:m.kind,name:m.name,json:m.json,slots:m.slots,pma:!!o.pma,ver:(m.json.skeleton&&m.json.skeleton.spine)||"?",pages:e.pages.length,regions:e.regions}}
+    pk.spine={kind:m.kind,name:m.name,json:m.json,slots:m.slots,pma:!!o.pma,format:o.format,ver:(m.json.skeleton&&m.json.skeleton.spine)||"?",pages:e.pages.length,regions:e.regions}}
   catch(err){pk.spine=null;pk.spineErr=err.message||String(err)}
   // preview
   const g=await devGif();files.push({name:"preview.gif",data:g.data});
@@ -97,7 +97,7 @@ async function devPack(){const base=devBase(),files=[],I=devInfo(),pk={base,file
   const ej=Object.assign({format:"customvfx-effect",version:1,file:base},I,{png:png8On()?"indexed-256":"rgba",
     preview:{file:"preview.gif",w:g.w,h:g.h,fps:g.fps},
     sheet:pk.sheet.multi?{files:files.filter(f=>/^sheet\/.*\.json$/.test(f.name)).map(f=>f.name),multipack:true}:{image:"sheet/"+base+"_sheet.png",data:"sheet/"+base+"_sheet.json",animation:pk.sheet.anim,packed:!!pk.sheet.packed},
-    spine:pk.spine?{skeleton:"spine/"+pk.spine.name+".json",atlas:"spine/"+pk.spine.name+".atlas",version:pk.spine.ver,animations:Object.keys(pk.spine.json.animations||{}),slots:pk.spine.slots,pages:pk.spine.pages,regions:pk.spine.regions,pma:pk.spine.pma}:{error:pk.spineErr}});
+    spine:pk.spine?{skeleton:"spine/"+pk.spine.name+".json",atlas:"spine/"+pk.spine.name+".atlas",version:pk.spine.ver,animations:Object.keys(pk.spine.json.animations||{}),slots:pk.spine.slots,pages:pk.spine.pages,regions:pk.spine.regions,format:pk.spine.format,pma:pk.spine.pma}:{error:pk.spineErr}});
   const sizes=()=>{const o={};let t=0;for(const f of files){o[f.name]=f.data.length;t+=f.data.length}return{o,t}};
   // three passes so effect.json and README count themselves in the weight
   for(let pass=0;pass<3;pass++){const sz=sizes();ej.weight={bytes:sz.t,files:sz.o};pk.total=sz.t;

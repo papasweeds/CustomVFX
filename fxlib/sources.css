@@ -62,7 +62,8 @@
 .cx-dialog ol{overflow-wrap:anywhere;max-height:40vh;overflow:auto;padding-left:26px}
 .cx-dialog li{padding:4px}
 .cx-dialog .cx-close{margin-left:auto}
-#fxlib .fl-star{position:absolute;bottom:4px;right:4px;border-radius:50%;width:26px;height:26px;background:var(--panel);color:var(--mut);font-size:16px;opacity:0;z-index:2}
+#fxlib .fl-star svg{display:block;width:16px;height:16px;fill:currentColor;stroke:currentColor;stroke-linejoin:round;stroke-width:1.4;pointer-events:none}
+#fxlib .fl-star{position:absolute;bottom:6px;right:6px;box-sizing:border-box;display:grid;place-items:center;padding:0;line-height:1;border-radius:50%;width:26px;height:26px;background:var(--panel);color:var(--mut);font-size:16px;opacity:0;z-index:2}
 #fxlib .fl-card:hover .fl-star,#fxlib .fl-star:focus-visible,#fxlib .fl-star[aria-pressed=true]{opacity:1}
 #fxlib .fl-star[aria-pressed=true],#fxlib .fl-star:hover{color:var(--acc-tx,var(--acc))}
 #fxlib .fl-fav,#fxlib .fl-hidden{padding:0 10px}

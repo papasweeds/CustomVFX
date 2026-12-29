@@ -103,13 +103,29 @@ function openPrefs(first,right){
     body.appendChild(row("Мои настройки",io))}
   const foot=document.createElement("div");foot.className="pf-foot";const btn=(t,cls,fn)=>{const b=document.createElement("button");b.type="button";b.textContent=tr(t);if(cls)b.className=cls;b.onclick=fn;foot.appendChild(b);return b};
   if(first){btn("Пропустить","grow",()=>{PR.set({setup:1,tour:1});dlg.close()});btn("Начать тур","pri",()=>{PR.set({setup:1});dlg.close();sfx("up");startTour()})}
-  else{btn("Показать тур заново","sec grow",()=>{dlg.close();startTour()});btn("Готово","pri",()=>dlg.close())}
+  else{btn("Показать тур заново","sec grow",()=>{dlg.close();if(parent!==window)parent.postMessage({cvfx:"tour"},location.origin);startTour()});btn("Готово","pri",()=>dlg.close())}
   f.appendChild(foot);dlg.oncancel=()=>{if(first)PR.set({setup:1,tour:1})};if(dlg.open)dlg.close();first?dlg.showModal():dlg.show()}
 addEventListener("pointerdown",e=>{if(dlg.open&&dlg.className==="pop"&&!dlg.contains(e.target)&&!e.target.closest("#prefsBtn"))dlg.close()},true);
 addEventListener("keydown",e=>{if(e.key==="Escape"&&dlg.open&&dlg.className==="pop")dlg.close()});
 if(parent!==window)document.documentElement.classList.add("embedded");
 $i("prefsBtn").onclick=()=>dlg.open?dlg.close():openPrefs(false,Math.max(8,innerWidth-$i("prefsBtn").getBoundingClientRect().right));
-addEventListener("message",e=>{if(e.origin===location.origin&&e.data&&e.data.cvfx==="prefs"){if(dlg.open&&dlg.className==="pop")dlg.close();else if(!dlg.open)openPrefs(false,e.data.right)}});
+function endOverlay(){
+  if(document.documentElement.classList.contains("prefs-only")){
+    document.documentElement.classList.remove("prefs-only");
+    parent.postMessage({cvfx:"prefsClosed"},location.origin);
+  }
+}
+dlg.addEventListener("close",()=>{if(!dlg.open)endOverlay()});
+addEventListener("message",e=>{
+  if(e.origin!==location.origin||e.source!==parent)return;
+  if(e.data?.cvfx==="prefsClose"){if(dlg.className==="pop")dlg.close();endOverlay();return}
+  if(e.data?.cvfx!=="prefs")return;
+  if(dlg.open&&dlg.className==="pop"){dlg.close();return}
+  document.documentElement.classList.toggle("prefs-only",!!e.data.overlay);
+  if(dlg.open)dlg.close();
+  openPrefs(false,e.data.right);
+  dlg.querySelector("button").focus({preventScroll:true});
+});
 
 /* ---------- guided tour ---------- */
 const STEPS=[
@@ -156,5 +172,5 @@ window.cvfxTour=startTour;
 // the page is ready: drop the loader here and tell the site shell
 const ld=$i("loader");if(ld){ld.classList.add("out");setTimeout(()=>ld.remove(),450)}
 try{if(parent!==window)parent.postMessage({cvfx:"ready"},location.origin)}catch(e){}
-if(!PR.get().setup)setTimeout(()=>openPrefs(true),650);
+if(!PR.get().setup)setTimeout(()=>{if(!dlg.open)openPrefs(true)},650);
 })();

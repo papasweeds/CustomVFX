@@ -62,7 +62,7 @@ function drawTile(k,t){
   const b=tbuf.getContext("2d");b.setTransform(1,0,0,1,0,0);b.clearRect(0,0,fw,fh);render(b,rt(t),ts);
   x.clearRect(0,0,TILE,TILE);x.drawImage(tbuf,(TILE-fw)>>1,(TILE-fh)>>1);
 }
-function selectFx(k){if(!own(FX,k))return;if(typeof histRec==="function"&&histT)histRec();tick.err=0;edit=null;cur=k;if(typeof spPageLimit==="function")spPageLimit();ensure(k);PL.t=0;PL.hold=0;$("fx").value=k;$("fxname").textContent=FX[k].name;fitScale();buildPanel();stats();fit();for(const f in tiles)tiles[f].el.classList.toggle("on",f===k);pList();
+function selectFx(k){if(!own(FX,k))return;if(typeof histRec==="function"&&histT)histRec();tick.err=0;edit=null;cur=k;ensure(k);PL.t=0;PL.hold=0;$("fx").value=k;$("fxname").textContent=FX[k].name;fitScale();buildPanel();stats();fit();for(const f in tiles)tiles[f].el.classList.toggle("on",f===k);pList();
   try{history.replaceState(null,"","#"+k);if(parent!==window)parent.postMessage({cvfx:"fx",id:k},location.origin)}catch(e){}if(typeof histRec==="function")histRec()}
 const GALG=[["Основные","Основные эффекты"],["Огонь","Мультяшный огонь"],["Движение","Движение символа"],["3D","Псевдо-3D"],["Боевые","Боевые VFX — вихри, молния, руны, удары"],["Орбы","Магические орбы — циклы"],["UI и удары","UI и удары — взрывы, дым, баффы, рамки"],["Загруженные","Загруженные из файла"]];
 const galGroup=k=>FX[k].kit||FX[k].sp?({combat:4,orb:5,ui:6}[FX[k].grp]??7):FX[k].toon?1:FX[k].tf?(FX[k].name[0]==="3"?3:2):0;
@@ -131,7 +131,7 @@ typePicker.onchange=()=>{galType=typePicker.value;galFilter()};
 chipsBuild();
 $("q").oninput=galFilter;galFilter();
 if(BOOT.error||BOOT.failed.length){const w=document.createElement("div");w.className="empty warn";w.textContent=BOOT.error?"Библиотека эффектов не загрузилась ("+BOOT.error.message+"). Доступны только встроенные эффекты.":"Не загрузились файлы: "+BOOT.failed.join(", ");$("gal").prepend(w)}
-function setTab(t){$("app").dataset.tab=t;if(hov&&t!=="lib"&&matchMedia("(max-width:860px)").matches){CTX[hov].poster=true;hov=null}document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===t||(t==="lib"&&b.dataset.tab==="set"&&!matchMedia("(max-width:860px)").matches)));requestAnimationFrame(fit)}
+function setTab(t){if(t==="exp")window.refreshExport?.();$("app").dataset.tab=t;if(hov&&t!=="lib"&&matchMedia("(max-width:860px)").matches){CTX[hov].poster=true;hov=null}document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===t||(t==="lib"&&b.dataset.tab==="set"&&!matchMedia("(max-width:860px)").matches)));requestAnimationFrame(fit)}
 document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
 $("libtg").onclick=()=>{const on=$("app").classList.toggle("nolib");$("libtg").setAttribute("aria-pressed",String(!on));const t0=performance.now(),loop=()=>{fit();if(performance.now()-t0<420)requestAnimationFrame(loop)};loop()};
 function frameCount(){return S.loop?Math.max(1,Math.round(S.duration*P.fps)):Math.max(1,Math.ceil(S.duration*P.fps-1e-6)+1)}
@@ -158,7 +158,7 @@ function stats(){
 let dirty=false;
 function changed(){if(typeof histMark==="function")histMark();CTX[cur].dirty=true;CTX[cur].poster=true;if(typeof edit!=="undefined"&&edit&&CTX[edit]){CTX[edit].dirty=true;CTX[edit].poster=true}if(dirty)return;dirty=true;requestAnimationFrame(()=>{dirty=false;ensure(cur);stats();fit();if(typeof tlBuild==="function")tlBuild()})}
 const nice=v=>Math.abs(v)>=10?Math.round(v):Math.round(v*10)/10;
-function fitScale(){let g=0;while(P.scale>0.25&&g++<40){const L=sheetLayout();if(L.w<=8192&&L.h<=8192)break;P.scale-=0.25}}
+function fitScale(){if(FX[cur]?.sp)return;let g=0;while(P.scale>0.25&&g++<40){const L=sheetLayout();if(L.w<=8192&&L.h<=8192)break;P.scale-=0.25}}
 function applyFx(fx){
   const c=CTX[fx],p=c.P,pr=FX[fx].preset,keep={scale:p.scale,fps:p.fps,smooth:p.smooth};Object.assign(p,BASE,pr,keep);if(FX[fx].toon||fx==="blast")Object.assign(p,PAL[p.toonPal]);
   for(const k of PXKEYS)p[k]=nice(p[k]*IMG.K);if("pad" in pr){p.pad=Math.round(pr.pad*IMG.K);p.soft=Math.round(pr.soft*IMG.K)}p.padX=p.padY=p.pad;c.dirty=true;c.poster=true;
@@ -221,10 +221,10 @@ function buildPanel(){
     lk.onclick=()=>{P.padLink=!on();if(on()){P.padY=P.padX;put(b,"padY");changed()}draw()};draw();pair.appendChild(lk);
     ["input","change","click","pointermove"].forEach(n=>pair.addEventListener(n,e=>{if(!on()||e.target.closest(".padlink"))return;const src=e.target.closest(".row");if(src===a&&P.padY!==P.padX){P.padY=P.padX;put(b,"padY");changed()}else if(src===b&&P.padX!==P.padY){P.padX=P.padY;put(a,"padX");changed()}}))}}
   if(FX[P.fx].sp){spPanel(host);const E=SPFX[FX[P.fx].sp];if(E?.m.coin&&E.K&&!edit)coinControls(E,host,true)}use(cur);
-  const f=FX[P.fx],ex=$("c_export");ex.innerHTML="";addRow(ex,["scale","Scale",0.25,8,0.25]);addRow(ex,["fps","Кадров в секунду",8,60,1]);addRow(ex,{k:"gifColors",l:"Цветов в GIF",type:"select",opts:[["256","256"],["128","128"],["64","64"],["32","32"],["16","16"],["8","8"]]});
+  const f=FX[P.fx],ex=$("c_export");ex.innerHTML="";$("sp-scale").replaceChildren();addRow($("sp-scale"),["scale","Scale",0.25,8,0.25]);addRow(ex,["fps","Кадров в секунду",8,60,1]);addRow(ex,{k:"gifColors",l:"Цветов в GIF",type:"select",opts:[["256","256"],["128","128"],["64","64"],["32","32"],["16","16"],["8","8"]]});
   setFilter();
   $("ex_spine").disabled=false;{const sq=$("spSeq"),nat=!!f.spine&&!revOn();sq.closest("label").hidden=!!f.sp;sq.disabled=!nat;if(!nat)sq.checked=true}$("ex_json").disabled=!(f.raw||f.sp)||revOn();
-  $("spnote").textContent=(revOn()?"В режиме «задом наперёд» работает только спрайт-лист. ":"")+(FX[P.fx].sp?"Spine-эффект. «Spine» выгружает skeleton JSON с вашими правками анимаций и слотов и папку images, «JSON» — только сам JSON. Положение, размер, общий оттенок и свечение попадают только в спрайт-лист, GIF и видео.":FX[P.fx].kit?"VFX-пресет рисуется процедурно и выгружается спрайт-листом. С галочкой «Только эффект» получается чистый слой эффекта без символа.":FX[P.fx].tf?"В Spine уходит всё: кость картинки с ключами сдвига, масштаба, поворота, наклона (shear) и затемнения и кость мягкой тени. Наклон сверен с рантаймом Spine 4.2.":FX[P.fx].toon?"Огонь рисуется процедурно и выгружается спрайт-листом. С галочкой «Только огонь» получается отдельный слой — клади его под символ или поверх.":{
+  $("spnote").textContent=(revOn()?"В режиме «задом наперёд» работает только спрайт-лист. ":"")+(FX[P.fx].sp?"Spine сохраняет правки анимаций и слотов. Положение, размер, общий оттенок и свечение попадают только в спрайт-лист, GIF и видео.":FX[P.fx].kit?"VFX-пресет рисуется процедурно и выгружается спрайт-листом. С галочкой «Только эффект» получается чистый слой эффекта без символа.":FX[P.fx].tf?"В Spine уходит всё: кость картинки с ключами сдвига, масштаба, поворота, наклона (shear) и затемнения и кость мягкой тени. Наклон сверен с рантаймом Spine 4.2.":FX[P.fx].toon?"Огонь рисуется процедурно и выгружается спрайт-листом. С галочкой «Только огонь» получается отдельный слой — клади его под символ или поверх.":{
     toon:"Мультяшный огонь рисуется процедурно и выгружается спрайт-листом. С галочкой «Только огонь» получается отдельный слой.",
     glint:"Блики выгружаются спрайт-листом. С галочкой «Только блик» получается отдельный слой — накладывай его в режиме Add.",
     crack:"В Spine уходят осколки с падением и вращением, тряска и оттяжка (кость shake над осколками), трещины (пока растут — короткой последовательностью картинок, потом своей картинкой на каждом осколке, со свечением и белой серединкой) и свет за картинкой (каждый луч — своя кость, вращается и растёт, плюс мягкий круг).",
@@ -238,6 +238,7 @@ function buildPanel(){
     dissolve:"В Spine уходят частицы целиком, свечение — размытым двойником каждой частицы (additive-слот с картинкой _glow, цвет — средний цвет частицы с окраской), мерцание — ступенчатыми ключами прозрачности."}[P.fx]||
     "В Spine уходят частицы (движение, окраска, размер, вращение, скругление), свечение — размытым двойником каждой частицы (additive-слот с картинкой _glow, цвет — средний цвет частицы с окраской), языки пламени и искры — additive-слотами (кость на каждый). Окраска двухцветная (tint black); без неё в движке частицы будут темнее. Молнии электрической волны — additive-слотом bolts: картинка на каждый такт мерцания молний, кость следует за фронтом. Мерцание частиц — ступенчатыми ключами прозрачности, 24 раза в секунду, как в превью.");
   if(layParse(P.lay).length)$("spnote").textContent+=" Слои с таймлайна попадают в спрайт-лист, GIF, видео и покадровый Spine — там каждый слой своими слотами, с режимом наложения и прозрачностью слоя; в Spine костями и JSON частиц уходит только основной эффект.";
+  window.refreshExport?.();
   if(typeof tlBuild==="function")tlBuild();
 }
 for(const k in FX){const o=document.createElement("option");o.value=k;o.hidden=!!FX[k].retired;o.textContent=FX[k].name;$("fx").appendChild(o)}
@@ -556,7 +557,7 @@ const pngBytes=c=>new Promise((r,no)=>c.toBlob(b=>b?b.arrayBuffer().then(a=>r(ne
 const txt=s=>new TextEncoder().encode(s);
 const R=(v,d=2)=>{const k=Math.pow(10,d);return Math.round(v*k)/k};
 const hx=v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,"0");
-const outName=()=>IMG.name+"_"+P.fx+(P.reverse&&!S.loop?"_rev":"");
+const outName=()=>window.exportFileName?.()||IMG.name+"_"+P.fx+(P.reverse&&!S.loop?"_rev":"");
 
 /* ---------- sprite sheet ---------- */
 function buildSheet(nmo){ // nmo: the developer pack passes its template name, so frame keys and the animation match its files
@@ -599,7 +600,7 @@ function spineWrap(bones,slots,att,anim,iw,ih,rnd,extra){extra=extra||[];
   for(const g of [anim.slots,anim.bones])for(const n in g||{})for(const tn in g[n]){const ks=g[n][tn];if(!Array.isArray(ks))continue;let prev=-1;
     for(const k of ks){let t=k.time??0;if(t<=prev){t=R(prev+0.0001,4);k.time=t}prev=t}}
   const s=P.scale,nm=IMG.name,cw=(S.W+2*P.pad)*s,ch=(S.H+2*P.pad)*s;
-  const json={skeleton:{hash:"pd"+P.seed+"_"+bones.length,spine:$("spver").value.trim()||"4.3.23",x:R(-cw/2),y:R(-ch/2),width:R(cw),height:R(ch),images:"./images/",audio:""},
+  const json={skeleton:{hash:"pd"+P.seed+"_"+bones.length,spine:"4.2.43",x:R(-cw/2),y:R(-ch/2),width:R(cw),height:R(ch),images:"./images/",audio:""},
     bones,slots,skins:[{name:"default",attachments:att}],animations:{[P.fx]:anim}};
   const f=P.smooth?"Linear":"Nearest",pg=n=>n+".png\nsize:"+iw+","+ih+"\nfilter:"+f+","+f+"\n"+n+"\nbounds:0,0,"+iw+","+ih+"\n";
   return{json,atlas:pg(nm)+(rnd?"\n"+pg(nm+"_round"):"")+extra.map(e=>"\n"+e.name+".png\nsize:"+e.canvas.width+","+e.canvas.height+"\nfilter:Linear,Linear\n"+e.name+"\nbounds:0,0,"+e.canvas.width+","+e.canvas.height+"\n").join(""),round:rnd,extra};
@@ -940,7 +941,7 @@ async function buildSpineSeq(){use(cur);const L=sheetLayout(),fps=P.fps,sc=P.sca
   for(const tk of tracks){const sl=slots.find(q=>q.name===tk.name);if(!sl)continue;if(tk.blend)sl.blend=tk.blend;
     if(tk.op!=null&&tk.op<1){const st=tl[tk.name];if(st&&st.rgba)st.rgba=st.rgba.map(k=>Object.assign({},k,{color:k.color.slice(0,6)+hx(parseInt(k.color.slice(6),16)/255*tk.op)}));else sl.color="ffffff"+hx(tk.op)}}
   const anim={};if(Object.keys(tl).length)anim.slots=tl;if(Object.keys(bt).length)anim.bones=bt;
-  const json={skeleton:{hash:"seq"+P.seed+"_"+imgs.length,spine:(v=>!v||v==="4.3.23"?"4.2.43":v)($("spver").value.trim()),x:R(-L.fw/2),y:R(-L.fh/2),width:L.fw,height:L.fh,fps:P.fps,images:"./images/",audio:""},bones,slots,skins:[{name:"default",attachments:att}],animations:{[P.fx.replace(/[^\w\-]+/g,"_")]:anim}};
+  const json={skeleton:{hash:"seq"+P.seed+"_"+imgs.length,spine:"4.2.43",x:R(-L.fw/2),y:R(-L.fh/2),width:L.fw,height:L.fh,fps:P.fps,images:"./images/",audio:""},bones,slots,skins:[{name:"default",attachments:att}],animations:{[P.fx.replace(/[^\w\-]+/g,"_")]:anim}};
   return{json,imgs,name:nm,T,slots:slots.length,rigid}}
 const spSeqOn=()=>!(FX[P.fx].sp||(FX[P.fx].spine&&!revOn()&&!$("spSeq").checked));
 // viewerFiles() — the current effect as a Spine runtime loads it (skeleton .json + packed .atlas) — lives in spine-out.js

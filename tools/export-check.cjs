@@ -1,0 +1,65 @@
+// Run with the local CustomVFX preview. Isolated Chrome profile, synthetic textures.
+const {chromium}=require("playwright"),assert=require("node:assert/strict");
+const base="http://127.0.0.1:8427/";
+(async()=>{
+ const browser=await chromium.launch({channel:"chrome"});
+ try{
+  const page=await browser.newPage({viewport:{width:1380,height:900}});
+  page.setDefaultTimeout(10000);
+  const errors=[];page.on("pageerror",e=>errors.push(e.message));
+  await page.route("**/api/spine",r=>r.fulfill({status:204}));
+  await page.route("https://**",r=>r.abort());
+  await page.addInitScript(()=>{if(!localStorage.getItem("cvfx.prefs.v1"))localStorage.setItem("cvfx.prefs.v1",'{"setup":1,"tour":1}')});
+  await page.goto(base+"#fxlib",{waitUntil:"domcontentloaded"});
+  const ed=page.frameLocator("#f-editor");
+  await page.locator(".fl-card").first().waitFor();
+  await page.locator("#fxlib").evaluate(h=>h.scrollTo({top:650,behavior:"instant"}));
+  await page.click("#lookBtn");
+  await ed.locator("#prefs").waitFor();
+  await ed.locator("#prefs .seg").first().getByText("English").click();
+  await page.waitForFunction(()=>document.documentElement.lang==="en"&&document.querySelector("#fxlib")?.scrollTop===650);
+  assert.equal(await page.locator("nav [aria-selected=true]").getAttribute("data-tab"),"fxlib");
+  assert.equal(await page.locator("#mpBtn").isVisible(),false);
+  assert.equal(await page.locator("#fxlib").getByText("Download layout").count(),0);
+  await page.click("#lookBtn");
+  await ed.locator("#prefs").waitFor();await page.keyboard.press("Escape");
+  await ed.locator("#prefs").waitFor({state:"hidden"});
+  await page.click('[data-tab="editor"]');
+  await ed.locator(".tabs [data-tab=exp]").click();
+  await ed.locator("#spmode").selectOption("engine");
+  await ed.locator("#spatl > summary").click();
+  const frame=page.frames().find(f=>f.url().includes("/editor/"));
+  const result=await frame.evaluate(async()=>{
+    const img=mk(50,24),g=img.getContext("2d");
+    g.fillStyle="red";g.fillRect(4,5,42,16);g.fillStyle="blue";g.fillRect(6,7,4,5);
+    const empty=mk(20,16);
+    const model={kind:"bones",name:"sample",imgs:[{name:"a",src:img},{name:"b",src:img},{name:"empty",src:empty}],
+      json:{skeleton:{spine:"4.2.43"},skins:[{attachments:{one:{a:{},b:{}}}}]}};
+    const opts={minWidth:22,minHeight:48,maxWidth:24,maxHeight:52,paddingX:4,paddingY:4,rotation:true,alias:true};
+    const pack=async o=>spEngineFiles(model,{...opts,...o});
+    const {files,pages,regions}=await pack({}),map=Object.fromEntries(files.map(f=>[f.name,f.data]));
+    const atlas=new TextDecoder().decode(map["sample.atlas"]);
+    const images=await atlasCut(map,"sample.atlas");
+    const pixels=g.getImageData(0,0,50,24).data;
+    const same=Object.values(images).every(c=>c.width===50&&c.height===24&&c.getContext("2d").getImageData(0,0,50,24).data.every((v,i)=>v===pixels[i]));
+    async function fail(o){try{await pack(o);return false}catch{return true}}
+    return {pages,regions,rotated:atlas.includes("rotate:90"),same,aliases:(await pack({alias:false})).pages.length,
+      retained:(await pack({ignoreBlankImages:false})).regions,invalid:await fail({minWidth:80}),
+      mustRotate:await fail({rotation:false}),noTrim:await fail({stripWhitespaceX:false})};
+  });
+  assert.deepEqual(result,{pages:[{w:22,h:48}],regions:2,rotated:true,same:true,aliases:2,retained:3,invalid:true,mustRotate:true,noTrim:true});
+  console.log("Rotation, offsets, pixel identity, aliases, blank images and limits OK");
+  for(const width of [1380,850,390,320]){
+    await page.setViewportSize({width,height:840});
+    for(const type of ["binary","json","html","gif","video","sheet","dev"]){
+      const group=["binary","json"].includes(type)?"spine":["html","gif","video"].includes(type)?"preview":"assets";
+      await ed.locator('[data-group="'+group+'"]').click();
+      await ed.locator('[data-type="'+type+'"]').click();
+      const excess=await ed.locator("#delivery").evaluate(x=>x.scrollWidth-x.clientWidth);
+      assert(excess<=1,width+" "+type+" overflow "+excess);
+    }
+  }
+  assert.deepEqual(errors,[]);
+  console.log("Appearance, language, scroll position and responsive export panel OK");
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

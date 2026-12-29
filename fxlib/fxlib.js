@@ -3,7 +3,7 @@
    come from the editor frame (window.CVFX_LIB in editor/js/lib-bridge.js), so an effect added to effects/manifest.json
    shows up here by itself. Posters are drawn once and kept in this browser (IndexedDB "cvfx-fxlib"); an effect plays only
    while the pointer is on it. A click opens the effect large over a dimmed page. What a person changes here (moves, names,
-   own symbols, minimised panels) stays in that person's browser; «Скачать раскладку» gives it back as library.json. */
+   own symbols, minimised panels) stays in that person's browser. */
 (function(){
   const host=document.getElementById("fxlib"),fe=document.getElementById("f-editor");if(!host||!fe)return;
   const BG=window.cvfxSources,UIX=window.cvfxUI;
@@ -96,8 +96,8 @@
   addEventListener("storage",e=>{if(e.key!==KEY||!e.newValue)return;try{const v=JSON.parse(e.newValue);for(const k of["move","names","cats"])ST[k]=v&&v[k]&&typeof v[k]==="object"&&!Array.isArray(v[k])?v[k]:{}}catch(x){return}
     if(lib&&fx&&!PVW&&!menu&&!dragId&&!host.querySelector(".fl-t input"))build()});
   const L=()=>{try{return JSON.parse(localStorage.getItem("cvfx.prefs.v1")||"{}").lang||"ru"}catch(e){return"ru"}};
-  const TR={en:{"Не удалось открыть картинку":"Could not open the picture","Просмотр":"Preview","код":"code","Поиск по названию":"Search by name","Все типы":"All kinds","Наборные (JSON)":"Kit (JSON)","Встроенные":"Built-in","Ничего не найдено":"Nothing found","Скачать раскладку":"Download layout","Открыть в редакторе":"Open in the editor","Экспортировать":"Export","Добавить свой символ…":"Add own symbol…","Заменить свой символ…":"Replace own symbol…","Убрать свой символ":"Remove own symbol","Ждём редактор…":"Waiting for the editor…","Редактор не ответил. Обновите страницу.":"The editor did not answer. Reload the page.","Не удалось загрузить категории":"Could not load the categories","Прочее":"Other","На всю страницу":"Full page","Назад ко всем":"Back to all","свой символ":"own symbol","символ убран":"symbol removed","Переименовать":"Rename","Переименовать раздел":"Rename the section","Раздел":"Section","Закрыть":"Close","Предыдущий":"Previous","Следующий":"Next","Другие разделы":"Other sections","Свёрнуто":"Minimised","Имя эффекта":"Effect name"},
-    uk:{"Не удалось открыть картинку":"Не вдалося відкрити картинку","Просмотр":"Перегляд","код":"код","Поиск по названию":"Пошук за назвою","Все типы":"Усі типи","Наборные (JSON)":"Наборні (JSON)","Встроенные":"Вбудовані","Ничего не найдено":"Нічого не знайдено","Скачать раскладку":"Завантажити розкладку","Открыть в редакторе":"Відкрити в редакторі","Экспортировать":"Експортувати","Добавить свой символ…":"Додати свій символ…","Заменить свой символ…":"Замінити свій символ…","Убрать свой символ":"Прибрати свій символ","Ждём редактор…":"Чекаємо на редактор…","Редактор не ответил. Обновите страницу.":"Редактор не відповів. Оновіть сторінку.","Не удалось загрузить категории":"Не вдалося завантажити категорії","Прочее":"Інше","На всю страницу":"На всю сторінку","Назад ко всем":"Назад до всіх","свой символ":"свій символ","символ убран":"символ прибрано","Переименовать":"Перейменувати","Переименовать раздел":"Перейменувати розділ","Раздел":"Розділ","Закрыть":"Закрити","Предыдущий":"Попередній","Следующий":"Наступний","Другие разделы":"Інші розділи","Свёрнуто":"Згорнуто","Имя эффекта":"Назва ефекту"}};
+  const TR={en:{"Не удалось открыть картинку":"Could not open the picture","Просмотр":"Preview","код":"code","Поиск по названию":"Search by name","Все типы":"All kinds","Наборные (JSON)":"Kit (JSON)","Встроенные":"Built-in","Ничего не найдено":"Nothing found","Открыть в редакторе":"Open in the editor","Экспортировать":"Export","Добавить свой символ…":"Add own symbol…","Заменить свой символ…":"Replace own symbol…","Убрать свой символ":"Remove own symbol","Ждём редактор…":"Waiting for the editor…","Редактор не ответил. Обновите страницу.":"The editor did not answer. Reload the page.","Не удалось загрузить категории":"Could not load the categories","Прочее":"Other","На всю страницу":"Full page","Назад ко всем":"Back to all","свой символ":"own symbol","символ убран":"symbol removed","Переименовать":"Rename","Переименовать раздел":"Rename the section","Раздел":"Section","Закрыть":"Close","Предыдущий":"Previous","Следующий":"Next","Другие разделы":"Other sections","Свёрнуто":"Minimised","Имя эффекта":"Effect name"},
+    uk:{"Не удалось открыть картинку":"Не вдалося відкрити картинку","Просмотр":"Перегляд","код":"код","Поиск по названию":"Пошук за назвою","Все типы":"Усі типи","Наборные (JSON)":"Наборні (JSON)","Встроенные":"Вбудовані","Ничего не найдено":"Нічого не знайдено","Открыть в редакторе":"Відкрити в редакторі","Экспортировать":"Експортувати","Добавить свой символ…":"Додати свій символ…","Заменить свой символ…":"Замінити свій символ…","Убрать свой символ":"Прибрати свій символ","Ждём редактор…":"Чекаємо на редактор…","Редактор не ответил. Обновите страницу.":"Редактор не відповів. Оновіть сторінку.","Не удалось загрузить категории":"Не вдалося завантажити категорії","Прочее":"Інше","На всю страницу":"На всю сторінку","Назад ко всем":"Назад до всіх","свой символ":"свій символ","символ убран":"символ прибрано","Переименовать":"Перейменувати","Переименовать раздел":"Перейменувати розділ","Раздел":"Розділ","Закрыть":"Закрити","Предыдущий":"Попередній","Следующий":"Наступний","Другие разделы":"Інші розділи","Свёрнуто":"Згорнуто","Имя эффекта":"Назва ефекту"}};
   const t=s=>{const d=TR[L()];return d&&d[s]||s},el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
 
   const I=d=>"<svg viewBox='0 0 20 20' aria-hidden='true'>"+d+"</svg>";
@@ -164,9 +164,8 @@
   };
   const catOf=id=>{const c=ST.move[id]||naturalCat(id);return isType(c)||lib.cats.some(x=>x.id===c)?c:"other"};
   const catName=id=>{if(isType(id))return ST.cats[id]||typeName(id);const c=cats().find(x=>x.id===id);return c?(c.group?c.group+" · ":"")+c.name:id};
-  const changed=()=>Object.keys(ST.move).length+Object.keys(ST.names).length+Object.keys(ST.cats).length>0;
   function renameFx(it,v){const base=(lib.names&&lib.names[it.id])||it.name;if(v===base)delete ST.names[it.id];else ST.names[it.id]=v;save();
-    host.querySelectorAll(".fl-card").forEach(c=>{if(c.dataset.id===it.id&&!c.dataset.items){c.title=v;const n=c.querySelector(".fl-t");if(n&&!n.querySelector("input"))n.textContent=v}});if(PVW&&PVW.it===it)PVW.nm.value=v;dlBtn()}
+    host.querySelectorAll(".fl-card").forEach(c=>{if(c.dataset.id===it.id&&!c.dataset.items){c.setAttribute("aria-label",v);const n=c.querySelector(".fl-t");if(n&&!n.querySelector("input"))n.textContent=v}});if(PVW&&PVW.it===it)PVW.nm.value=v;}
   function renameCat(id,v){const base=isType(id)?typeName(id):lib.cats.find(c=>c.id===id)?.name;if(!base||v===base)delete ST.cats[id];else ST.cats[id]=v;save();build()}
   // ---- posters: one at a time, pause during scrolling and the full-screen view
   const PIC={},queue=[];
@@ -599,14 +598,15 @@
     a.onkeydown=e=>{if(["Enter"," ","ArrowDown"].includes(e.key)){e.preventDefault();a.click()}};
     return a;
   }
-  function card(it){const nm=nameOf(it),a=el("div","fl-card");a.tabIndex=0;a.setAttribute("role","button");a.title=nm;a.setAttribute("aria-label",nm);a.dataset.id=it.id;if(SYMS[it.id])a.classList.add("own");
+  function card(it){const nm=nameOf(it),a=el("div","fl-card");a.tabIndex=0;a.setAttribute("role","button");a.setAttribute("aria-label",nm);a.dataset.id=it.id;if(SYMS[it.id])a.classList.add("own");
     const pic=el("div","fl-pic ph");const tl=el("span","fl-t",nm);a.append(pic,tl);
     if(useBg(it)){
       const img=el("img");img.alt="";img.loading="lazy";img.decoding="async";img.draggable=false;
       img.onerror=()=>{img.alt=UIX.t("badMedia")};img.src=BG.media(it.bg,"jpg");pic.classList.remove("ph");pic.prepend(img);
       if(!it.bg.old)pic.append(el("span","fl-new","NEW"));
     }else if(PIC[it.id])setPic(a,PIC[it.id]);else if(io)io.observe(a);else want(it);
-    const star=el("button","fl-star","★");
+    const star=el("button","fl-star");
+    star.innerHTML='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2 12.35 7.1 18 7.75 13.85 11.6 14.95 17.2 10 14.4 5.05 17.2 6.15 11.6 2 7.75 7.65 7.1Z"/></svg>';
     star.type="button";star.title=UIX.t("fav");star.setAttribute("aria-label",star.title+" · "+nm);
     star.setAttribute("aria-pressed",favorites.has(it.id));
     star.onclick=e=>{e.stopPropagation();toggleStar(it)};
@@ -645,7 +645,7 @@
     const section=()=>[...host.querySelectorAll(".fl-sec")].find(s=>s.dataset.section===to);
     const top=section()?.getBoundingClientRect().top;
     if(TRAY?.has(to))TRAY.restore(to);
-    draw(ids);dlBtn();
+    draw(ids);
     const dest=section();
     if(dest&&top!=null)jump(host.scrollTop+dest.getBoundingClientRect().top-top);
   }
@@ -678,7 +678,7 @@
     if(omitted.has(i.id)!==hiddenOnly)return false;
     if(onlyFav&&!favorites.has(i.id))return false;
     if(!q.trim())return true;
-    if(/^#\d+$/.test(q.trim()))return numbers.get(i.id)===Number(q.trim().slice(1));
+    if(/^(?:#\d+|\d{3})$/.test(q.trim()))return numbers.get(i.id)===Number(q.trim().replace("#",""));
     const key=shortcut(q.trim());
     if(/^(?:[macb]\d+|3d\d+|6[abvgde])$/.test(key))return shortcut(i.name.split(" · ")[0])===key;
     const d=i.bg,hay=norm([...(familyOf.get(i.id)?.slice(0,3)||[]),nameOf(i),i.name,i.id,i.keywords,i.collection,...typeMap.get(i.id).map(typeName),catName(catOf(i.id)),d&&"BoneGyre",d?.cat,d?.desc,d?.json,
@@ -725,7 +725,7 @@
       const ren=()=>window.cvfxRename?.(hn,catName(c.id),v=>renameCat(c.id,v));
       h.append(ic,hn,el("i",null,its.length),hb("pen",t("Переименовать раздел"),ren));h.lastChild.classList.add("fl-pen");
       const label=open?localized(["Свернуть","Collapse","Згорнути"]):localized(["Развернуть","Expand","Розгорнути"]);
-      const button=hb(open?"collapse":"max",label+" · "+catName(c.id),()=>toggleSection(sec),!open&&its.length>6?UIX.t("more")+" "+(its.length-6):null);
+      const button=hb(open?"collapse":"max",label+" · "+catName(c.id),()=>toggleSection(sec),!open&&its.length>6?"+"+(its.length-6):null);
       button.classList.add("fl-expand");button.setAttribute("aria-expanded",open);h.append(button);
       if(TRAY)h.append(hb("min",TRAY.title(),()=>{TRAY.min(c.id);build()}));
       sec.onclick=e=>{if(!e.target.closest("button,input,.fl-card")&&(!open||e.target!==g))toggleSection(sec)};
@@ -749,11 +749,10 @@
       kind=q="";hiddenOnly=onlyFav=false;build();jump(0);
     }));
     if(TRAY){const tr=TRAY.bar(tray,t("Свёрнуто"));if(tr)host.appendChild(tr);host.classList.toggle("has-tray",!!tr)}}
-  let dlEl=null;function dlBtn(){if(dlEl)dlEl.hidden=!changed()}
   function build(){if(!lib||!fx)return;const keep=host.scrollTop;host.textContent="";menuOff();
     const bar=el("div","rf-bar"),tools=el("div","rf-tools"),inp=el("input");
     inp.type="search";inp.value=q;inp.placeholder=BG.t("search");inp.setAttribute("aria-label",inp.placeholder);inp.oninput=()=>{q=inp.value;draw();jump(0)};
-    dlEl=el("button","fl-dl",t("Скачать раскладку"));dlEl.type="button";dlEl.onclick=download;tools.append(inp,dlEl);dlBtn();
+    tools.append(inp);
     const toggle=el("div","rf-chips fl-types");
     toggle.setAttribute("role","group");toggle.setAttribute("aria-label",t("Все типы"));
     for(const [id] of [[""],...EffectTypes.types]){
@@ -778,7 +777,7 @@
       tools.append(hidden);
     }
     const count=el("span","fl-total");count.setAttribute("aria-live","polite");
-    tools.insertBefore(count,dlEl);
+    tools.append(count);
     bar.append(tools,toggle);host.append(bar,el("div","fl-body"));
     if(io)io.disconnect();io="IntersectionObserver" in window?new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){io.unobserve(e.target);const it=fx.find(i=>i.id===e.target.dataset.id);if(it)want(it)}}),{root:host,rootMargin:"200px"}):null;
     if(partial)bar.after(UIX.notice(BG.t("partial"),"retry",retry));
@@ -793,8 +792,6 @@
       else{setAddress(null);toast(UIX.t("unknown"))}
     }
   }
-  function download(){const names=Object.assign({},lib.names||{},ST.names);const out={version:lib.version||1,note:lib.note,numbers:lib.numbers,cats:cats().map(c=>({id:c.id,name:c.name,group:c.group||""})),fx:Object.assign({},lib.fx,Object.fromEntries(fx.map(it=>[it.id,naturalCat(it.id)])),ST.move)};if(Object.keys(names).length)out.names=names;
-    const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(out,null,1)],{type:"application/json"}));a.download="library.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
   function getList(){const A=api();if(!A)return false;try{fx=BG.merge(A.list().filter(i=>i&&typeof i.id==="string"&&typeof i.name==="string"))}catch(e){return false}
     typeMap.clear();for(const it of fx)typeMap.set(it.id,EffectTypes.classify(it.id,it.bg));
     // Reserve catalog numbers even during a partial load. Personal imports follow the catalog.

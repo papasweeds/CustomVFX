@@ -152,8 +152,8 @@ const png8On=()=>{const e=document.getElementById("png8");return!!(e&&e.checked)
 async function outPng(c){if(!png8On())return pngBytes(c);const d=c.getContext("2d",{willReadFrequently:true}).getImageData(0,0,c.width,c.height).data;await nextFrame();return png8Encode(c.width,c.height,new Uint8Array(d.buffer,d.byteOffset,d.length))}
 // MaxRects, best short side fit, no rotation: rectangles already include the padding
 function mrBin(W,H){let free=[{x:0,y:0,w:W,h:H}];
-  return{insert(w,h){let best=null,bs=Infinity,bl=Infinity;for(const f of free)if(w<=f.w&&h<=f.h){const a=f.w-w,b=f.h-h,s=Math.min(a,b),l=Math.max(a,b);if(s<bs||(s===bs&&l<bl)){best={x:f.x,y:f.y,w,h};bs=s;bl=l}}
-      if(!best)return null;const nf=[],nw=[];for(const f of free){if(best.x>=f.x+f.w||best.x+w<=f.x||best.y>=f.y+f.h||best.y+h<=f.y){nf.push(f);continue}
+  return{insert(w,h,rotated){let best=null,bs=Infinity,bl=Infinity;const choices=[[w,h,false]];if(rotated)choices.push([...rotated,true]);for(const [w,h,rot] of choices)for(const f of free)if(w<=f.w&&h<=f.h){const a=f.w-w,b=f.h-h,s=Math.min(a,b),l=Math.max(a,b);if(s<bs||(s===bs&&l<bl)){best={x:f.x,y:f.y,w,h,rot};bs=s;bl=l}}
+      if(!best)return null;w=best.w;h=best.h;const nf=[],nw=[];for(const f of free){if(best.x>=f.x+f.w||best.x+w<=f.x||best.y>=f.y+f.h||best.y+h<=f.y){nf.push(f);continue}
         const add=r=>{r.n=1;nf.push(r);nw.push(r)};
         if(best.x>f.x)add({x:f.x,y:f.y,w:best.x-f.x,h:f.h});if(best.x+w<f.x+f.w)add({x:best.x+w,y:f.y,w:f.x+f.w-best.x-w,h:f.h});
         if(best.y>f.y)add({x:f.x,y:f.y,w:f.w,h:best.y-f.y});if(best.y+h<f.y+f.h)add({x:f.x,y:best.y+h,w:f.w,h:f.y+f.h-best.y-h})}
@@ -167,57 +167,18 @@ function packPages(items,max,pad){const pages=[],ord=items.slice().sort((a,b)=>M
     if(!r){pg={bin:mrBin(max+pad,max+pad),items:[],w:0,h:0};pages.push(pg);r=pg.bin.insert(it.w+pad,it.h+pad)}
     it.x=r.x;it.y=r.y;pg.items.push(it);pg.w=Math.max(pg.w,it.x+it.w);pg.h=Math.max(pg.h,it.y+it.h)}
   pages.forEach(p=>{delete p.bin});return pages}
-// cuts the empty margin off a picture: {c (trimmed canvas), ox, oy (offset from the left and from the BOTTOM, as Spine atlases count), ow, oh}
-function trimImg(src){const c0=spCanvas(src),w=c0.width,h=c0.height,d=c0.getContext("2d",{willReadFrequently:true}).getImageData(0,0,w,h).data;let x0=w,y0=h,x1=-1,y1=-1;
-  for(let y=0,p=3;y<h;y++)for(let x=0;x<w;x++,p+=4)if(d[p]){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
-  if(x1<0){x0=y0=0;x1=y1=0}const tw=x1-x0+1,th=y1-y0+1;let c=c0;if(tw!==w||th!==h){c=mk(tw,th);c.getContext("2d").drawImage(c0,-x0,-y0)}return{c,ox:x0,oy:h-y1-1,ow:w,oh:h,w:tw,h:th}}
-// A local rig can contain regions wider than the user's usual page. Do not persist
-// the temporary minimum when switching between the engine and edit archives.
-function spPageLimit(){
-  const pg=$("sppage"),m=SPFX[FX[cur]?.sp]?.m;
-  if(!pg)return;
-  const preferred=pg.dataset.preferred||pg.value;
-  pg.dataset.preferred=preferred;
-  const min=m?.minPage||0;
-  for(const option of pg.options)option.disabled=+option.value<min;
-  pg.value=String(Math.max(+preferred,min));
-}
-const spPrefs=()=>{const v=k=>{const e=document.getElementById(k);return e?e:null};return{mode:(v("spmode")||{}).value||"edit",page:+((v("sppage")||{}).value||2048),pma:!!(v("sppma")||{}).checked,png8:png8On()}};
-// "for the engine": skeleton .json + .atlas + PNG pages (name.png, name_2.png, …), the layout every Spine runtime loads
-// pictures that never loaded: a runtime refuses an atlas without their regions, so the engine export stops; the viewer check draws the pink stand-ins
+function spPageLimit(){window.refreshExport?.()}
+const spPrefs=()=>SpineDownload.prefs();
 function spMissText(m){const l=m.missing||[];return l.slice(0,5).map(n=>"«"+n+"»").join(", ")+(l.length>5?" и ещё "+(l.length-5):"")}
-async function spEngineFiles(m,o,onp){o=Object.assign(spPrefs(),o||{});const pad=2,items=[];let i=0;
-  if(m.missing&&m.missing.length&&!o.placeholders)throw new Error("Нет картинок: "+spMissText(m)+". Без них эффект не загрузится в движке. Добавьте эти PNG вместе с файлом эффекта и повторите.");
-  const src=o.placeholders?m.imgs.concat(m.ph||[]):m.imgs;
-  for(const im of src){const t=trimImg(im.src);items.push(Object.assign(t,{name:im.name}));if(++i%16===0){onp&&onp("обрезаю картинки "+i+" из "+src.length);await nextFrame()}}
-  const pages=packPages(items,o.page,pad),files=[{name:m.name+".json",data:txt(JSON.stringify(m.json))}],f=P.smooth===false?"Nearest":"Linear";let atlas="",area=0;
-  for(let pi=0;pi<pages.length;pi++){const pg=pages[pi],fn=m.name+(pi?"_"+(pi+1):"")+".png",c=mk(pg.w,pg.h),g=c.getContext("2d",{willReadFrequently:true});
-    for(const it of pg.items)g.drawImage(it.c,it.x,it.y);const id=g.getImageData(0,0,pg.w,pg.h),px=id.data;
-    if(o.pma)for(let q=0;q<px.length;q+=4){const a=px[q+3];if(a<255){px[q]=Math.round(px[q]*a/255);px[q+1]=Math.round(px[q+1]*a/255);px[q+2]=Math.round(px[q+2]*a/255)}}
-    onp&&onp("страница атласа "+(pi+1)+" из "+pages.length);files.push({name:fn,data:await (o.png8?png8Encode:pngEncode)(pg.w,pg.h,new Uint8Array(px.buffer,px.byteOffset,px.length))});area+=pg.w*pg.h;
-    atlas+=(pi?"\n":"")+fn+"\nsize:"+pg.w+","+pg.h+"\nfilter:"+f+","+f+(o.pma?"\npma:true":"")+"\n";
-    for(const it of pg.items.slice().sort((a,b)=>a.name<b.name?-1:1)){atlas+=it.name+"\nbounds:"+it.x+","+it.y+","+it.w+","+it.h+"\n";if(it.ox||it.oy||it.ow!==it.w||it.oh!==it.h)atlas+="offsets:"+it.ox+","+it.oy+","+it.ow+","+it.oh+"\n"}}
-  files.splice(1,0,{name:m.name+".atlas",data:txt(atlas)});
-  const sum=items.reduce((s,t)=>s+t.ow*t.oh,0);
-  files.push({name:"КАК ПОДКЛЮЧИТЬ.txt",data:txt("Spine для движка: "+m.name+".json (скелет), "+m.name+".atlas и "+pages.length+" PNG-страниц(ы) атласа. Положите все файлы в одну папку и загрузите скелет вместе с атласом средствами рантайма Spine.\n"+
-    "Атлас: страница до "+o.page+" px, отступ "+pad+" px, картинки обрезаны по прозрачности (offsets), без поворота, "+(o.pma?"premultiplied alpha — включите PMA в рантайме.":"обычная (straight) альфа, без premultiplied alpha.")+(o.png8?" PNG сжаты до 256 цветов с прозрачностью (индексированные).":"")+"\n"+
-    "Регионов "+items.length+", площадь страниц "+area+" px² вместо "+sum+" px² у исходных картинок.\nВерсия данных "+((m.json.skeleton&&m.json.skeleton.spine)||"не указана")+". Чтобы править эффект в самом Spine, выгрузите его в режиме «Для правки в Spine» (JSON + images).\n")});
-  return{files,pages:pages.map(p=>({w:p.w,h:p.h,n:p.items.length})),regions:items.length,area,src:sum}}
-async function viewerFiles(){const m=await spModel(),e=await spEngineFiles(m,{pma:false,placeholders:true},s=>say("Проверка: "+s));return{name:m.name,files:e.files}}
-$("ex_spine").onclick=()=>run(async()=>{const m=await spModel(),o=spPrefs();
-  if(o.mode==="engine"){const e=await spEngineFiles(m,o,s=>say("Spine: "+s));await save(zip(e.files),m.file+"_engine.zip");return e.regions+" регионов на "+e.pages.length+" стр. атласа ("+e.pages.map(p=>p.w+"×"+p.h).join(", ")+")"}
-  const files=await spEditFiles(m,(i,t)=>say("Spine: картинка "+i+" из "+t));await save(zip(files),m.file+".zip");
-  return (m.kind==="seq"?m.slots+" слот(ов): "+m.rigid+" костями, "+(m.slots-m.rigid)+" кадрами; "+m.imgs.length+" картинок":m.slots+" слот(ов), "+m.imgs.length+" картинок")+(m.missing&&m.missing.length?"; нет картинок: "+spMissText(m):"")+(m.kind==="bones"&&m.slots>=SP_HEAVY?"; слотов много — в движке легче будет с галкой «Spine покадрово»":"")},"Spine");
-(()=>{const mo=$("spmode"),pg=$("sppage"),pm=$("sppma"),card=$("ex_spine");if(!mo)return;
-  const p8=$("png8"),load=()=>{try{const s=JSON.parse(localStorage.getItem("cvfx.spout.v1")||"{}");if(s.mode)mo.value=s.mode;if(s.page)pg.value=String(s.page);pm.checked=!!s.pma;if(p8)p8.checked=!!s.png8}catch(e){}},
-    sync=()=>{const en=mo.value==="engine";$("spatl").hidden=!en;card.querySelector("small").textContent=en?"JSON + атлас":"JSON + images";card.title=en?"Spine для движка: skeleton .json, .atlas и упакованные PNG-страницы":"Spine для правки: skeleton .json и папка images — открывается через Import Data";
-      try{localStorage.setItem("cvfx.spout.v1",JSON.stringify({mode:mo.value,page:+(pg.dataset.preferred||pg.value),pma:pm.checked,png8:!!(p8&&p8.checked)}))}catch(e){}};
-  const targets=document.querySelectorAll(".export-for button");
-  function group(mode){
-    const ids=mode==="edit"?["spine","gif","video"]:["spine","sheet","dev","json"];
-    targets.forEach(b=>b.setAttribute("aria-pressed",mode===b.dataset.for));
-    document.querySelectorAll(".exports .xc").forEach(b=>b.hidden=mode!=="all"&&!ids.includes(b.id.slice(3)));
-  }
-  targets.forEach(b=>b.onclick=()=>{const mode=b.dataset.for;if(mode!=="all"){mo.value=mode;sync()}group(mode)});
-  group("all");
-  load();spPageLimit();sync();mo.onchange=()=>{sync();group("all")};pg.onchange=()=>{pg.dataset.preferred=pg.value;sync()};pm.onchange=sync;if(p8)p8.addEventListener("change",sync)})();
+async function spEngineFiles(m,o,onp){
+  if(o?.placeholders)m={...m,missing:[],imgs:m.imgs.concat(m.ph||[])};
+  return SpineDownload.engine(m,{...spPrefs(),...o},onp);
+}
+async function viewerFiles(){
+  const m=await spModel(),o=spPrefs();
+  if(o.packing==="polygons"||!o.extra||o.cleanup||o.version!=="auto")
+    toast("Превью в браузере · Rectangles · "+m.json.skeleton.spine);
+  const e=await spEngineFiles(m,{placeholders:true,packing:"rectangles",version:"auto",extra:true,cleanup:false},s=>say("Spine · "+s));
+  return {name:m.name,files:e.files};
+}
+SpineDownload.mount();

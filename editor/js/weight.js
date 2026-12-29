@@ -27,7 +27,7 @@ async function wgtRun(){const el=$("wgt");if(!el||!IMG.src)return;if(wgtSpWait()
     // the JSON adds about 0.26 KB a frame
     r={sheet:s.bytes*L.n+L.n*260,frames:L.n};if(WGT.cache.size>40)WGT.cache.clear();WGT.cache.set(key,r)}
   if(tok!==WGT.tok)return;const f=FX[P.fx],L=sheetLayout();let t="Оценка веса: спрайт-лист ≈ "+mbTxt(r.sheet)+" ("+r.frames+" кадр."+")";
-  if(f.sp)t+=", Spine — картинки эффекта как есть";else if(spSeqOn())t+=", Spine покадрово — до "+Math.ceil(wgtTracks()*L.n)+" картинок";else{const n=1+((S.srcR&&P.round>0)?1:0);t+=", Spine костями — "+n+(n>1?" картинки":" картинка")+" и JSON"}
+  if(f.sp)t+=", Spine · images 1×, атлас ×"+P.scale+"";else if(spSeqOn())t+=", Spine покадрово — до "+Math.ceil(wgtTracks()*L.n)+" картинок";else{const n=1+((S.srcR&&P.round>0)?1:0);t+=", Spine костями — "+n+(n>1?" картинки":" картинка")+" и JSON"}
   t+=". Сколько весит готовый архив, видно после выгрузки.";el.textContent=t;WGT.last=t}finally{if(WGT.run===key)WGT.run=null}}
 // the same settings while an estimate is running (the preview quality changing under load) do not restart it
 function wgtSoon(){try{if(WGT.run&&WGT.run===wgtKey())return}catch(e){}clearTimeout(WGT.timer);WGT.tok++;const el=$("wgt");if(el&&!el.textContent)el.textContent="Оценка веса: считаю…";WGT.timer=setTimeout(function f(){if(busy){WGT.timer=setTimeout(f,900);return}wgtRun().catch(()=>{})},900)}
