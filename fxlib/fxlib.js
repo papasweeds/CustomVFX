@@ -83,7 +83,7 @@
   const useBg=it=>it.bg&&source!=="custom";
   window.fxlibLegacy=()=>{mode="grid";onlyFav=false;source="bg";full=null;q=kind="";pending=new URLSearchParams(location.search).get("bg")};
   window.fxlibClose=()=>{hoverStop();menuOff()};
-  const PV="4";// bump to redraw every cached poster
+  const PV="6";// bump to redraw every cached poster
   let lib=null,fx=null,kind="",q="",full=null,dragId=null,tries=0,hovering=null,hraf=0,ht0=0,menu=null,io=null,busy=false,lastScroll=0;
   const KEY="cvfx.fxlib.v1";let ST={move:{},names:{},cats:{}};const TRAY=window.cvfxTray?cvfxTray("fxlib"):null;
   try{const v=JSON.parse(localStorage.getItem(KEY)||"{}");for(const k of["move","names","cats"])if(v&&v[k]&&typeof v[k]==="object")ST[k]=v[k]}catch(e){}
@@ -139,11 +139,11 @@
   function renameFx(it,v){const base=(lib.names&&lib.names[it.id])||it.name;if(v===base)delete ST.names[it.id];else ST.names[it.id]=v;save();
     host.querySelectorAll(".fl-card").forEach(c=>{if(c.dataset.id===it.id){c.title=v;const n=c.querySelector(".fl-t");if(n&&!n.querySelector("input"))n.textContent=v}});if(PVW&&PVW.it===it)PVW.nm.value=v;dlBtn()}
   function renameCat(id,v){const base=(lib.cats.find(c=>c.id===id)||{}).name;if(!base||v===base)delete ST.cats[id];else ST.cats[id]=v;save();build()}
-  // ---- posters: one at a time, never while the page is being scrolled or an effect is playing
+  // ---- posters: one at a time, pause during scrolling and the full-screen view
   const PIC={},queue=[];
   function want(it){if(PIC[it.id]||queue.some(x=>x.id===it.id))return;queue.push(it);pump()}
   async function pump(){if(busy)return;busy=true;
-    try{while(queue.length){if(host.hidden){await sleep(400);continue}if(performance.now()-lastScroll<260||hovering||PVW){await sleep(150);continue}
+    try{while(queue.length){if(host.hidden){await sleep(400);continue}if(performance.now()-lastScroll<180||PVW){await sleep(150);continue}
       const it=queue.shift();if(PIC[it.id])continue;await syms();const key=pkey(it),hit=await DB.get("poster",it.id);
       if(hit&&hit.blob&&hit.k===key){show(it.id,URL.createObjectURL(hit.blob));continue}
       if(it.sp&&!SYMS[it.id]&&await spPoster(it))continue;
@@ -157,59 +157,59 @@
       // the symbol changed while this poster was drawn: drop it and draw again with the new one
       if(pkey(it)!==key||PIC[it.id]){if(pkey(it)!==key&&!PIC[it.id]&&!queue.some(x=>x.id===it.id))queue.push(it);continue}
       if(blob){if(symOk)DB.put("poster",{id:it.id,k:key,blob});show(it.id,URL.createObjectURL(blob))}
-      await sleep(40)}}finally{busy=false}}
+      await sleep(hovering?48:12)}}finally{busy=false}}
   function spPoster(it){return new Promise(res=>{const im=new Image();im.onload=()=>{show(it.id,im.src);res(true)};im.onerror=()=>res(false);im.src="effects/spine/"+encodeURIComponent(it.sp)+"/poster.png"})}
   function show(id,url){PIC[id]=url;host.querySelectorAll(".fl-card").forEach(c=>{if(c.dataset.id===id)setPic(c,url)})}
   function setPic(a,url){const pic=a.querySelector(".fl-pic");let im=pic.querySelector("img");if(!im){im=new Image();im.alt="";im.draggable=false;im.decoding="async";pic.prepend(im)}im.src=url;pic.classList.remove("ph")}
   // ---- hover: the effect plays in one shared canvas laid over the card under the pointer
   const hc=document.createElement("canvas");hc.className="fl-live";
   let htok=0;// every hover start gets its own number, so leaving and coming back while an effect loads never runs two loops
+  let hoverPanel=null;
+  // One source for both views. The floating canvas never receives pointer events.
+  function magnifier(pic,square){
+    if(innerWidth<800||!matchMedia("(hover:hover)").matches)return null;
+    const r=pic.getBoundingClientRect(),minY=host.querySelector(".rf-bar").getBoundingClientRect().bottom+10;
+    const w=Math.floor(Math.min(400,innerWidth*0.34,innerHeight-minY-14,Math.max(r.left,innerWidth-r.right)-26));
+    if(w<180)return null;
+    const h=square?w:Math.round(w*0.75),left=r.right+w+24<=innerWidth?r.right+12:r.left-w-12;
+    const top=Math.max(minY,Math.min(innerHeight-h-12,r.top+(r.height-h)/2));
+    const pop=hoverPanel=el("div","fl-float"),canvas=el("canvas"),g=canvas.getContext("2d",{alpha:false});
+    pop.setAttribute("aria-hidden","true");pop.style.cssText="left:"+left+"px;top:"+top+"px;width:"+w+"px;height:"+h+"px";
+    canvas.width=Math.round(w*Math.min(2,devicePixelRatio));canvas.height=Math.round(canvas.width*h/w);pop.append(canvas);
+    const stage=getComputedStyle(document.documentElement).getPropertyValue("--fx-stage").trim()||"#0a0b12";
+    const start=performance.now()+200;
+    return source=>{
+      if(performance.now()<start||pop!==hoverPanel)return;
+      if(!pop.isConnected)document.body.append(pop);
+      const W=source.videoWidth||source.width,H=source.videoHeight||source.height,scale=Math.min(canvas.width/W,canvas.height/H);
+      g.fillStyle=stage;g.fillRect(0,0,canvas.width,canvas.height);g.drawImage(source,(canvas.width-W*scale)/2,(canvas.height-H*scale)/2,W*scale,H*scale);
+    };
+  }
   async function hoverStart(a,it){hoverStop();const A=api();if(!A)return;hovering=it.id;const my=it.id,tk=++htok;
     if(useBg(it)){
-      const v=hoverVideo=BG.video(it.bg),pic=a.querySelector(".fl-pic");
+      const v=hoverVideo=BG.video(it.bg),pic=a.querySelector(".fl-pic"),show=magnifier(pic,true);
       pic.append(v);
-      // Reuse the same playing video. Moving it between DOM parents restarts Safari playback.
-      if(innerWidth>=900&&matchMedia("(hover:hover)").matches){
-        const r=pic.getBoundingClientRect(),w=Math.min(360,innerWidth*.29,innerHeight*.65);
-        const left=r.right+w+24<=innerWidth?r.right+12:r.left-w-12;
-        const top=Math.max(host.querySelector(".rf-bar").getBoundingClientRect().bottom+8,Math.min(innerHeight-.75*w-12,r.top+r.height/2-.375*w));
-        if(left>0&&top+.75*w<innerHeight){
-          const showAt=performance.now()+220;
-          const pop=el("div","fl-float");
-          pop.style.cssText="left:"+left+"px;top:"+top+"px;width:"+w+"px";
-          const canvas=el("canvas");canvas.width=640;canvas.height=480;
-          pop.append(canvas);
-          const g=canvas.getContext("2d");
-          const paint=()=>{
-            if(v!==hoverVideo)return;
-            if(v.readyState>=2&&performance.now()>=showAt){
-              if(!pop.isConnected)document.body.append(pop);
-              const ratio=Math.min(canvas.width/v.videoWidth,canvas.height/v.videoHeight);
-              const cw=v.videoWidth*ratio,ch=v.videoHeight*ratio;
-              g.drawImage(v,(canvas.width-cw)/2,(canvas.height-ch)/2,cw,ch);
-            }
-            hraf=requestAnimationFrame(paint);
-          };
-          v._pop=pop;hraf=requestAnimationFrame(paint);
-        }
+      if(show){
+        const paint=()=>{if(v!==hoverVideo)return;if(v.readyState>=2)show(v);hraf=requestAnimationFrame(paint)};
+        hraf=requestAnimationFrame(paint);
       }
       return;
     }
     try{await symReady(my).catch(()=>{});if(!await A.load(my))return}catch(e){return}
     if(hovering!==my||tk!==htok||!a.isConnected)return;
-    const pic=a.querySelector(".fl-pic"),px=Math.min(280,Math.round(pic.clientWidth*(window.devicePixelRatio||1)))||160;if(hc.width!==px){hc.width=hc.height=px}ht0=performance.now();
+    const pic=a.querySelector(".fl-pic"),show=magnifier(pic,true),px=show?Math.min(640,Math.round(innerWidth*0.34*devicePixelRatio)):Math.min(280,Math.round(pic.clientWidth*(window.devicePixelRatio||1)))||160;if(hc.width!==px){hc.width=hc.height=px}ht0=performance.now();
     // Swap the poster only when a live frame is ready. Transparent pixels must reveal the tile.
     const loop=now=>{
       if(hovering!==my||tk!==htok)return;
       if(!pic.isConnected)return hoverStop();
       try{
         if(!A.frame(my,Math.max(0,now-ht0)/1000,hc))return hoverStop();
-        if(hc.parentNode!==pic)pic.appendChild(hc);
+        if(hc.parentNode!==pic)pic.appendChild(hc);show?.(hc);
       }catch(e){return hoverStop()}
       hraf=requestAnimationFrame(loop);
     };
     hraf=requestAnimationFrame(loop)}
-  function hoverStop(){hoverVideo?._pop?.remove();BG.stop(hoverVideo);hoverVideo=null;hovering=null;cancelAnimationFrame(hraf);if(hc.parentNode)hc.remove()}
+  function hoverStop(){hoverPanel?.remove();hoverPanel=null;BG.stop(hoverVideo);hoverVideo=null;hovering=null;cancelAnimationFrame(hraf);if(hc.parentNode)hc.remove()}
   host.addEventListener("scroll",()=>{lastScroll=performance.now();hoverStop();menuOff()},{passive:true});
   // ---- the large preview: a click on a card opens it over the page, everything under it goes dark
   let PVW=null,dlg=null,praf=0;
@@ -386,7 +386,7 @@
     if(PVW&&PVW.it===it)openPv(it);want(it);toast("«"+nameOf(it)+"»: "+(blob?t("свой символ")+" ✓":t("символ убран")))}
   function longPress(a,fn){let tm=0;a.addEventListener("touchstart",e=>{const p=e.touches[0];tm=setTimeout(()=>{tm=-1;fn(p.clientX,p.clientY)},520)},{passive:true});a.addEventListener("touchend",e=>{if(tm===-1){e.preventDefault();tm=0}else{clearTimeout(tm);tm=0}});a.addEventListener("touchmove",()=>{if(tm>0){clearTimeout(tm);tm=0}},{passive:true})}
   // ---- cards and panels
-  function card(it){const nm=nameOf(it),a=el("div","fl-card");a.tabIndex=0;a.setAttribute("role","button");a.draggable=true;a.title=nm;a.dataset.id=it.id;if(SYMS[it.id])a.classList.add("own");
+  function card(it){const nm=nameOf(it),a=el("div","fl-card");a.tabIndex=0;a.setAttribute("role","button");a.draggable=true;a.setAttribute("aria-label",nm);a.dataset.id=it.id;if(SYMS[it.id])a.classList.add("own");
     const pic=el("div","fl-pic ph"),K=KIND[it.kind]||KIND.code;pic.appendChild(el("span","fl-tag "+K[1],t(K[0])));const tl=el("span","fl-t",nm);a.append(pic,tl);
     if(useBg(it)){
       const img=el("img");img.alt="";img.loading="lazy";img.decoding="async";img.draggable=false;

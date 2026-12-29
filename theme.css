@@ -11,3 +11,5 @@
 [data-theme=cyber]{color-scheme:dark;--bg:#07060f;--panel:#0e0c1c;--field:#19162e;--hover:#221e40;--hover2:#151228;--press:#2d2858;--line:#2a2450;--b2:#4a3f8f;--tx:#e9f7ff;--mut:#a3aee0;--dim:#6f76ad;
   --rowh:#00f0ff0d;--warn:#ff2bd6;--err:#ff4d6d;--track:#3a3270;--scr:#3a3270;--ck1:#262150;--ck2:#1b173e;--tk1:#332d66;--tk2:#262150;
   --font:"Exo 2",Inter,system-ui,sans-serif;--glow:0 0 14px color-mix(in srgb,var(--acc) 45%,transparent);--caps:uppercase;--ls:.06em}
+
+:root{--fx-stage:#0a0b12}

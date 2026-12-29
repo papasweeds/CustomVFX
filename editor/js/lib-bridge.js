@@ -37,7 +37,7 @@
     const o={src:c,W:c.width,H:c.height,K:Math.max(0.25,Math.max(c.width,c.height)/366),stamp:performance.now()};prepSym(o);SYM[k]=o;delete LC[k]}
   const vOf=k=>{let h=2166136261;const s=JSON.stringify([FX[k].preset||null,FX[k].sp||"",FX[k].kit||"",FX[k].kit&&KIT[FX[k].kit]?[KIT[FX[k].kit].d,KIT[FX[k].kit].loop,KIT[FX[k].kit].L]:null]);for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0).toString(36)};
   window.CVFX_LIB={
-    list:()=>Object.keys(FX).map(k=>({id:k,name:FX[k].name,kind:kindOf(k),sp:FX[k].sp||"",poster:FX[k].poster||0.5,v:vOf(k)})),
+    list:()=>Object.keys(FX).filter(k=>!FX[k].retired).map(k=>({id:k,name:FX[k].name,kind:kindOf(k),sp:FX[k].sp||"",poster:FX[k].poster||0.5,v:vOf(k)})),
     load,frame,setSym,
     async source(id,name,files,download){
       const sp=await spRead(files,name);

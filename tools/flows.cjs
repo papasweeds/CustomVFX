@@ -21,7 +21,11 @@ const base="http://127.0.0.1:8427/",errors=[];
  const cards=p.locator(".fl-card");
  const numbers=require("../effects/library.json").numbers;
  const snapshot=await cards.evaluateAll(nodes=>nodes.map(c=>[c.dataset.id,Number(c.querySelector(".fl-num").textContent.slice(1))]));
- assert.deepEqual(Object.fromEntries(snapshot),numbers);
+ const {pop,...visible}=numbers;
+ assert.equal(pop,12); // reserved for legacy presets
+ assert.deepEqual(Object.fromEntries(snapshot),visible);
+ const editor=p.frames().find(f=>f.url().includes("/editor/"));
+ assert(await editor.evaluate(()=>FX.pop.retired&&tiles.pop.el.hidden&&$("fx").querySelector('[value="pop"]').hidden));
  assert.equal(new Set(snapshot.map(([,n])=>n)).size,snapshot.length);
  await view.selectOption("alpha");await input(p,"fxlib").fill("#097");
  assert.equal(await cards.count(),1);

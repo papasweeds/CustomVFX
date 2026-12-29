@@ -84,7 +84,7 @@ for(const k in FX)addTile(k);
 function galView(v,keep){$("gal").classList.toggle("list",v==="list");$("vGrid").setAttribute("aria-pressed",v!=="list");$("vList").setAttribute("aria-pressed",v==="list");if(!keep)try{localStorage.setItem("cvfx.view.v1",v)}catch(e){}}
 $("vGrid").onclick=()=>galView("grid");$("vList").onclick=()=>galView("list");try{galView(localStorage.getItem("cvfx.view.v1")||"grid",1)}catch(e){}
 const galEmpty=document.createElement("div");galEmpty.className="empty";galEmpty.textContent="Ничего не найдено";galEmpty.hidden=true;$("gal").appendChild(galEmpty);
-function galFilter(){const q=$("q").value.trim().toLowerCase(),n=GALG.map(()=>0),tb=curTab();for(const k in tiles){const t=tiles[k],ok=(galCat===-2?FAV.has(k):galCat===-1||(tb&&tb.fx.includes(k)))&&(galKind==null||t.kind===galKind)&&(!q||FX[k].name.toLowerCase().includes(q));t.el.hidden=!ok;if(!ok&&hov===k){hov=null;CTX[k].poster=true}if(ok)n[t.g]++}
+function galFilter(){const q=$("q").value.trim().toLowerCase(),n=GALG.map(()=>0),tb=curTab();for(const k in tiles){const t=tiles[k],ok=!FX[k].retired&&(galCat===-2?FAV.has(k):galCat===-1||(tb&&tb.fx.includes(k)))&&(galKind==null||t.kind===galKind)&&(!q||FX[k].name.toLowerCase().includes(q));t.el.hidden=!ok;if(!ok&&hov===k){hov=null;CTX[k].poster=true}if(ok)n[t.g]++}
   let tot=0;galSec.forEach((d,i)=>{d.hidden=!n[i];d.firstChild.lastChild.textContent=n[i];tot+=n[i];if(q&&n[i])d.open=true});galEmpty.hidden=tot>0;galEmpty.textContent=q||galKind!=null?"Ничего не найдено":galCat===-2?"В избранном пусто. Наведите на эффект и нажмите ★.":tb?"Во вкладке пусто. Правый клик по эффекту (на телефоне — долгое нажатие) и выберите «"+tb.name+"».":"Ничего не найдено"}
 // user tabs: up to 4 named collections with a colour and an optional sign; effects are added from the tile menu (right click / long press)
 let TABS=[];try{const v=JSON.parse(localStorage.getItem("cvfx.tabs.v1")||"[]");if(Array.isArray(v))TABS=v.filter(t=>t&&t.id&&typeof t.name==="string").slice(0,4).map(t=>({id:String(t.id),name:t.name.slice(0,24),color:/^#[0-9a-f]{6}$/i.test(t.color)?t.color:"#2bb8ff",icon:typeof t.icon==="string"?t.icon.slice(0,2):"",fx:Array.isArray(t.fx)?t.fx.filter(x=>typeof x==="string"):[]}))}catch(e){}
@@ -229,7 +229,7 @@ function buildPanel(){
   if(layParse(P.lay).length)$("spnote").textContent+=" Слои с таймлайна попадают в спрайт-лист, GIF, видео и покадровый Spine — там каждый слой своими слотами, с режимом наложения и прозрачностью слоя; в Spine костями и JSON частиц уходит только основной эффект.";
   if(typeof tlBuild==="function")tlBuild();
 }
-for(const k in FX){const o=document.createElement("option");o.value=k;o.textContent=FX[k].name;$("fx").appendChild(o)}
+for(const k in FX){const o=document.createElement("option");o.value=k;o.hidden=!!FX[k].retired;o.textContent=FX[k].name;$("fx").appendChild(o)}
 $("fx").onchange=e=>selectFx(e.target.value);$("fxname").textContent=FX[cur].name;
 $("sq").oninput=setFilter;
 // resets the effect being edited (a layer in layer mode); the timeline layers of the main effect stay
@@ -463,7 +463,7 @@ function tlHook(el,track,T,onMove,onClick){el.addEventListener("pointerdown",e=>
   const ru=$("tlruler"),seek=e=>{const r=ru.getBoundingClientRect();use(cur);PL.t=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*S.duration;PL.hold=0;if(PL.playing)$("play").onclick()};
   ru.addEventListener("pointerdown",e=>{ru.setPointerCapture(e.pointerId);seek(e);ru.onpointermove=seek});ru.addEventListener("pointerup",()=>{ru.onpointermove=null});
   // adding a layer: a small searchable list of the effects that can lie on top
-  const add=$("tladd"),pop=$("tlpop"),q=$("tlq"),list=$("tllist"),fill=()=>{const s=q.value.trim().toLowerCase();list.innerHTML="";Object.keys(FX).filter(k=>canLayer(k)&&(!s||FX[k].name.toLowerCase().includes(s))).forEach(k=>{const b=document.createElement("button");b.innerHTML="<u class='tag t-"+fxKind(k)+"'></u>";b.appendChild(document.createTextNode(FX[k].name));
+  const add=$("tladd"),pop=$("tlpop"),q=$("tlq"),list=$("tllist"),fill=()=>{const s=q.value.trim().toLowerCase();list.innerHTML="";Object.keys(FX).filter(k=>!FX[k].retired&&canLayer(k)&&(!s||FX[k].name.toLowerCase().includes(s))).forEach(k=>{const b=document.createElement("button");b.innerHTML="<u class='tag t-"+fxKind(k)+"'></u>";b.appendChild(document.createTextNode(FX[k].name));
       b.onclick=()=>{pop.hidden=true;const L=layGet();if(L.length>=6)return toast("Не больше 6 слоёв",1);L.push({fx:k,st:Math.round(Math.min(PL.t,Math.max(0,S.duration-0.05))*100)/100});CTX[k].dirty=true;laySet(L);edit=k;buildPanel()};list.appendChild(b)});if(!list.children.length){const d=document.createElement("div");d.className="menu-h";d.textContent="Ничего не найдено";list.appendChild(d)}};
   document.body.appendChild(pop);add.onclick=e=>{e.stopPropagation();pop.hidden=!pop.hidden;if(!pop.hidden){q.value="";fill();const r=add.getBoundingClientRect();pop.style.left=Math.max(6,Math.min(r.left,innerWidth-246))+"px";pop.style.bottom=(innerHeight-r.top+6)+"px";setTimeout(()=>q.focus(),30)}};q.oninput=fill;document.addEventListener("pointerdown",e=>{if(!pop.hidden&&!e.target.closest("#tlpop,#tladd"))pop.hidden=true});
   // the settings panel edits the selected layer: its controls work on that layer's parameters
@@ -646,7 +646,7 @@ function buildSpine(){
     return spineWrap(bones,slots,att,an,iw,ih,false,extra);
   }
   if(P.fx==="stars"){
-    const px=128,imgs=[{name:nm+"_star1",canvas:starImage(P.stCol,px)},{name:nm+"_star2",canvas:starImage(P.stCol2,px)}],bones=[{name:"root"},{name:"img",parent:"root"}],back=[],front=[],att={img:{[nm]:{width:iw,height:ih}}},ab={},as={},D=P.stDur;
+    const px=128,imgs=[{name:nm+"_star1",canvas:S.starSprites[0]},{name:nm+"_star2",canvas:S.starSprites[1]}],bones=[{name:"root"},{name:"img",parent:"root"}],back=[],front=[],att={img:{[nm]:{width:iw,height:ih}}},ab={},as={},D=P.stDur;
     ab.img={scale:sampleKeys(D,(t,tm)=>{const g=t/D,k=g<1?1+0.1*P.punch*Math.exp(-5*g)*Math.sin(g*11):1;return{time:tm,x:R(k,4),y:R(k,4)}})};
     S.bits.forEach((b,i)=>{const id="s"+i,an=imgs[b.col].name;bones.push({name:id,parent:"root"});(b.front?front:back).push({name:id,bone:id,attachment:an,color:"ffffff00"});att[id]={[an]:{width:px,height:px}};
       const tr=[],sc=[],ro=[],al=[{time:0,value:0}];let on=false;
@@ -693,7 +693,7 @@ function buildSpine(){
   if(crk){bones.push({name:"shake",parent:"root"});const tr=[],sc=[],push=t=>{const q=crackShake(t),tm=R(t,4);if(tr.length&&tm<=tr[tr.length-1].time)return;shk.push([t,q]);tr.push({time:tm,x:R(q.ox*s,2),y:R(-q.oy*s,2)});sc.push({time:tm,x:R(q.sq,4),y:R(q.sq,4)})};
     if(S.ant>0)for(let j=0;j<=10;j++)push(S.ant*j/10*0.9999);for(let j=0;j<=60;j++)push(S.ant+j/120);tr.push({time:R(shEnd,4)});sc.push({time:R(shEnd,4)});ab.shake={translate:tr,scale:sc};
     const gE=S.t0max+0.45;for(let j=0;j<=400;j++)gRef=Math.max(gRef,crackGlowI(S.ant+(gE-S.ant)*j/400));
-    // the light flickers 30 times a second: each step is a straight line from its start to its end, then a jump
+    // Sample the rise and the short release pulse in the same time domain as the preview.
     // value = the layer's own strength, min(1, mul × light), so each picture is drawn at full strength and keyed like the preview's layer
     if(gRef>0.01)gk=(a,b,mul)=>{const out=[];for(let j=Math.floor(a*30);j<=Math.floor(b*30);j++){const t0=Math.max(a,j/30),t1=Math.min(b,(j+1)/30);if(t1-t0<4e-4)continue;
       const v=t=>{const g=crackGlowI(t);return g>0.01?R(Math.min(1,g*mul),3):0};out.push({time:R(t0,4),value:v(t0)},{time:R(t1-2e-4,4),value:v(t1-2e-4),curve:"stepped"})}
@@ -819,11 +819,20 @@ function buildSpine(){
       if(ak.some(k=>k.name)){ak.push({time:R(tA,4),name:null});bones.push({name:"cracks",parent:"shake"});kslots.push({name:"cracks",bone:"cracks"});att.cracks=ba;as.cracks={attachment:ak}}}
     // the light behind the picture: each ray a picture on its own bone at the impact point that turns and grows like the preview's; the soft disc over them
     if(gk){const X=(cg.ix-W/2)*s,Y=(H/2-cg.iy)*s,tS=S.ant,tE=Math.min(S.t0max+0.45,S.duration),Lm=Math.max(W,H)/2+pad,rc=rgb(P.crGlowCol),col=a=>"rgba("+rc[0]+","+rc[1]+","+rc[2]+","+a+")";
-      if(P.crRays>0){const g0=S.ant+P.crackTime*0.4,gs=[];for(let j=0;j<=12;j++){const t=Math.min(g0+0.35*j/12,S.duration),v=R(crackGrow(t),4);if(!gs.length||R(t,4)>gs[gs.length-1].time)gs.push({time:R(t,4),x:v,y:v})}if(gs[0].time>0)gs.unshift({time:0,x:0,y:0,curve:"stepped"});
-        for(let i=0;i<P.crRays;i++){const r=crackRay(i,0,s),cw=Math.max(2,Math.ceil(r.l)+2),hh=Math.max(1,Math.ceil(r.l*Math.sin(r.hw))+1),ch=2*hh,c=mk(cw,ch),x=c.getContext("2d"),g=x.createRadialGradient(0,hh,0,0,hh,r.L);
-          g.addColorStop(0,col(1));g.addColorStop(0.45,col(0.8/1.2));g.addColorStop(1,col(0));x.beginPath();x.moveTo(0,hh);x.lineTo(Math.cos(-r.hw)*r.l,hh+Math.sin(-r.hw)*r.l);x.lineTo(Math.cos(r.hw)*r.l,hh+Math.sin(r.hw)*r.l);x.closePath();x.fillStyle=g;x.fill();
-          const id="crray"+i,an=nm+"_ray"+i,deg=t=>R(-crackRay(i,t,s).a*180/Math.PI,3);extra.push({name:an,canvas:c});bones.push({name:id,parent:"root",x:R(X,2),y:R(Y,2)});
-          rslots.push({name:id,bone:id,attachment:an,color:"ffffff00"});att[id]={[an]:{x:R(cw/2,2),width:cw,height:ch}};as[id]={alpha:gk(tS,tE,1.2)};ab[id]={rotate:[{time:0,value:deg(0)},{time:R(tE,4),value:deg(tE)}],scale:gs}}}
+      if(P.crRays>0){
+        const beam=crackBeam(),an=nm+"_ray";extra.push({name:an,canvas:beam});
+        for(let i=0;i<P.crRays;i++){
+          const r=crackRay(i,s),id="crray"+i,gs=[{time:0,x:0,y:0}];
+          for(let j=0;j<=Math.ceil((tE-r.start)*60);j++){
+            const t=Math.min(r.start+j/60,tE),[x,y]=crackRayScale(r,t),time=R(t,4);
+            if(time>gs[gs.length-1].time)gs.push({time,x:R(x,4),y:R(y,4)});
+          }
+          bones.push({name:id,parent:"root",x:R(X,2),y:R(Y,2),rotation:R(-r.a*180/Math.PI,3)});
+          rslots.push({name:id,bone:id,attachment:an,color:"ffffff00"});
+          att[id]={[an]:{x:R(r.l/2,3),width:beam.width,height:beam.height,scaleX:R(r.l/beam.width,5),scaleY:R(r.h/beam.height,5)}};
+          as[id]={alpha:gk(tS,tE,1.2)};ab[id]={scale:gs};
+        }
+      }
       const D=Math.max(2,Math.ceil(Lm*0.9*s)),c=mk(D,D),x=c.getContext("2d"),g=x.createRadialGradient(D/2,D/2,0,D/2,D/2,D/2);g.addColorStop(0,col(1));g.addColorStop(1,col(0));x.fillStyle=g;x.fillRect(0,0,D,D);
       extra.push({name:nm+"_disc",canvas:c});bones.push({name:"crdisc",parent:"root",x:R(X,2),y:R(Y,2)});rslots.push({name:"crdisc",bone:"crdisc",attachment:nm+"_disc",color:"ffffff00"});att.crdisc={[nm+"_disc"]:{width:D,height:D}};as.crdisc={alpha:gk(tS,tE,0.85)}}}
   return spineWrap(bones,rslots.concat(slots,hslots,fslots,kslots,gslots,bslots,vslots),att,{slots:as,bones:ab},iw,ih,rnd,extra);

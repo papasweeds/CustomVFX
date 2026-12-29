@@ -40,8 +40,19 @@ async function spRead(files,fallbackName){
   if(!j){const sn=names.find(n=>/\.skel(\.bytes)?$/i.test(n)&&!/(^|\/)\./.test(n));if(sn){try{j=SKEL.toJson(files[sn]);jn=sn.replace(/\.skel(\.bytes)?$/i,".json")}catch(e){throw new Error("не смог разобрать "+sn.split("/").pop()+": "+e.message)}}}
   if(!j)return null;
   const K0=SPL.parse(j),dir=jn.includes("/")?jn.slice(0,jn.lastIndexOf("/")+1):"",low={};names.forEach(n=>{low[n.toLowerCase()]=n});const bytes={},lost=[];
-  for(const p of K0.paths){const cand=[dir+"images/"+p+".png",dir+p+".png","images/"+p+".png",p+".png"].map(c=>low[c.toLowerCase()]).find(Boolean)||names.find(n=>n.toLowerCase().endsWith("/"+p.toLowerCase()+".png"));if(cand)bytes[p]=files[cand];else lost.push(p)}
-  const an=names.find(n=>/\.atlas(\.txt)?$/i.test(n));let atlas=false;
+  // A packed sheet can have exactly the name of a region (chip.png / chip).
+  // Resolve sheet names before loose images, even in a one-region atlas.
+  const an=names.find(n=>/\.atlas(\.txt)?$/i.test(n)),pages=new Set();
+  if(an){
+    const base=an.slice(0,an.lastIndexOf("/")+1);
+    for(const page of dec.decode(files[an]).trim().split(/\r?\n[ \t]*\r?\n/)){
+      const image=page.trim().split(/\r?\n/,1)[0].trim().toLowerCase();
+      const sheet=low[(base+image).toLowerCase()]||low[image]||names.find(n=>n.toLowerCase().endsWith("/"+image));
+      if(sheet)pages.add(sheet);
+    }
+  }
+  for(const p of K0.paths){const cand=[dir+"images/"+p+".png",dir+p+".png","images/"+p+".png",p+".png"].map(c=>low[c.toLowerCase()]).find(n=>n&&!pages.has(n))||names.find(n=>!pages.has(n)&&n.toLowerCase().endsWith("/"+p.toLowerCase()+".png"));if(cand)bytes[p]=files[cand];else lost.push(p)}
+  let atlas=false;
   // regions cut from the atlas are encoded to PNG all at once (for saving and export); the cut canvases are kept so spBuild needs no second decode
   if(lost.length&&an){const regs=await atlasCut(files,an),got=lost.filter(p=>regs[p]||regs[p.split("/").pop()]);
     await Promise.all(got.map(p=>{const c=regs[p]||regs[p.split("/").pop()];return new Promise(r=>c.toBlob(b=>{if(!b)return r();b.arrayBuffer().then(a=>{bytes[p]=new Uint8Array(a);SPCUT.set(bytes[p],c)}).finally(r)},"image/png"))}));

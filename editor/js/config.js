@@ -2,7 +2,7 @@
 // own keys only: names like "__proto__" or "constructor" in a loaded file are never taken for an effect or a setting
 const own=(o,k)=>o!=null&&typeof k==="string"&&Object.prototype.hasOwnProperty.call(o,k);
 // Defaults, effect table, control groups
-const DEFAULT_IMG="assets/high_chip_spade.png?v=12290747";
+const DEFAULT_IMG="assets/high_chip_spade.png?v=12290802";
 const BASE={ease:"snap",punch:0.6,reverse:false,
   cell:6,maxParts:500,round:0,shrink:0,life:0,pspin:0,seed:1,dir:"down",delay:0.3,sweep:1.2,jitter:0.18,gravity:1400,gvar:0.35,spread:60,kick:40,
   tintCol:"#ffffff",tintAmt:0,heat:0,glow:0,glowR:12,flicker:0,
@@ -29,23 +29,23 @@ const PAL={fire:{toonC1:"#ff4d14",toonC2:"#ff9a1a",toonC3:"#ffe24d",toonLine:"#4
   blue:{toonC1:"#1b5cff",toonC2:"#2fc2ff",toonC3:"#eaffff",toonLine:"#071447",toonLineW:0,toonGlow:1},
   green:{toonC1:"#16a53a",toonC2:"#8fe63c",toonC3:"#f6ffb0",toonLine:"#06330f",toonLineW:3,toonGlow:0}};
 const FX={
-  dissolve:{poster:0.55,name:"1 · Осыпание",spine:1,raw:1,preset:{pspin:180}},
-  electric:{poster:0.5,name:"2 · Электрическая волна",spine:1,raw:1,preset:{round:0.3,shrink:0.35,jitter:0.1,spread:140,kick:120,tintCol:"#8fecff",tintAmt:0.45,heat:0.12,glow:0.45,glowR:10,flicker:0.5,pspin:240}},
-  fire:{poster:0.5,name:"3 · Волна огня (частицы)",spine:1,raw:1,preset:{round:0.6,shrink:0.7,life:0.9,gravity:-350,gvar:0.5,spread:50,kick:30,tintCol:"#ff7a1a",tintAmt:0.75,heat:0.25,glow:1.2,glowR:14,flicker:0.25}},
-  crack:{poster:0.55,name:"4 · Трещины и опадание",spine:1,preset:{delay:0.1,sweep:0.7,jitter:0.35,spread:50,kick:20,gvar:0.2}},
+  dissolve:{poster:0.31,name:"1 · Осыпание",spine:1,raw:1,preset:{cell:32,maxParts:100,dir:"up",delay:0.16,sweep:0.86,ease:"lin",jitter:0.22,spread:98,kick:55,gravity:990,pspin:280,punch:0.18,shrink:0.32,pad:42,soft:28}},
+  electric:{poster:0.37,name:"2 · Электрическая волна",spine:1,raw:1,preset:{cell:30,maxParts:100,dir:"left",ease:"lin",delay:0.16,sweep:0.76,pad:40,soft:26,round:0.22,shrink:0.6,jitter:0.08,spread:195,kick:185,gravity:1180,life:0.78,tintCol:"#74ddff",tintAmt:0.48,heat:0.1,glow:0.38,glowR:12,flicker:0.16,pspin:320,boltN:2,boltW:2.2,boltAmp:14,branches:4,sparks:110,punch:0.25}},
+  fire:{poster:0.29,name:"3 · Волна огня (частицы)",spine:1,raw:1,preset:{cell:31,maxParts:100,ease:"lin",delay:0.16,sweep:0.88,pad:46,soft:28,jitter:0.15,round:0.72,shrink:0.85,life:0.78,gravity:-575,gvar:0.4,spread:96,kick:84,pspin:210,tintCol:"#ff6716",tintAmt:0.78,heat:0.14,glow:0.6,glowR:17,flicker:0.13,flames:195,flameSize:39,flameRise:205,flameLife:0.43,punch:0.18}},
+  crack:{poster:0.4,name:"4 · Трещины и опадание",spine:1,preset:{pad:58,soft:34,delay:0.07,sweep:0.34,ease:"inOut",jitter:0.33,spread:56,kick:86,gvar:0.26,gravity:1150,burst:215,spin:340,shards:42,impY:46,crackTime:0.34,crGlowCol:"#ffae37",crGlowW:5,crRays:9,crRayW:12,crRayLen:1.05,punch:0.38,shake:4}},
   glint:{poster:0.3,name:"5 · Блики",preset:{}},
-  toon:{toon:1,poster:0.45,name:"6а · Огонь: волна снизу вверх",preset:{toonMode:"wave",dir:"up",delay:0.3,sweep:1.6,pad:150,soft:8,toonBehind:false}},
+  toon:{toon:1,poster:0.36,name:"6а · Огонь: волна снизу вверх",preset:{toonMode:"wave",dir:"up",delay:0.3,sweep:1.6,pad:150,soft:8,toonBehind:false}},
   toonIdle:{toon:1,poster:0.3,name:"6б · Огонь: горение снизу (idle)",preset:{toonMode:"idle",pad:150,soft:8,toonBehind:false,toonBase:94,toonH:190}},
   toonPerim:{toon:1,poster:0.3,name:"6в · Огонь: горение по контуру",preset:{toonMode:"perim",pad:150,soft:8,toonBehind:true,toonH:120}},
   toonIgnite:{toon:1,poster:0.4,name:"6г · Огонь: воспламенение",preset:{toonMode:"ignite",pad:150,soft:8,toonBehind:true,toonH:120}},
-  toonBurst:{toon:1,poster:0.4,name:"6д · Огонь: от центра к краям",preset:{toonMode:"burst",pad:150,soft:8,toonBehind:false,delay:0.15}},
-  toonImplode:{toon:1,poster:0.45,name:"6е · Огонь: от краёв к центру",preset:{toonMode:"implode",pad:150,soft:8,toonBehind:false,delay:0.15}},
-  pop:{poster:0.24,name:"7 · Удар-пульс (win)",spine:1,preset:{pad:90,soft:14}},
-  puff:{poster:0.45,name:"8 · Пуф — исчезновение в дым",preset:{pad:90,soft:14,toonLine:"#1c1430",toonLineW:3}},
+  toonBurst:{toon:1,poster:0.4,name:"6д · Огонь: от центра к краям",preset:{toonMode:"burst",pad:126,soft:22,toonH:89,toonSize:48,toonRise:175,toonDur:0.78,toonOut:0.54,toonRag:0.46,toonBehind:false,delay:0.15}},
+  toonImplode:{toon:1,poster:0.43,name:"6е · Огонь: от краёв к центру",preset:{toonMode:"implode",pad:126,soft:22,toonH:84,toonSize:46,toonRise:175,toonDur:0.92,toonOut:0.55,toonRag:0.46,toonBehind:false,delay:0.15}},
+  pop:{retired:true,poster:0.24,name:"7 · Удар-пульс (win)",spine:1,preset:{pad:90,soft:14}},
+  puff:{poster:0.42,name:"8 · Пуф — исчезновение в дым",preset:{pad:90,soft:18,puffN:10,puffSize:76,puffDist:123,puffDur:0.86,puffCol:"#f6f4ff",puffCol2:"#9c9bc8",toonLine:"#392957",toonLineW:2}},
   slash:{poster:0.42,name:"9 · Разрез пополам",spine:1,preset:{pad:90,soft:14,delay:0.3,spin:130,kick:150,gravity:2300,toonLine:"#1c1430",toonLineW:2.5}},
-  stars:{poster:0.3,name:"10 · Взрыв звёзд",spine:1,preset:{pad:110,soft:14,toonLine:"#3a1d00",toonLineW:2.5}},
-  aura:{poster:0.2,name:"11 · Контур-свечение",spine:1,preset:{pad:70,soft:14}},
-  blast:{poster:0.42,name:"12 · Огненный удар из центра",preset:{pad:120,soft:14}},
+  stars:{poster:0.3,name:"10 · Взрыв звёзд",spine:1,preset:{pad:126,soft:16,stSize:52,stN:19,stDist:168,stDur:1.04,stSpin:240,stCol2:"#ff8546",toonLine:"#752208",toonLineW:1.8}},
+  aura:{poster:0.2,name:"11 · Контур-свечение",spine:1,preset:{pad:70,soft:14,auCol:"#55dfff",auW:6,auN:2,auDur:1.65,auSpread:0.21,auGlow:1.45}},
+  blast:{poster:0.31,name:"12 · Огненный удар из центра",preset:{pad:132,soft:22,fbN:9,fbH:125,fbSize:78,fbReach:0.83,fbCurl:46,fbDur:0.76}},
   tfDrop:{tf:1,spine:1,poster:0.3,name:"М1 · Влёт: падение с отскоком",preset:{tfKind:"drop",tfDur:1,pad:50,soft:10}},
   tfSide:{tf:1,spine:1,poster:0.3,name:"М2 · Влёт сбоку с доводкой",preset:{tfKind:"side",tfDur:0.8,pad:50,soft:10}},
   tfZoom:{tf:1,spine:1,poster:0.3,name:"М3 · Вылет из глубины",preset:{tfKind:"zoom",tfDur:0.7,pad:60,soft:10}},
