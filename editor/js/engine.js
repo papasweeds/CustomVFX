@@ -338,24 +338,54 @@ function tonguePts(Bx,By,ux,uy,h,w0,C,lean,hk,a1,a2,pin){
   return L.concat([pt(1)],Rr.reverse());
 }
 function buildAura(){
-  // Bake a feathered outline once. The same transparent rim is reused by every echo.
-  const W=S.W,H=S.H,w=Math.max(0.5,P.auW),m=Math.ceil(w*4+3),f=mk(W+2*m,H+2*m),x=f.getContext("2d");
-  const mask=mk(f.width,f.height),g=mask.getContext("2d");g.drawImage(S.src,m,m);g.globalCompositeOperation="source-in";
-  g.fillStyle=P.auCol;g.fillRect(0,0,f.width,f.height);
-  for(const blur of [1.55,0.62,0.2]){
-    x.filter="blur("+Math.max(0.5,w*blur)+"px)";
-    for(let i=0;i<3;i++)x.drawImage(mask,0,0);
+  const w=Math.max(.6,P.auW),m=Math.ceil(Math.min(P.pad,10*w+3)),W=S.W+2*m,H=S.H+2*m;
+  S.silM=m;S.loop=true;S.duration=P.auDur;
+  // Blur the original alpha at source resolution. The symbol covers the interior
+  // once, so its antialiased edge stays in contact with the light even at 1x.
+  function light(passes){
+    const c=mk(W,H),g=c.getContext("2d"),mask=mk(W,H),a=mask.getContext("2d");
+    a.drawImage(S.src,m,m);
+    for(const [sigma,gain,white] of passes){
+      a.globalCompositeOperation="source-in";a.fillStyle=P.auCol;a.fillRect(0,0,W,H);
+      if(white){a.globalCompositeOperation="source-atop";a.globalAlpha=white;a.fillStyle="#fff";a.fillRect(0,0,W,H);a.globalAlpha=1}
+      g.filter="blur("+Math.max(.45,w*sigma)+"px)";g.globalAlpha=gain;g.drawImage(mask,0,0);
+    }
+    return c;
   }
-  x.filter="none";x.globalCompositeOperation="destination-out";x.drawImage(mask,0,0);
-  S.sil=f;S.silM=m;S.loop=true;S.duration=P.auDur;
+  S.auBloom=light([[3.45,.95],[1.7,.8]]);
+  S.auRim=light([[1,.94],[.48,1,.16],[.23,1,.78]]);
+  const beam=light([[2.7,1,.15],[1.35,1,.32],[.88,1,.84],[.58,1,1],[.36,1,1]]);
+  // Overlapping sectors follow the actual PNG silhouette, including cutouts.
+  // Trim the interior and empty space before packing these into Spine.
+  const b=beam.getContext("2d");b.globalCompositeOperation="destination-out";b.drawImage(S.src,m,m);
+  S.auArcs=[];
+  for(let j=0;j<8;j++){
+    const a=j*Math.PI/4,c=mk(W,H),g=c.getContext("2d"),grad=g.createConicGradient(a-Math.PI,W/2,H/2);
+    for(const [u,v] of [[0,0],[.32,0],[.375,.18],[.44,.77],[.5,1],[.56,.77],[.625,.18],[.68,0],[1,0]])grad.addColorStop(u,"rgba(255,255,255,"+v+")");
+    g.drawImage(beam,0,0);g.globalCompositeOperation="destination-in";g.fillStyle=grad;g.fillRect(0,0,W,H);
+    const patch=ovTrim(c);
+    if(patch)S.auArcs.push({...patch,a});
+  }
 }
 function auraState(t){
-  const f=t/(S.baseDur||S.duration),lin=P.ease==="lin",pulse=(1-Math.cos(f*Math.PI*2))*0.5,ech=[];
-  for(let k=0;k<P.auN;k++){
-    const u=(f+k/P.auN)%1;
-    ech.push({sc:1+P.auSpread*(lin?u:1-(1-u)**1.9),al:0.63*Math.sin(Math.PI*u)**2*(1-u*0.6)});
+  const f=t/(S.baseDur||S.duration),angle=f*2*Math.PI,phase=angle-.16*Math.sin(angle)-2.4;
+  const pulse=(1-Math.cos(angle))*.5,glow=P.auGlow,parts=[];
+  function add(id,c,al,sc=1,x=0,y=0){
+    parts.push({id,c,al:c01(al),sc,x,y});
   }
-  return {pulse,ech,osc:1+0.012*pulse*P.punch,oal:0.68+0.32*pulse};
+  if(glow>0){
+    for(let k=0;k<P.auN;k++){
+      const u=(f+k/P.auN)%1;
+      add("echo"+k,S.auBloom,glow*.34*Math.sin(Math.PI*u)**2*(1-.65*u),1+P.auSpread*(P.ease==="lin"?u:1-(1-u)**2));
+    }
+    add("bloom",S.auBloom,glow*(.43+.26*pulse),1+.012*P.punch*pulse);
+  }
+  add("outline",S.auRim,.67+.25*pulse);
+  S.auArcs.forEach(({c,x0,y0,w,h,a},i)=>{
+    const u=Math.cos(a-phase),v=((1+u)/2)**7+.43*((1-u)/2)**9;
+    add("light"+i,c,v*(.58+.32*glow),1,x0+w/2-S.auRim.width/2,y0+h/2-S.auRim.height/2);
+  });
+  return parts;
 }
 function buildPuff(){
   const r=rng(P.seed*271+11);S.ant=P.punch>0?0.14:0.04;S.puffs=[{ang:0,dist:0,r:1.38,d:0,spin:0,end:0.57}];
@@ -846,14 +876,14 @@ function renderBlast(ctx,t,s,fw,fh){
   ctx.imageSmoothingEnabled=P.smooth;
 }
 function renderAura(ctx,t,s,fw,fh){
-  const pad=P.pad,W=S.W,H=S.H,cx=(pad+W/2)*s,cy=(pad+H/2)*s,m=S.silM,st=auraState(t),sw=(W+2*m)*s,sh=(H+2*m)*s;ctx.imageSmoothingEnabled=true;
-  const O=layer("AU",fw,fh);O.imageSmoothingEnabled=true;
-  for(const e of st.ech){O.globalAlpha=e.al;O.drawImage(S.sil,cx-sw/2*e.sc,cy-sh/2*e.sc,sw*e.sc,sh*e.sc)}
-  O.globalAlpha=st.oal;O.drawImage(S.sil,cx-sw/2*st.osc,cy-sh/2*st.osc,sw*st.osc,sh*st.osc);
-  if(P.auGlow>0){const k=Math.max(2,P.auW*s*0.9),gw=Math.max(1,Math.ceil(fw/k)),gh=Math.max(1,Math.ceil(fh/k)),G=layer("AG",gw,gh);G.imageSmoothingEnabled=true;G.imageSmoothingQuality="high";G.drawImage(O.canvas,0,0,gw,gh);
-    ctx.globalAlpha=Math.min(1,P.auGlow*(0.4+0.6*st.pulse));ctx.drawImage(G.canvas,0,0,fw,fh);ctx.globalAlpha=1}
-  ctx.drawImage(O.canvas,0,0);ctx.drawImage(S.src,0,0,W,H,Math.round(pad*s),Math.round(pad*s),Math.round(W*s),Math.round(H*s));
-  ctx.imageSmoothingEnabled=P.smooth;
+  const X=P.pad+S.W/2,Y=P.pad+S.H/2;
+  ctx.save();ctx.imageSmoothingEnabled=true;
+  for(const {c,sc,al,x,y} of auraState(t)){
+    if(al<=0)continue;
+    ctx.globalAlpha=al;
+    ctx.drawImage(c,(X+x-c.width*sc/2)*s,(Y+y-c.height*sc/2)*s,c.width*sc*s,c.height*sc*s);
+  }
+  ctx.globalAlpha=1;ctx.drawImage(S.src,P.pad*s,P.pad*s,S.W*s,S.H*s);ctx.restore();
 }
 
 function tfState(t){

@@ -137,3 +137,28 @@
   #fxlib .rf-tools .fl-dl:first-of-type:not(.fl-fav){grid-row:5}
   #fxlib .fl-flat .fl-grid{gap:16px 10px}
 }
+
+/* A pack has one poster. Only the selected variant runs, with its own opaque stage. */
+#fxlib .fl-stack{position:absolute;bottom:6px;left:6px;padding:3px 7px;background:var(--panel);color:var(--acc-tx,var(--acc));box-shadow:inset 0 0 0 1px var(--acc);border-radius:6px;font-size:10px;font-weight:700;line-height:1.35}
+#fxlib .fl-stack:before{content:"";display:inline-block;width:8px;height:7px;margin:0 6px 0 1px;border:1px solid;border-radius:2px;box-shadow:-2px -2px 0 -1px var(--panel),-2px -2px 0 currentColor}
+#fxlib .fl-pack[aria-expanded=true] .fl-pic{box-shadow:inset 0 0 0 2px var(--acc)}
+#fxlib .fl-pack .fl-caption{display:block;white-space:normal;line-height:1.35;font-size:10px}
+.fl-picker{position:fixed;z-index:86;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) minmax(245px,1.08fr);grid-template-rows:auto minmax(0,1fr);align-items:center;gap:10px;max-height:calc(100dvh - 16px);padding:12px;background:var(--panel);color:var(--tx);border:1px solid var(--line);border-radius:16px;box-shadow:0 14px 52px #0009}
+.fl-picker-head{grid-column:1/-1;display:flex;align-items:center;gap:9px;font-size:14px;padding-left:4px}
+.fl-picker-head span{font-size:12px;color:var(--mut)}
+.fl-picker-head button{margin-left:auto;width:32px;height:32px;font-size:21px;border-radius:9px;background:var(--field);color:var(--tx);cursor:pointer}
+.fl-picker .fl-pic{width:100%;max-height:calc(100dvh - 90px);background:var(--fx-stage);margin:0}
+.fl-options{display:grid;align-self:stretch;gap:3px;overflow:auto;overscroll-behavior:contain}
+.fl-picker .fl-option{display:grid;grid-template-columns:36px 1fr auto;text-align:left;gap:8px;align-items:center;padding:4px 7px 4px 4px;line-height:1.3;font-size:12px;white-space:normal;color:var(--tx);background:none;border-radius:9px;cursor:pointer;min-height:44px}
+.fl-option img{width:36px;height:36px;background:var(--fx-stage);border-radius:6px}
+.fl-option small{color:var(--mut);font-size:10px;font-variant-numeric:tabular-nums}
+.fl-picker .fl-option.active,.fl-picker button:hover{background:var(--hover)}
+.fl-picker .fl-option.active,.fl-picker button:focus-visible{box-shadow:inset 0 0 0 1px var(--acc)}
+.fl-picker.narrow{width:min(400px,100vw - 16px);top:50%;left:50%;transform:translate(-50%,-50%);grid-template-columns:1fr;grid-template-rows:auto auto minmax(0,1fr)}
+.fl-picker.narrow .fl-pic{justify-self:center;width:min(100%,26dvh)}
+@media(max-height:420px) and (min-width:480px){
+  .fl-picker.narrow{width:min(600px,100vw - 16px);grid-template-columns:minmax(0,1fr) minmax(245px,1.1fr);grid-template-rows:auto minmax(0,1fr)}
+  .fl-picker.narrow .fl-pic{width:min(100%,100dvh - 100px)}
+}
+#fxlib.fl-compact .fl-stack{left:3px;bottom:4px;padding:3px 4px;font-size:9px}
+#fxlib.fl-compact .fl-stack:before{display:none}

@@ -6,7 +6,7 @@ function buildKit(){const K=KIT[P.kit];S.loop=!!K.loop;S.tail=K.loop?0:Math.max(
 let KSOLO=null; // export: a layer index draws only that layer, -2 only the symbol
 function renderKit(ctx,t,s,fw,fh){
   const K=KIT[P.kit],pad=P.pad,W=S.W,H=S.H,T=P.kT,U=Math.min(W,H)/2*P.kSize,X=(pad+W/2)*s,Y=(pad+H/2)*s,D=K.d*T,tt=K.loop?t:Math.min(t,D+0.0001);
-  const st={sc:1,fl:0,tint:0,tc:"#fff",glow:0,hide:0,sx:0};
+  const st={sc:P.kit==="swordBuff"?.73:1,fl:0,tint:0,tc:"#fff",glow:0,hide:0,sx:0};
   const prog=L=>{if(L.loop)return K.loop?((tt/D)%1+1)%1:0;let u=tt/T;if(K.loop&&!L.loop)u=((tt/D)%1)*K.d;const f=(u-L.a)/L.d;return f>=0&&f<1?f:-1};
   for(const L of K.L){if(L.y!=="sym")continue;const f=prog(L);if(f<0)continue;
     if(L.k==="flash")st.fl=Math.max(st.fl,(1-f)*L.v);else if(L.k==="pop")st.sc*=1+L.v*P.punch*1.6*Math.exp(-5*f)*Math.sin(f*11);else if(L.k==="tint"){st.tint=kfade(f,0.2,0.4)*L.v;st.tc=kcol(L.c)}
@@ -28,6 +28,7 @@ function renderKit(ctx,t,s,fw,fh){
   pass(1);ctx.imageSmoothingEnabled=P.smooth;
 }
 
+const retiredKits=new Set(["darkEye","runeCircle","arrowUp","debuffMark","crystalBloom","hitDustRing","heartOrbit","cubeBlast","unlock","fireFrame"]);
 function registerKit(k){const K=KIT[k],pl=Array.isArray(K.pal)&&K.pal.length>=3?K.pal:(KPAL[K.pal]||KPAL.white),id="k_"+k;
-  FX[id]={kit:k,grp:K.grp,poster:K.loop?0.3:0.45,name:K.n,preset:{kit:k,pad:K.loop?90:120,soft:14,kOnly:!K.sym,kC1:pl[0],kC2:pl[1],kC3:pl[2]}};
+  FX[id]={kit:k,retired:retiredKits.has(k),grp:K.grp,poster:k==="swordBuff"?.376:K.loop?0.3:0.45,name:K.n,preset:{kit:k,...(K.grp==="orb"?{kGlow:0.42}:{}),pad:K.loop?90:120,soft:14,kOnly:!K.sym,kC1:pl[0],kC2:pl[1],kC3:pl[2]}};
   CTX[id]={P:Object.assign({fx:id,scale:1,fps:30,smooth:true},BASE,FX[id].preset),S:blankS(),dirty:true,poster:true};return id}

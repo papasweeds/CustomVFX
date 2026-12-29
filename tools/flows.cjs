@@ -20,13 +20,30 @@ const base="http://127.0.0.1:8427/",errors=[];
  const view=p.locator(".fl-view");
  const cards=p.locator(".fl-card");
  const numbers=require("../effects/library.json").numbers;
- const snapshot=await cards.evaluateAll(nodes=>nodes.map(c=>[c.dataset.id,Number(c.querySelector(".fl-num").textContent.slice(1))]));
- const {pop,...visible}=numbers;
- assert.equal(pop,12); // reserved for legacy presets
- assert.deepEqual(Object.fromEntries(snapshot),visible);
+ const reserved=[12,29,30,52,53,54,56,58,59,63,64];
+ const visible=Object.entries(numbers).filter(([,n])=>!reserved.includes(n));
+ const snapshot=await cards.evaluateAll(nodes=>nodes.map(c=>(c.dataset.items||c.dataset.id).split(" ")));
+ assert.equal(snapshot.length,210);
+ assert.deepEqual(snapshot.filter(a=>a.length>1).map(a=>a.length),[7,10,4,7,3]);
+ assert.deepEqual(snapshot.flat().sort(),visible.map(([id])=>id).sort());
  const editor=p.frames().find(f=>f.url().includes("/editor/"));
- assert(await editor.evaluate(()=>FX.pop.retired&&tiles.pop.el.hidden&&$("fx").querySelector('[value="pop"]').hidden));
- assert.equal(new Set(snapshot.map(([,n])=>n)).size,snapshot.length);
+ const legacy=Object.keys(numbers).filter(k=>reserved.includes(numbers[k]));
+ assert(await editor.evaluate(ids=>ids.every(k=>FX[k].retired&&tiles[k].el.hidden&&$("fx").querySelector('[value="'+k+'"]').hidden),legacy));
+ const search=input(p,"fxlib");
+ for(const [id,n] of visible.filter(([,n])=>n<65)){
+   await search.fill("#"+n);assert.equal(await cards.count(),1);
+   assert.equal(await cards.first().getAttribute("data-id"),id);
+   assert.equal(await cards.locator(".fl-num").textContent(),"#"+String(n).padStart(3,"0"));
+ }
+ for(const [q,id] of [["3D5","tfPopOut"],["M1","tfDrop"],["6V","toonPerim"],["B7","k_orbWind"],["A1","k_swordBuff"]]){
+   await search.fill(q);assert.equal(await cards.getAttribute("data-id"),id);
+ }
+ await search.fill("");
+ const pack=p.locator(".fl-pack").first();
+ await pack.hover();await p.locator(".fl-picker canvas").waitFor();
+ const variantRow=p.locator('.fl-option[data-id="blast"]');await variantRow.hover();await variantRow.click();
+ assert.equal(await p.locator(".fl-dlg .fl-num").textContent(),"#017");
+ await p.keyboard.press("Escape");
  await view.selectOption("alpha");await input(p,"fxlib").fill("#097");
  assert.equal(await cards.count(),1);
  assert.equal(await cards.first().getAttribute("data-id"),"s_bg_wild_black_hole");

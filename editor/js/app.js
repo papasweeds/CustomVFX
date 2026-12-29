@@ -222,7 +222,7 @@ function buildPanel(){
     blast:"Огненный удар рисуется процедурно и выгружается спрайт-листом. Это цикл с паузой.",
     slash:"В Spine уходят две половины с разлётом и вращением, белая вспышка в момент разреза (копии половин, additive, двухцветная окраска) и искры разреза (additive-слоты). Клинок — слот blade с картинкой на каждый кадр (30 в секунду), раскалённый край — своя картинка на каждой половине с ключами прозрачности, мерцает как в превью.",
     stars:"В Spine уходит всё: картинка и звёзды отдельными картинками, по кости на звезду.",
-    aura:"В Spine уходит всё: картинка, контур, волны и мягкое свечение под ними (две доп. картинки, несколько костей).",
+    aura:"В Spine уходит всё: символ, мягкие волны и бегущий по контуру свет. Волны используют одну текстуру.",
     dissolve0:"",
     dissolve:"В Spine уходят частицы целиком, свечение — размытым двойником каждой частицы (additive-слот с картинкой _glow, цвет — средний цвет частицы с окраской), мерцание — ступенчатыми ключами прозрачности."}[P.fx]||
     "В Spine уходят частицы (движение, окраска, размер, вращение, скругление), свечение — размытым двойником каждой частицы (additive-слот с картинкой _glow, цвет — средний цвет частицы с окраской), языки пламени и искры — additive-слотами (кость на каждый). Окраска двухцветная (tint black); без неё в движке частицы будут темнее. Молнии электрической волны — additive-слотом bolts: картинка на каждый такт мерцания молний, кость следует за фронтом. Мерцание частиц — ступенчатыми ключами прозрачности, 24 раза в секунду, как в превью.");
@@ -656,19 +656,25 @@ function buildSpine(){
     return spineWrap(bones,back.concat([{name:"img",bone:"img",attachment:nm}],front),att,{slots:as,bones:ab},iw,ih,false,imgs);
   }
   if(P.fx==="aura"){
-    const m=S.silM,halo=mk(Math.round((W+2*m)*s),Math.round((H+2*m)*s)),hx2=halo.getContext("2d");hx2.imageSmoothingEnabled=true;
-    hx2.drawImage(S.sil,0,0,halo.width,halo.height);
-    const an=nm+"_aura",bones=[{name:"root"}],slots=[],att={},ab={},as={},D=S.duration,imgs=[{name:an,canvas:halo}];
-    // the preview blurs all the waves together once and lays that under them, brighter on the pulse; blur adds up layer by layer,
-    // so each wave gets a blurred twin under the waves with the wave's alpha × the glow's
-    if(P.auGlow>0){const k=Math.max(2,P.auW*s*0.9),g=mk(Math.ceil(halo.width/k),Math.ceil(halo.height/k)),gx=g.getContext("2d");gx.imageSmoothingEnabled=true;gx.imageSmoothingQuality="high";gx.drawImage(S.sil,0,0,g.width,g.height);
-      const gl=mk(halo.width,halo.height),gl2=gl.getContext("2d");gl2.imageSmoothingEnabled=true;gl2.imageSmoothingQuality="high";gl2.drawImage(g,0,0,halo.width,halo.height);const gn=nm+"_aura_glow";imgs.push({name:gn,canvas:gl});
-      for(let k=0;k<=P.auN;k++){const id=(k<P.auN?"echo"+k:"outline")+"_glow";bones.push({name:id,parent:"root"});slots.push({name:id,bone:id,attachment:gn});att[id]={[gn]:{width:halo.width,height:halo.height}};
-        ab[id]={scale:sampleKeys(D,(t,tm)=>{const st=auraState(t),v=k<P.auN?st.ech[k].sc:st.osc;return{time:tm,x:R(v,4),y:R(v,4)}})};
-        as[id]={alpha:sampleKeys(D,(t,tm)=>{const st=auraState(t);return{time:tm,value:R((k<P.auN?st.ech[k].al:st.oal)*Math.min(1,P.auGlow*(0.4+0.6*st.pulse)),3)}})}}}
-    for(let k=0;k<=P.auN;k++){const id=k<P.auN?"echo"+k:"outline";bones.push({name:id,parent:"root"});slots.push({name:id,bone:id,attachment:an});att[id]={[an]:{width:halo.width,height:halo.height}};
-      ab[id]={scale:sampleKeys(D,(t,tm)=>{const st=auraState(t),v=k<P.auN?st.ech[k].sc:st.osc;return{time:tm,x:R(v,4),y:R(v,4)}})};
-      as[id]={alpha:sampleKeys(D,(t,tm)=>{const st=auraState(t);return{time:tm,value:R(k<P.auN?st.ech[k].al:st.oal,3)}})}}
+    const bones=[{name:"root"}],slots=[],att={},ab={},as={},imgs=[],seen=new Map(),D=S.duration;
+    // Share the bloom artwork across the waves and sample the editor's exact layer state.
+    const frames=sampleKeys(D,(t,time)=>({time,parts:auraState(t)}));
+    frames[0].parts.forEach(({id,c,x,y},i)=>{
+      if(!seen.has(c)){
+        const canvas=mk(Math.max(1,Math.round(c.width*s)),Math.max(1,Math.round(c.height*s)));
+        canvas.getContext("2d").drawImage(c,0,0,canvas.width,canvas.height);
+        const img={name:nm+"_aura_"+(c===S.auBloom?"bloom":id),canvas};seen.set(c,img);imgs.push(img);
+      }
+      const {name,canvas}=seen.get(c);
+      const moves=frames.some(f=>f.parts[i].sc!==1);
+      if(moves){
+        bones.push({name:id,parent:"root"});
+        ab[id]={scale:frames.map(({time,parts})=>({time,x:R(parts[i].sc,5),y:R(parts[i].sc,5)}))};
+      }
+      slots.push({name:id,bone:moves?id:"root",attachment:name});
+      att[id]={[name]:{x:R(x*s,3),y:R(-y*s,3),width:canvas.width,height:canvas.height}};
+      as[id]={alpha:frames.map(({time,parts})=>({time,value:R(parts[i].al,4)}))};
+    });
     bones.push({name:"img",parent:"root"});slots.push({name:"img",bone:"img",attachment:nm});att.img={[nm]:{width:iw,height:ih}};
     return spineWrap(bones,slots,att,{slots:as,bones:ab},iw,ih,false,imgs);
   }
@@ -900,7 +906,11 @@ async function buildSpineSeq(){use(cur);const L=sheetLayout(),fps=P.fps,sc=P.sca
     if(!seen.size)continue;
     // can this part be one picture moved, scaled and faded by a bone? then it goes out as a procedural animation instead of frames
     let fit=null;const live=[...new Set(recs.filter(Boolean))];
-    if(seen.size>2&&live.length>2&&tk.solo!==-2){const ref=live.reduce((a,b)=>b.m/(b.r*b.r+4)>a.m/(a.r*a.r+4)?b:a),maxM=Math.max(...live.map(r=>r.m)),rc=mk(gw,gh),rx=rc.getContext("2d");rx.putImageData(new ImageData(ref.g,gw,gh),0,0);
+    // Moving bubbles inside a nearly solid sphere can pass the whole-frame
+    // similarity test. Preserve the internal animation even when its rim fits.
+    const layerDef=FX[P.fx].kit&&KIT[P.kit].L[tk.solo];
+    const liquidCore=layerDef?.y==="orb"&&layerDef.pass==="core";
+    if(seen.size>2&&live.length>2&&tk.solo!==-2&&!liquidCore){const ref=live.reduce((a,b)=>b.m/(b.r*b.r+4)>a.m/(a.r*a.r+4)?b:a),maxM=Math.max(...live.map(r=>r.m)),rc=mk(gw,gh),rx=rc.getContext("2d");rx.putImageData(new ImageData(ref.g,gw,gh),0,0);
       fit={ref,keys:[]};for(const r of live){const s2=ref.r>0.5?r.r/ref.r:1,a2=Math.min(1,(r.m/ref.m)/(s2*s2||1));gx.setTransform(1,0,0,1,0,0);gx.clearRect(0,0,gw,gh);gx.globalAlpha=a2;gx.setTransform(s2,0,0,s2,r.cx,r.cy);gx.drawImage(rc,-ref.cx,-ref.cy);gx.setTransform(1,0,0,1,0,0);gx.globalAlpha=1;
           const g=gx.getImageData(0,0,gw,gh).data,h=r.g;let df=0,mx=0;for(let q=0;q<gw*gh*4;q+=4){const A=g[q+3],B=h[q+3],ka=A/255,kb=B/255;df+=Math.abs(A-B)+Math.abs(g[q]*ka-h[q]*kb)+Math.abs(g[q+1]*ka-h[q+1]*kb)+Math.abs(g[q+2]*ka-h[q+2]*kb);mx+=4*(A>B?A:B)}
           if(r.m>maxM*0.05&&df/(mx+1)>0.085){fit=null;break}fit.keys.push({time:tm(r.i),x:R((r.cx-ref.cx)*kx),y:R(-(r.cy-ref.cy)*ky),s:R(s2,3),a:R(a2,3)})}}

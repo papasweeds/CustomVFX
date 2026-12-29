@@ -2,7 +2,7 @@
 // own keys only: names like "__proto__" or "constructor" in a loaded file are never taken for an effect or a setting
 const own=(o,k)=>o!=null&&typeof k==="string"&&Object.prototype.hasOwnProperty.call(o,k);
 // Defaults, effect table, control groups
-const DEFAULT_IMG="assets/high_chip_spade.png?v=12290802";
+const DEFAULT_IMG="assets/high_chip_spade.png?v=12290814";
 const BASE={ease:"snap",punch:0.6,reverse:false,
   cell:6,maxParts:500,round:0,shrink:0,life:0,pspin:0,seed:1,dir:"down",delay:0.3,sweep:1.2,jitter:0.18,gravity:1400,gvar:0.35,spread:60,kick:40,
   tintCol:"#ffffff",tintAmt:0,heat:0,glow:0,glowR:12,flicker:0,
@@ -44,7 +44,7 @@ const FX={
   puff:{poster:0.42,name:"8 · Пуф — исчезновение в дым",preset:{pad:90,soft:18,puffN:10,puffSize:76,puffDist:123,puffDur:0.86,puffCol:"#f6f4ff",puffCol2:"#9c9bc8",toonLine:"#392957",toonLineW:2}},
   slash:{poster:0.42,name:"9 · Разрез пополам",spine:1,preset:{pad:90,soft:14,delay:0.3,spin:130,kick:150,gravity:2300,toonLine:"#1c1430",toonLineW:2.5}},
   stars:{poster:0.3,name:"10 · Взрыв звёзд",spine:1,preset:{pad:126,soft:16,stSize:52,stN:19,stDist:168,stDur:1.04,stSpin:240,stCol2:"#ff8546",toonLine:"#752208",toonLineW:1.8}},
-  aura:{poster:0.2,name:"11 · Контур-свечение",spine:1,preset:{pad:70,soft:14,auCol:"#55dfff",auW:6,auN:2,auDur:1.65,auSpread:0.21,auGlow:1.45}},
+  aura:{poster:0.2,name:"11 · Контур-свечение",spine:1,preset:{pad:70,soft:14,auCol:"#48caff",auW:7,auN:1,auDur:2.2,auSpread:0.11,auGlow:1.32}},
   blast:{poster:0.31,name:"12 · Огненный удар из центра",preset:{pad:132,soft:22,fbN:9,fbH:125,fbSize:78,fbReach:0.83,fbCurl:46,fbDur:0.76}},
   tfDrop:{tf:1,spine:1,poster:0.3,name:"М1 · Влёт: падение с отскоком",preset:{tfKind:"drop",tfDur:1,pad:50,soft:10}},
   tfSide:{tf:1,spine:1,poster:0.3,name:"М2 · Влёт сбоку с доводкой",preset:{tfKind:"side",tfDur:0.8,pad:50,soft:10}},

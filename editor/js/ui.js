@@ -5,6 +5,7 @@ const PR=CVFX_PREFS,$i=id=>document.getElementById(id),mob=()=>matchMedia("(max-
 
 /* ---------- language: Russian strings are the keys ---------- */
 const D={
+"В Spine уходит всё: символ, мягкие волны и бегущий по контуру свет. Волны используют одну текстуру.":["Spine includes the symbol, soft waves and a light moving along the outline. All waves share one texture.","До Spine потрапляють символ, м’які хвилі та світло, що рухається вздовж контуру. Усі хвилі використовують одну текстуру."],
 "Эффекты":["Effects","Ефекти"],"Настройки":["Settings","Налаштування"],"Экспорт":["Export","Експорт"],"Все":["All","Усі"],"Избранное":["Favourites","Обране"],
 "Поиск эффекта":["Search effects","Пошук ефекту"],"Найти настройку":["Find a setting","Знайти налаштування"],"Картинка":["Image","Зображення"],"Границы":["Bounds","Межі"],
 "Шашка":["Checker","Шахівниця"],"Тёмный":["Dark","Темний"],"Светлый":["Light","Світлий"],"Пауза":["Pause","Пауза"],"Играть":["Play","Грати"],"Ссылка":["Link","Посилання"],

@@ -83,7 +83,7 @@
   const useBg=it=>it.bg&&source!=="custom";
   window.fxlibLegacy=()=>{mode="grid";onlyFav=false;source="bg";full=null;q=kind="";pending=new URLSearchParams(location.search).get("bg")};
   window.fxlibClose=()=>{hoverStop();menuOff()};
-  const PV="6";// bump to redraw every cached poster
+  const PV="7";// bump to redraw every cached poster
   let lib=null,fx=null,kind="",q="",full=null,dragId=null,tries=0,hovering=null,hraf=0,ht0=0,menu=null,io=null,busy=false,lastScroll=0;
   const KEY="cvfx.fxlib.v1";let ST={move:{},names:{},cats:{}};const TRAY=window.cvfxTray?cvfxTray("fxlib"):null;
   try{const v=JSON.parse(localStorage.getItem(KEY)||"{}");for(const k of["move","names","cats"])if(v&&v[k]&&typeof v[k]==="object")ST[k]=v[k]}catch(e){}
@@ -137,7 +137,7 @@
   const catName=id=>{const c=cats().find(x=>x.id===id);return c?(c.group?c.group+" · ":"")+c.name:id};
   const changed=()=>Object.keys(ST.move).length+Object.keys(ST.names).length+Object.keys(ST.cats).length>0;
   function renameFx(it,v){const base=(lib.names&&lib.names[it.id])||it.name;if(v===base)delete ST.names[it.id];else ST.names[it.id]=v;save();
-    host.querySelectorAll(".fl-card").forEach(c=>{if(c.dataset.id===it.id){c.title=v;const n=c.querySelector(".fl-t");if(n&&!n.querySelector("input"))n.textContent=v}});if(PVW&&PVW.it===it)PVW.nm.value=v;dlBtn()}
+    host.querySelectorAll(".fl-card").forEach(c=>{if(c.dataset.id===it.id&&!c.dataset.items){c.title=v;const n=c.querySelector(".fl-t");if(n&&!n.querySelector("input"))n.textContent=v}});if(PVW&&PVW.it===it)PVW.nm.value=v;dlBtn()}
   function renameCat(id,v){const base=(lib.cats.find(c=>c.id===id)||{}).name;if(!base||v===base)delete ST.cats[id];else ST.cats[id]=v;save();build()}
   // ---- posters: one at a time, pause during scrolling and the full-screen view
   const PIC={},queue=[];
@@ -159,7 +159,9 @@
       if(blob){if(symOk)DB.put("poster",{id:it.id,k:key,blob});show(it.id,URL.createObjectURL(blob))}
       await sleep(hovering?48:12)}}finally{busy=false}}
   function spPoster(it){return new Promise(res=>{const im=new Image();im.onload=()=>{show(it.id,im.src);res(true)};im.onerror=()=>res(false);im.src="effects/spine/"+encodeURIComponent(it.sp)+"/poster.png"})}
-  function show(id,url){PIC[id]=url;host.querySelectorAll(".fl-card").forEach(c=>{if(c.dataset.id===id)setPic(c,url)})}
+  function show(id,url){PIC[id]=url;
+    if(picker)for(const row of picker.panel.querySelectorAll(".fl-option"))if(row.dataset.id===id)row.firstChild.src=url;
+    host.querySelectorAll(".fl-card").forEach(c=>{if(c.dataset.id===id)setPic(c,url)})}
   function setPic(a,url){const pic=a.querySelector(".fl-pic");let im=pic.querySelector("img");if(!im){im=new Image();im.alt="";im.draggable=false;im.decoding="async";pic.prepend(im)}im.src=url;pic.classList.remove("ph")}
   // ---- hover: the effect plays in one shared canvas laid over the card under the pointer
   const hc=document.createElement("canvas");hc.className="fl-live";
@@ -185,7 +187,9 @@
       g.fillStyle=stage;g.fillRect(0,0,canvas.width,canvas.height);g.drawImage(source,(canvas.width-W*scale)/2,(canvas.height-H*scale)/2,W*scale,H*scale);
     };
   }
-  async function hoverStart(a,it){hoverStop();const A=api();if(!A)return;hovering=it.id;const my=it.id,tk=++htok;
+  async function hoverStart(a,it,inline=false){
+    if(inline)stopFrame();else{if(picker?.pinned)return;hoverStop()}
+    const A=api();if(!A)return;hovering=it.id;const my=it.id,tk=++htok;
     if(useBg(it)){
       const v=hoverVideo=BG.video(it.bg),pic=a.querySelector(".fl-pic"),show=magnifier(pic,true);
       pic.append(v);
@@ -197,7 +201,7 @@
     }
     try{await symReady(my).catch(()=>{});if(!await A.load(my))return}catch(e){return}
     if(hovering!==my||tk!==htok||!a.isConnected)return;
-    const pic=a.querySelector(".fl-pic"),show=magnifier(pic,true),px=show?Math.min(640,Math.round(innerWidth*0.34*devicePixelRatio)):Math.min(280,Math.round(pic.clientWidth*(window.devicePixelRatio||1)))||160;if(hc.width!==px){hc.width=hc.height=px}ht0=performance.now();
+    const pic=a.querySelector(".fl-pic"),show=inline?null:magnifier(pic,true),px=inline?512:show?Math.min(640,Math.round(innerWidth*0.34*devicePixelRatio)):Math.min(280,Math.round(pic.clientWidth*(window.devicePixelRatio||1)))||160;if(hc.width!==px){hc.width=hc.height=px}ht0=performance.now();
     // Swap the poster only when a live frame is ready. Transparent pixels must reveal the tile.
     const loop=now=>{
       if(hovering!==my||tk!==htok)return;
@@ -209,7 +213,8 @@
       hraf=requestAnimationFrame(loop);
     };
     hraf=requestAnimationFrame(loop)}
-  function hoverStop(){hoverPanel?.remove();hoverPanel=null;BG.stop(hoverVideo);hoverVideo=null;hovering=null;cancelAnimationFrame(hraf);if(hc.parentNode)hc.remove()}
+  function hoverStop(){closePicker();stopFrame()}
+  function stopFrame(){hoverPanel?.remove();hoverPanel=null;BG.stop(hoverVideo);hoverVideo=null;hovering=null;cancelAnimationFrame(hraf);if(hc.parentNode)hc.remove()}
   host.addEventListener("scroll",()=>{lastScroll=performance.now();hoverStop();menuOff()},{passive:true});
   // ---- the large preview: a click on a card opens it over the page, everything under it goes dark
   let PVW=null,dlg=null,praf=0;
@@ -370,7 +375,7 @@
       if(it.variant)item(BG.t("existing"),()=>go(it,null));
     }else{
     item(t("Открыть в редакторе"),()=>go(it,null));item(t("Экспортировать"),()=>go(it,"exp"))}
-    item(t("Переименовать"),()=>{const c=[...host.querySelectorAll(".fl-card")].find(c=>c.dataset.id===it.id);if(c&&window.cvfxRename)cvfxRename(c.querySelector(".fl-t"),nameOf(it),v=>renameFx(it,v));else openPv(it)});
+    item(t("Переименовать"),()=>{const c=[...host.querySelectorAll(".fl-card")].find(c=>c.dataset.id===it.id);if(c&&!c.dataset.items&&window.cvfxRename)cvfxRename(c.querySelector(".fl-t"),nameOf(it),v=>renameFx(it,v));else openPv(it)});
     if(!useBg(it))item(SYMS[it.id]?t("Заменить свой символ…"):t("Добавить свой символ…"),()=>pickSym(it));
     if(!useBg(it)&&SYMS[it.id])item(t("Убрать свой символ"),()=>setSym(it,null),"fl-warn");
     item(hideLabel(it),()=>toggleHidden(it));
@@ -386,6 +391,121 @@
     if(PVW&&PVW.it===it)openPv(it);want(it);toast("«"+nameOf(it)+"»: "+(blob?t("свой символ")+" ✓":t("символ убран")))}
   function longPress(a,fn){let tm=0;a.addEventListener("touchstart",e=>{const p=e.touches[0];tm=setTimeout(()=>{tm=-1;fn(p.clientX,p.clientY)},520)},{passive:true});a.addEventListener("touchend",e=>{if(tm===-1){e.preventDefault();tm=0}else{clearTimeout(tm);tm=0}});a.addEventListener("touchmove",()=>{if(tm>0){clearTimeout(tm);tm=0}},{passive:true})}
   // ---- cards and panels
+  // Group only the filtered results. The editor, storage and large viewer work with real effect IDs.
+  const families=[
+    ["Огонь и вспышки","Fire & flashes","Вогонь і спалахи","toon toonIdle toonPerim toonIgnite toonBurst toonImplode blast"],
+    ["Движение и 3D","Motion & 3D","Рух і 3D","tfDrop tfSide tfZoom tfFloat tfJelly tfFlipY tfFlipX tfTilt tfSpinIn tfPopOut"],
+    ["Вихри","Vortices","Вихори","k_vortexArc k_vortexFire k_vortexWater k_vortexVolt"],
+    ["Орбы","Orbs","Орби","k_orbPink k_orbWater k_orbBubble k_orbSwirl k_orbFire k_orbSlime k_orbWind"],
+    ["Облака и всплески","Clouds & bursts","Хмари та сплески","k_crescentBubbles k_hitBigDust k_iceSummon"]
+  ];
+  const familyOf=new Map(families.flatMap(f=>f[3].split(" ").map(id=>[id,f])));
+  const localized=a=>a[L()==="en"?1:L()==="uk"?2:0];
+  function packs(items){
+    const out=[],seen=new Map();
+    for(const it of items){
+      const f=familyOf.get(it.id);
+      if(!f){out.push([it]);continue}
+      if(!seen.has(f)){const pack=[];seen.set(f,pack);out.push(pack)}
+      seen.get(f).push(it);
+    }
+    if(mode==="alpha"){
+      const label=pack=>pack.length>1?localized(familyOf.get(pack[0].id)):nameOf(pack[0]);
+      out.sort((a,b)=>label(a).localeCompare(label(b),L(),{numeric:true,sensitivity:"base"}));
+    }
+    return out;
+  }
+  let picker=null,pickTimer=0,leaveTimer=0;
+  function closePicker(back=false){
+    clearTimeout(pickTimer);clearTimeout(leaveTimer);
+    if(!picker)return;
+    const {tile,panel}=picker;picker=null;panel.remove();tile.setAttribute("aria-expanded","false");
+    stopFrame();if(back&&tile.isConnected)tile.focus({preventScroll:true});
+  }
+  function leavePicker(){
+    clearTimeout(pickTimer);
+    if(!picker?.pinned)leaveTimer=setTimeout(()=>closePicker(),160);
+  }
+  addEventListener("resize",()=>closePicker());
+  document.addEventListener("pointerdown",e=>{
+    if(picker&&!picker.panel.contains(e.target)&&!picker.tile.contains(e.target))closePicker();
+  },true);
+  document.addEventListener("keydown",e=>{
+    if(picker&&e.key==="Escape"){e.preventDefault();closePicker(true)}
+  });
+  document.addEventListener("focusin",e=>{
+    if(picker?.pinned&&e.target!==picker.tile&&!picker.panel.contains(e.target))closePicker();
+  });
+  function choose(tile,items,title,pinned){
+    clearTimeout(leaveTimer);
+    if(picker?.tile===tile){
+      if(pinned){picker.pinned=true;picker.panel.querySelector(".fl-option.active").focus({preventScroll:true})}
+      return;
+    }
+    hoverStop();
+    const panel=el("div","fl-picker"),head=el("div","fl-picker-head"),stage=el("div","fl-pic"),list=el("div","fl-options");
+    const exit=el("button",null,"×");
+    exit.type="button";exit.setAttribute("aria-label",localized(["Закрыть","Close","Закрити"]));
+    exit.onclick=()=>closePicker(true);
+    panel.setAttribute("role","dialog");panel.setAttribute("aria-label",title);
+    head.append(el("strong",null,title),el("span",null,items.length),exit);
+    panel.append(head,stage,list);
+    picker={tile,panel,pinned};tile.setAttribute("aria-expanded","true");
+    panel.onpointerenter=()=>clearTimeout(leaveTimer);
+    panel.onpointerleave=leavePicker;
+    let current;
+    function preview(it,b){
+      if(current===it||picker?.panel!==panel)return;
+      current=it;
+      for(const row of list.children)row.classList.toggle("active",row===b);
+      hoverStart(panel,it,true);
+    }
+    for(const it of items){
+      const b=el("button","fl-option"),im=el("img");b.type="button";b.dataset.id=it.id;
+      im.alt="";if(PIC[it.id])im.src=PIC[it.id];else want(it);
+      b.append(im,el("span",null,nameOf(it)),el("small",null,(favorites.has(it.id)?"★ ":"")+number(it)));
+      b.onpointerenter=e=>{if(e.pointerType==="mouse")preview(it,b)};
+      b.onfocus=()=>preview(it,b);
+      b.onclick=()=>{closePicker(true);openPv(it)};
+      b.oncontextmenu=e=>{e.preventDefault();closePicker(true);openMenu(it,e.clientX,e.clientY)};
+      list.append(b);
+    }
+    list.onkeydown=e=>{
+      const i=[...list.children].indexOf(e.target);
+      if(i<0||!["ArrowDown","ArrowUp"].includes(e.key))return;
+      e.preventDefault();list.children[(i+(e.key==="ArrowDown"?1:-1)+items.length)%items.length].focus();
+    };
+    document.body.append(panel);
+    const r=tile.getBoundingClientRect(),room=Math.max(r.left,innerWidth-r.right)-18;
+    if(room>=460&&innerHeight>=350&&matchMedia("(hover:hover)").matches){
+      panel.style.width=Math.min(room,600)+"px";
+      panel.style.left=(r.left>innerWidth-r.right?r.left-panel.offsetWidth-6:r.right+6)+"px";
+      panel.style.top=Math.max(8,Math.min(innerHeight-panel.offsetHeight-8,r.top+(r.height-panel.offsetHeight)/2))+"px";
+    }else panel.classList.add("narrow");
+    preview(items[0],list.firstChild);
+    if(pinned)list.firstChild.focus({preventScroll:true});
+  }
+  function packCard(items){
+    if(items.length===1)return card(items[0]);
+    const it=items[0],title=localized(familyOf.get(it.id)),a=el("div","fl-card fl-pack"),pic=el("div","fl-pic ph");
+    const n=items.length,variants=localized([n<5?"варианта":"вариантов","variants",n<5?"варіанти":"варіантів"]);
+    a.dataset.id=it.id;a.dataset.items=items.map(i=>i.id).join(" ");a.tabIndex=0;
+    a.setAttribute("role","button");a.setAttribute("aria-haspopup","dialog");a.setAttribute("aria-expanded","false");
+    a.setAttribute("aria-label",title+", "+n+" "+variants);
+    pic.append(el("span","fl-stack",n+" "+variants));
+    const codes=items.map(i=>i.name.split(" · ")[0]);
+    a.append(pic,el("div","fl-t",title),el("div","fl-caption",codes.join(" · ")));
+    if(PIC[it.id])setPic(a,PIC[it.id]);else if(io)io.observe(a);else want(it);
+    a.onpointerenter=e=>{
+      if(e.pointerType!=="mouse"||dragId||menu||picker?.pinned)return;
+      if(picker?.tile===a){clearTimeout(leaveTimer);return}
+      hoverStop();pickTimer=setTimeout(()=>{if(a.isConnected)choose(a,items,title,false)},180);
+    };
+    a.onpointerleave=leavePicker;
+    a.onclick=()=>choose(a,items,title,true);
+    a.onkeydown=e=>{if(["Enter"," ","ArrowDown"].includes(e.key)){e.preventDefault();a.click()}};
+    return a;
+  }
   function card(it){const nm=nameOf(it),a=el("div","fl-card");a.tabIndex=0;a.setAttribute("role","button");a.draggable=true;a.setAttribute("aria-label",nm);a.dataset.id=it.id;if(SYMS[it.id])a.classList.add("own");
     const pic=el("div","fl-pic ph"),K=KIND[it.kind]||KIND.code;pic.appendChild(el("span","fl-tag "+K[1],t(K[0])));const tl=el("span","fl-t",nm);a.append(pic,tl);
     if(useBg(it)){
@@ -415,13 +535,18 @@
   let backTop=0;function jump(y){host.style.scrollBehavior="auto";host.scrollTop=y;host.style.scrollBehavior=""}
   function expand(id){if(!full)backTop=host.scrollTop;full=id;if(TRAY)TRAY.restore(id);build();jump(0)}
   const norm=s=>s.toLowerCase().replace(/[-_—·]+/g," ").replace(/\s+/g," ").trim();
+  // Mixed Latin and Cyrillic shortcuts are common in the editor names.
+  const shortcut=v=>v.toLowerCase().replace(/[ -]/g,"").replace(/м/g,"m").replace(/а/g,"a").replace(/с/g,"c")
+    .replace(/^в(?=\d)/,"b").replace(/в/g,"v").replace(/б/g,"b").replace(/г/g,"g").replace(/д/g,"d").replace(/е/g,"e");
   const shown=i=>{
     if(omitted.has(i.id)!==(mode==="hidden"))return false;
     if(onlyFav&&!favorites.has(i.id))return false;
     if(source==="custom"&&i.bg&&!i.variant||source==="bg"&&!i.bg||kind&&i.kind!==kind)return false;
     if(!q.trim())return true;
     if(/^#\d+$/.test(q.trim()))return numbers.get(i.id)===Number(q.trim().slice(1));
-    const d=i.bg,hay=norm([nameOf(i),i.name,i.id,catName(catOf(i.id)),d&&"BoneGyre",d?.cat,d?.desc,d?.json,
+    const key=shortcut(q.trim());
+    if(/^(?:[macb]\d+|3d\d+|6[abvgde])$/.test(key))return shortcut(i.name.split(" · ")[0])===key;
+    const d=i.bg,hay=norm([...(familyOf.get(i.id)?.slice(0,3)||[]),nameOf(i),i.name,i.id,catName(catOf(i.id)),d&&"BoneGyre",d?.cat,d?.desc,d?.json,
       d?.events.join(" "),d?.anims.map(a=>a.name).join(" ")].join(" "));
     return norm(q).split(" ").every(part=>hay.includes(part));
   };
@@ -430,17 +555,19 @@
     body.classList.toggle("fl-flat",mode!=="sections");
     body.classList.toggle("fl-results",mode!=="sections"||filt&&!full);
     const total=host.querySelector(".fl-total");
-    total.textContent=full?list.filter(i=>catOf(i.id)===full).length:list.length;
-    total.setAttribute("aria-label",UIX.t("results")+" "+list.length);
+    const groups=mode==="sections"?null:packs(list);
+    total.textContent=groups?groups.length:cats().reduce((sum,c)=>sum+(full&&full!==c.id?0:packs(list.filter(i=>catOf(i.id)===c.id)).length),0);
+    total.title=localized(["Карточки","Cards","Картки"])+" · "+total.textContent;
+    total.setAttribute("aria-label",total.title);
     host.classList.toggle("fl-bg",source==="bg");
     if(full&&!cats().some(c=>c.id===full))full=null;body.classList.toggle("fl-one",!!full);
     if(mode!=="sections"){
       if(list.length){
         const grid=el("div","fl-grid");
-        list.forEach(it=>grid.append(card(it)));
+        groups.forEach(items=>grid.append(packCard(items)));
         body.append(grid);
       }
-    }else cats().forEach(c=>{const its=list.filter(i=>catOf(i.id)===c.id);if(!its.length&&c.id!==full)return;
+    }else cats().forEach(c=>{const its=packs(list.filter(i=>catOf(i.id)===c.id));if(!its.length&&c.id!==full)return;
       const ico=ICO[c.id]||ICO.all;
       if(full?c.id!==full:(TRAY&&TRAY.has(c.id)&&!filt)){tray.push({id:c.id,name:catName(c.id),ico,n:its.length,title:full?t("На всю страницу"):null,go:()=>{if(full)expand(c.id);else{TRAY.restore(c.id);build()}},drop:n=>dropTarget(n,c.id)});return}
       const sec=el("section","fl-sec"+(full?" fl-full":"")),h=el("h3","fl-h"),ic=el("span","rf-ico");ic.innerHTML=ico;
@@ -448,7 +575,7 @@
       h.append(ic,hn,el("i",null,its.length),hb("pen",t("Переименовать раздел"),ren));h.lastChild.classList.add("fl-pen");
       if(full)h.appendChild(hb("back",t("Назад ко всем"),()=>{full=null;build();jump(backTop)},t("Назад ко всем")));
       else{h.appendChild(hb("max",t("На всю страницу"),()=>expand(c.id),its.length>6&&!filt?UIX.t("more")+" "+(its.length-6):null));if(TRAY)h.appendChild(hb("min",TRAY.title(),()=>{TRAY.min(c.id);build()}))}
-      const g=el("div","fl-grid");(full||filt?its:its.slice(0,6)).forEach(i=>g.appendChild(card(i)));if(!its.length)g.appendChild(el("p","fl-none","—"));
+      const g=el("div","fl-grid");(full||filt?its:its.slice(0,6)).forEach(i=>g.appendChild(packCard(i)));if(!its.length)g.appendChild(el("p","fl-none","—"));
       sec.append(h,g);dropTarget(sec,c.id);body.appendChild(sec)});
     if(!body.children.length&&!tray.length)body.append(UIX.notice(t("Ничего не найдено"),"clear",()=>{
       source=kind=q="";mode="grid";onlyFav=false;full=null;build();jump(0);
