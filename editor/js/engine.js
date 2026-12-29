@@ -429,8 +429,8 @@ function layBuild(k){const C=CTX[k],bP=P,bS=S;if(C.dirty){P=C.P;S=C.S;try{padNor
 function layDur(){const L=layParse(P.lay);if(!L.length||LAYDEPTH)return;const b=S.baseDur||S.duration;let d=b;for(const l of L){if(l.off||!CTX[l.fx]||CTX[l.fx].P===P)continue;d=Math.max(d,(l.st||0)+layBuild(l.fx)/(l.sp||1))}
   // a looping effect repeats whole: the scene lasts a whole number of its loops, so the exported loop closes without a jump
   if(S.loop&&b>0&&d>b+1e-6)d=Math.ceil(d/b-1e-6)*b;S.lover=d-b;S.duration=d}
-function render(ctx,t,s){
-  const L=LAYDEPTH?[]:layParse(P.lay);if(!L.length)return renderOne(ctx,t,s);
+function render(ctx,t,s,preview){
+  const L=LAYDEPTH?[]:layParse(P.lay);if(!L.length)return renderOne(ctx,t,s,preview);
   const bP=P,bS=S,bd=S.baseDur||S.duration,fw=Math.round(FW()*s),fh=Math.round(FH()*s);
   renderOne(ctx,S.loop?t%bd:Math.min(t,bd),s);LAYDEPTH++;let i=0;
   // the effect's own P and S always come back, even when a layer fails to draw
@@ -440,13 +440,13 @@ function render(ctx,t,s){
       const g=c.getContext("2d"),was=P.kOnly;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);P.kOnly=true;try{renderOne(g,te,s)}finally{P.kOnly=was}ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=l.op==null?1:l.op;ctx.globalCompositeOperation=l.bl==="add"?"lighter":l.bl==="screen"?"screen":l.bl==="multiply"?"multiply":"source-over";ctx.drawImage(c,Math.round((fw-w)/2),Math.round((fh-h)/2));ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over"}}}
   finally{P=bP;S=bS;LAYDEPTH--;ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over"}const od=S.duration;layDur();if(S.duration<(S.baseDur||0))S.duration=od}
 let PADC=null;
-function renderOne(out,t,s){
+function renderOne(out,t,s,preview){
   const fw=Math.round((S.W+2*P.pad)*s),fh=Math.round((S.H+2*P.pad)*s),f=P.fx,px=padX(),py=padY(),cut=px!==P.pad||py!==P.pad;let ctx=out;
   if(cut){PADC=PADC||document.createElement("canvas");if(PADC.width!==fw||PADC.height!==fh){PADC.width=fw;PADC.height=fh}ctx=PADC.getContext("2d");ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,fw,fh)}
   ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over";ctx.imageSmoothingEnabled=P.smooth;
   if(f==="glint")renderGlint(ctx,t,s,fw,fh);
   else if(FX[f].kit)renderKit(ctx,t,s,fw,fh);
-  else if(FX[f].sp)renderSp(ctx,t,s,fw,fh);
+  else if(FX[f].sp)renderSp(ctx,t,s,fw,fh,preview);
   else if(FX[f].toon)renderToon(ctx,t,s,fw,fh);
   else if(FX[f].tf)renderTf(ctx,t,s,fw,fh);
   else if(f==="pop")renderPop(ctx,t,s,fw,fh);

@@ -16,19 +16,29 @@
   function ctxFor(k){const s=SYM[k];if(!s)return CTX[k];let c=LC[k];if(c&&c.stamp===s.stamp)return c;
     const pr=FX[k].preset,p=Object.assign({fx:k,scale:1,fps:30,smooth:true},BASE,pr);if(FX[k].toon||k==="blast")Object.assign(p,PAL[p.toonPal]);
     for(const q of PXKEYS)p[q]=nice(p[q]*s.K);if("pad" in pr){p.pad=Math.round(pr.pad*s.K);p.soft=Math.round(pr.soft*s.K)}p.padX=p.padY=p.pad;
+    if(FX[k].sp&&SPFX[FX[k].sp]?.m.wrap){p.spEd=CTX[k].P.spEd;p.kOnly=CTX[k].P.kOnly}
     return LC[k]={P:p,S:blankS(),dirty:true,stamp:s.stamp}}
   // build what is needed to draw k: the picture, a Spine effect's files
   async function load(k,retry=false){if(!FX[k])return false;await wait(()=>IMG.src,10000);
     const E=FX[k].sp&&SPFX[FX[k].sp];if(E&&E.state!==2){
       if(retry&&E.state===3){E.err=null;E.state=0;E.tries=0}
-      if(!E.state)loadSp(FX[k].sp);await wait(()=>E.state===2||E.err,15000);if(LC[k])LC[k].dirty=true}
+      if(!E.state)loadSp(FX[k].sp);
+      // Start the preview on the first paint after decoding, without polling in 60 ms steps.
+      if(E.ready){
+        let timer;
+        try{await Promise.race([E.ready,new Promise(r=>{timer=setTimeout(r,15000)})])}
+        finally{clearTimeout(timer)}
+      }else await wait(()=>E.state===2||E.err,15000);
+      if(LC[k])LC[k].dirty=true}
     return !!IMG.src&&!(E&&E.state!==2)}// false: the picture or the Spine files are not there, nothing worth keeping can be drawn
   // draw effect k into the canvas out: at time t (seconds, wraps), or at the effect's poster moment when frac is given
   function frame(k,t,out,frac){if(!FX[k]||!IMG.src)return 0;const keep=cur;let d=0;
     try{withImg(SYM[k],()=>{const c=ctxFor(k);P=c.P;S=c.S;if(c.dirty){padNorm();build();c.dirty=false;S.baseDur=S.duration;layDur()}
       d=Math.max(0.05,S.duration||1);const tm=frac!=null?d*frac:S.loop?t%d:Math.min(t%(d+0.5),d);
       const W=out.width,H=out.height,cw=FW(),ch=FH(),ts=Math.min((W-4)/cw,(H-4)/ch),fw=Math.max(1,Math.round(cw*ts)),fh=Math.max(1,Math.round(ch*ts));
-      if(buf.width!==fw||buf.height!==fh){buf.width=fw;buf.height=fh}const b=buf.getContext("2d");b.setTransform(1,0,0,1,0,0);b.clearRect(0,0,fw,fh);render(b,rt(tm),ts);
+      if(buf.width!==fw||buf.height!==fh){buf.width=fw;buf.height=fh}const b=buf.getContext("2d");b.setTransform(1,0,0,1,0,0);b.clearRect(0,0,fw,fh);
+      const preview=frac==null&&SPFX[FX[k].sp]?.m.wrap&&typeof meshPreview!=="undefined"?meshPreview.draw:null;
+      render(b,rt(tm),ts,preview);
       const x=out.getContext("2d");x.clearRect(0,0,W,H);x.drawImage(buf,(W-fw)>>1,(H-fh)>>1)})}
     finally{use(keep)}return d}
   async function setSym(k,blob){if(!FX[k])return;if(!blob){delete SYM[k];delete LC[k];return}
@@ -51,7 +61,7 @@
     guide(k,show){
       if(!SPFX[FX[k]?.sp]?.m.wrap)return;
       if(show!==undefined){
-        CTX[k].P.kOnly=!show;CTX[k].dirty=CTX[k].poster=true;
+        for(const c of [CTX[k],LC[k]])if(c){c.P.kOnly=!show;c.dirty=c.poster=true}
         if(cur===k)buildPanel();
       }
       return !CTX[k].P.kOnly;
@@ -75,6 +85,10 @@
       if(cur===k){ensure(k);PL.t=0;PL.hold=0;buildPanel();stats()}
     },
     list:()=>Object.keys(FX).filter(k=>!FX[k].retired).map(k=>({id:k,name:FX[k].name,coin:example(k)?.coin,collection:example(k)?.collection,keywords:example(k)?.keywords,face:example(k)?.face,kind:kindOf(k),sp:FX[k].sp||"",poster:FX[k].poster||0.5,v:vOf(k)})),
+    // Compile before playback when the card approaches the viewport. No rig download.
+    warmPreview(k){
+      if(SPFX[FX[k]?.sp]?.m.wrap&&typeof meshPreview!=="undefined")meshPreview.prepare();
+    },
     load,frame,setSym,
     async source(id,name,files,download){
       const sp=await spRead(files,name);

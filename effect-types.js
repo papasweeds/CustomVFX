@@ -10,8 +10,27 @@ window.EffectTypes=(()=>{
     "s_bg_wild_tesla_charge","s_bg_wild_step","s_bg_symbol_win_tesla_pulse",
     "s_bg_pulsating_frame_2","s_bg_toon_gacha_card_reveal"
   ];
+  const impact=[
+    "stars","k_mergeFlash","k_swordBuff","k_thunder",
+    "k_vortexArc","k_vortexFire","k_vortexWater","k_vortexVolt",
+    "k_iceCube","k_darkSmoke","k_blastPurple","k_hitBigDust","k_iceSummon","k_gemShatter",
+    "s_merge_swirl","s_nova","s_seq_explosion_catrina","s_seq_explosion_catrina2",
+    "s_seq_explosion_mexico","s_seq_explosion_asia","s_wild_forge_strike","s_seq_zeus_burst",
+    "s_bg_wild_black_hole","s_bg_wild_slam","s_bg_wild_paint_splash",
+    "s_bg_symbol_win_amethyst_shatter","s_bg_symbol_win_divine_strike",
+    "s_bg_symbol_win_firecracker_fortune","s_bg_symbol_win_hellfire","s_bg_symbol_win_orbit_collapse",
+    "s_bg_symbol_win_royal_gleam_high","s_bg_symbol_win_royal_gleam_low","s_bg_symbol_win_sun_heartbeat",
+    "s_bg_big_win_thunder_jackpot","s_bg_explode","s_bg_toon_critical_impact_frame",
+    "s_bg_toon_swirl_charge","s_bg_toon_slash_combo","s_bg_toon_hit",
+    "s_bg_rift_amber_break","s_bg_rift_binary_fall","s_bg_rift_jade_gate","s_bg_rift_null_tide",
+    "s_bg_rift_rift_hook","s_bg_rift_solar_well","s_bg_rift_sun_saber","s_bg_rift_storm_fork",
+    "s_bg_rift_winterglass","s_bg_rift_viper_claw","s_bg_gyra_triple_combo","s_bg_tap_ripple",
+    "s_street_fire_a3","s_street_vortex"
+  ];
+  const curated={cells,impact};
   const types=[
     ["cells","Ячейки","Cells","Комірки"],
+    ["impact","Импакт","Impact","Імпакт"],
     ["fire","Огонь","Fire","Вогонь"],
     ["vortex","Вихри","Vortices","Вихори"],
     ["volt","Молнии","Lightning","Блискавки"],
@@ -78,7 +97,7 @@ window.EffectTypes=(()=>{
     cell:/pulsating-frame|gacha|tap-ripple|button-glow/
   };
   function classify(key,bg){
-    if(cells.includes(key))return ["cells"];
+    const sections=Object.keys(curated).filter(id=>curated[id].includes(key));
     const set=new Set(tags.get(key));
     const id=bg?.id||key.replace(/^s_bg_/,"").replaceAll("_","-").toLowerCase();
     if(bg||!set.size){
@@ -86,7 +105,8 @@ window.EffectTypes=(()=>{
       for(const [type,re] of Object.entries(rules))if(re.test(id))set.add(type);
       if(groups[bg?.cat]&&(groups[bg.cat]!=="combat"||!set.size))set.add(groups[bg.cat]);
     }
-    return set.size?[...set]:["other"];
+    // A curated home takes priority without removing the other searchable tags.
+    return sections.length||set.size?[...sections,...set]:["other"];
   }
-  return {types,classify,cells};
+  return {types,classify,curated};
 })();

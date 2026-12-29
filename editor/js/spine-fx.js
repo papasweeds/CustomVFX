@@ -42,7 +42,7 @@ function loadSp(id){
     await Promise.all([...K.paths].map(p=>new Promise(res=>{const im=new Image();im.onload=()=>{K.img[p]=im;res()};im.onerror=()=>res();im.src=base+"images/"+p.split("/").map(encodeURIComponent).join("/")+".png"})));
     spPlace(K);K.bounds=SPL.bounds(K,40);return K;
   };
-  load().then(K=>{
+  E.ready=load().then(K=>{
     E.K=K;E.state=2;E.ed=null;
     for(const k in FX)if(FX[k].sp===id){CTX[k].dirty=true;CTX[k].poster=true}
     if(typeof cur!=="undefined"&&FX[cur]?.sp===id&&typeof buildPanel==="function"){
@@ -160,7 +160,7 @@ function spFace(E,src){
   }
 }
 function buildSp(){const E=SPFX[P.sp];E.dur=spDur(E);const d=E.dur*P.kT;S.loop=!(P.kPause>0);S.tail=P.kPause>0?P.kPause:0;S.duration=Math.max(0.2,d+S.tail)}
-function renderSp(ctx,t,s,fw,fh){
+function renderSp(ctx,t,s,fw,fh,preview){
   const E=SPFX[P.sp],pad=P.pad,W=S.W,H=S.H,X=(pad+W/2)*s,Y=(pad+H/2)*s;
   if((E.state===0||E.state===3)&&(P.fx===cur||(typeof hov!=="undefined"&&P.fx===hov)))loadSp(P.sp);
   const sym=()=>{if(!P.kOnly){ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over";ctx.drawImage(S.src,pad*s,pad*s,W*s,H*s)}};
@@ -178,7 +178,9 @@ function renderSp(ctx,t,s,fw,fh){
   if(!guide&&!P.spBehind)sym();
   K.ov=E.ov||null;const ED=spDur(E);
   if(te<=ED+1e-6){
-    const L=layer("SP",fw,fh);L.imageSmoothingEnabled=true;SPL.draw(L,K,Math.min(te,ED),[k,0,0,-k,X+ox-k*cx,Y+oy+k*cy],1,guide);
+    const L=layer("SP",fw,fh);L.imageSmoothingEnabled=true;
+    const M=[k,0,0,-k,X+ox-k*cx,Y+oy+k*cy],time=Math.min(te,ED);
+    if(!preview?.(L,K,time,M,guide))SPL.draw(L,K,time,M,1,guide);
     if(P.spTint>0){const T=layer("SPT",fw,fh);T.drawImage(L.canvas,0,0);T.globalCompositeOperation="color";T.fillStyle=P.kC1;T.fillRect(0,0,fw,fh);T.globalCompositeOperation="destination-in";T.drawImage(L.canvas,0,0);
       L.globalCompositeOperation="source-atop";L.globalAlpha=Math.min(1,P.spTint);L.drawImage(T.canvas,0,0);L.globalAlpha=1;L.globalCompositeOperation="source-over"}
     ctx.setTransform(1,0,0,1,0,0);
