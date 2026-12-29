@@ -16,6 +16,7 @@ const SpineDownload=(()=>{
     clearAtlasView();
     opt.type=type;
     saved[group]=type;
+    $("delivery").querySelector(".xp-columns").scrollTop=0;
     if(type==="binary"&&opt.mode==="raw")field("mode").value=opt.mode="engine";
     $("msg").textContent="";
     sync();
@@ -217,8 +218,6 @@ const SpineDownload=(()=>{
     field("pretty").parentElement.hidden=binary;
     $("spatl").hidden=!pack;
     $("xp-visual").hidden=!pack;
-    $("delivery").classList.toggle("has-atlas",pack);
-    $("delivery").classList.toggle("has-config",pack||frames);
     $("xp-look").hidden=type==="atlas";
     if(type==="atlas")$("spatl").open=true;
     const mesh=canPackMesh(),polygons=mesh&&opt.packing==="polygons";

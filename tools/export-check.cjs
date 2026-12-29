@@ -37,6 +37,7 @@ const base="http://127.0.0.1:8427/";
   await effect.click({button:"right"});
   const top=await page.locator("#fxlib").evaluate(h=>h.scrollTop);
   await page.locator(".fl-menu").getByText("Export",{exact:true}).click();
+  await ed.locator("#libExport #ex_spine").waitFor();
   await ed.locator("#libExport .le-head button").click();
   await page.locator("#f-editor.export-layer").waitFor({state:"detached"});
   assert.deepEqual(await original.evaluate(()=>[cur,location.hash,$("app").dataset.tab]),before);
@@ -82,6 +83,34 @@ const base="http://127.0.0.1:8427/";
       assert(excess<=1,width+" "+type+" overflow "+excess);
     }
   }
+  await page.setViewportSize({width:1380,height:900});
+  await page.click('[data-tab="fxlib"]');
+  await effect.click();
+  await button.click();
+  await ed.locator("#libExport #ex_spine").waitFor();
+  // Switch while scrolled: neither the frame nor the two selectors or footer may move.
+  const dialog=ed.locator("#libExport");
+  for(const width of [1380,850,390,320]){
+    await page.setViewportSize({width,height:width===320?568:840});
+    const geometry=()=>dialog.evaluate(d=>[d,...d.querySelectorAll(".le-head,.sp-types,#xp-formats,#ex_spine")].map(el=>{
+      const {x,y,width,height}=el.getBoundingClientRect();
+      return [x,y,width,height];
+    }));
+    const initial=await geometry();
+    for(const group of ["preview","assets","spine"]){
+      await dialog.locator('[data-group="'+group+'"]').click();
+      for(const tab of await dialog.locator("#xp-formats button:visible").all()){
+        await dialog.locator(".xp-columns").evaluate(el=>el.scrollTop=el.scrollHeight);
+        await tab.click();
+        assert.equal(await tab.getAttribute("aria-pressed"),"true");
+        assert.deepEqual(await geometry(),initial,width+" "+await tab.textContent());
+      }
+    }
+  }
+  await page.setViewportSize({width:1380,height:900});
+  await dialog.locator('[data-type="project"]').click();
+  console.log("Stable library export window, both tab rows and download button OK");
+  await ed.locator("#libExport .le-head button").click();
   assert.deepEqual(errors,[]);
   console.log("Appearance, language, scroll position and responsive export panel OK");
  }finally{await browser.close()}
