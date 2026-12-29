@@ -3,6 +3,14 @@
 // external previews, browser preferences, notes, directory handles or source files.
 window.cvfxUI=(()=>{
   const labels={
+    grid:["Общий список","All together","Загальний список"],
+    alpha:["По названию","By name","За назвою"],
+    sections:["По разделам","Sections","За розділами"],
+    hidden:["Скрытые","Hidden","Приховані"],
+    hide:["Скрыть","Hide","Приховати"],
+    restore:["Вернуть","Restore","Повернути"],
+    view:["Вид библиотеки","Library view","Вигляд бібліотеки"],
+    results:["Найдено","Results","Знайдено"],
     names:["Название","Title","Назва"],cats:["Раздел","Section","Розділ"],
     move:["Перенос","Move","Переміщення"],add:["Новый слот","New slot","Новий слот"],
     style:["Стиль","Style","Стиль"],provider:["Студия","Studio","Студія"],dev:["Сайт","Website","Сайт"],

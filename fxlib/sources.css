@@ -112,3 +112,25 @@
 .fl-modal-star{font-size:17px;color:var(--mut)}
 .fl-modal-star[aria-pressed=true]{color:var(--acc-tx,var(--acc));background:var(--sel)}
 .fl-info .fl-dl{margin-top:8px}
+
+/* One continuous library, with the old section view available for drag and drop. */
+#fxlib .fl-sort{display:flex;align-items:center;gap:7px;min-width:0}
+#fxlib .fl-view{width:144px}
+#fxlib .fl-total,.fl-num{font-size:11px;font-variant-numeric:tabular-nums;color:var(--mut)}
+#fxlib .fl-total{min-width:3ch}
+#fxlib .fl-flat .fl-grid{gap:21px 14px;align-items:start;min-width:0}
+#fxlib .fl-flat .fl-card{contain-intrinsic-size:auto 188px}
+#fxlib .fl-flat .fl-t{font-weight:var(--fwb);font-size:12px}
+.fl-caption{display:flex;align-items:baseline;gap:6px;margin:4px 0 0;color:var(--dim);font-size:10.5px}
+.fl-caption span:last-child{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.fl-dlg .fl-dm{flex-wrap:wrap}
+.fl-dlg .fl-dc,.fl-dlg .fl-dc select{min-width:0;max-width:100%}
+.fl-dlg .fl-hide{padding-inline:12px;margin-left:auto}
+@media(max-width:620px){
+  #fxlib .fl-sort{grid-column:1;grid-row:3}
+  #fxlib .fl-sort .fl-view{width:100%;padding-inline:8px}
+  #fxlib .rf-tools>select{grid-column:2/4;grid-row:3}
+  #fxlib .rf-tools .fl-folder{grid-column:1/-1;grid-row:4}
+  #fxlib .rf-tools .fl-dl:first-of-type:not(.fl-fav){grid-row:5}
+  #fxlib .fl-flat .fl-grid{gap:16px 10px}
+}
