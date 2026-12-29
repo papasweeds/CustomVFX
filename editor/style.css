@@ -594,3 +594,15 @@ html.prefs-only,html.prefs-only body{background:transparent!important}
 #delivery #sp-scale .row{padding-block:9px}
 #delivery #frame-options:has(>[hidden]):not(:has(> :not([hidden]))){display:none}
 #delivery #info-label{color:var(--mut);font-weight:400}
+
+html.library-export,html.library-export body{background:transparent!important}
+.library-export body>:not(dialog):not(#toast){visibility:hidden!important}
+#libExport{padding:0;width:min(394px,94vw);max-height:92dvh;overscroll-behavior:contain;overflow:auto}
+#libExport::backdrop{background:rgb(0 0 0/.45)}
+#libExport .le-head{position:sticky;top:0;display:flex;align-items:center;gap:12px;padding:10px 12px 8px 16px;background:var(--panel);z-index:4;border-bottom:1px solid var(--line)}
+#libExport strong{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
+#libExport .le-head button{width:30px;height:30px;justify-content:center;padding:0;font-size:20px;border-radius:50%;background:var(--field)}
+#libExport .le-head button:hover{background:var(--hover)}
+#libExport .le-loading{padding:20px}
+#libExport #delivery{padding-bottom:12px}
+body:has(#app.exporting) #libExport #delivery{pointer-events:none}

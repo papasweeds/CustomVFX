@@ -47,7 +47,61 @@
     const o={src:c,W:c.width,H:c.height,K:Math.max(0.25,Math.max(c.width,c.height)/366),stamp:performance.now()};prepSym(o);SYM[k]=o;delete LC[k]}
   const vOf=k=>{let h=2166136261;const s=JSON.stringify([FX[k].preset||null,FX[k].sp||"",FX[k].kit||"",FX[k].kit&&KIT[FX[k].kit]?[KIT[FX[k].kit].d,KIT[FX[k].kit].loop,KIT[FX[k].kit].L]:null]);for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0).toString(36)};
   const example=k=>SPFX[FX[k].sp]?.m;
+  // Borrow the live export controls without selecting a different editor effect.
+  async function exportCard(k,name){
+    if(!FX[k]||busy||$("libExport"))throw Error("Export unavailable");
+    const label=(ru,en,uk)=>({ru,en,uk})[CVFX_PREFS.get().lang]||ru;
+    const dialog=document.createElement("dialog");
+    dialog.id="libExport";dialog.setAttribute("aria-labelledby","libExportTitle");
+    dialog.innerHTML='<div class="le-head"><strong id="libExportTitle"></strong><button type="button">×</button></div><div class="le-loading" role="status"></div><div data-pane="exp"></div>';
+    const close=dialog.querySelector("button"),status=dialog.querySelector(".le-loading");
+    close.setAttribute("aria-label",label("Закрыть","Close","Закрити"));
+    dialog.querySelector("strong").textContent=label("Экспорт","Export","Експорт")+" · "+name;
+    status.textContent=label("Загрузка…","Loading…","Завантаження…");
+    const panel=$("delivery"),marker=document.createComment("export panel");
+    const root=document.documentElement;
+    let restore=null;
+    dialog.addEventListener("keydown",e=>e.stopPropagation());
+    dialog.addEventListener("cancel",e=>{if(busy)e.preventDefault()});
+    close.onclick=()=>{if(!busy)dialog.close()};
+    dialog.onclick=e=>{
+      const r=dialog.getBoundingClientRect();
+      if(e.target===dialog&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))close.click();
+    };
+    const done=new Promise(resolve=>dialog.onclose=resolve);
+    root.classList.add("library-export");
+    document.body.append(dialog);
+    try{
+      dialog.showModal();
+      const loaded=await Promise.race([load(k),done.then(()=>false)]);
+      if(!dialog.open)return;
+      if(!loaded){status.textContent=label("Эффект не загрузился","Effect unavailable","Ефект не завантажився");await done;return}
+      if(histT)histRec();
+      const prev={cur,edit,DEF,histOff,ctx:CTX[k],image:{...IMG},file:$("xp-file").value,
+        seq:$("spSeq").checked,msg:$("msg").textContent,scroll:panel.parentElement.scrollTop};
+      const source=ctxFor(k);
+      restore=()=>{
+        marker.replaceWith(panel);
+        cur=prev.cur;edit=prev.edit;histOff=prev.histOff;DEF=prev.DEF;CTX[k]=prev.ctx;
+        Object.assign(IMG,prev.image);use(cur);
+        $("xp-file").value=prev.file;$("spSeq").checked=prev.seq;
+        buildExportPanel();$("msg").textContent=prev.msg;
+        panel.parentElement.scrollTop=prev.scroll;
+      };
+      histOff=true;edit=null;cur=k;
+      if(SYM[k])for(const key of IK)IMG[key]=SYM[k][key];
+      CTX[k]={...source,P:structuredClone(source.P),S:blankS(),dirty:true};
+      ensure(k);DEF=defaultsOf(k);
+      panel.replaceWith(marker);dialog.querySelector("[data-pane]").append(panel);
+      $("msg").textContent="";$("xp-file").value="";$("spSeq").checked=!FX[k].spine;
+      buildExportPanel();status.hidden=true;
+      await done;
+    }finally{
+      try{restore?.()}finally{dialog.remove();root.classList.remove("library-export")}
+    }
+  }
   window.CVFX_LIB={
+    exportCard,
     async downloadSpine(k){
       const E=SPFX[FX[k]?.sp];
       if(!E?.m.packed||!E.K)throw Error("Spine");

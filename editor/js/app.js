@@ -221,8 +221,11 @@ function buildPanel(){
     lk.onclick=()=>{P.padLink=!on();if(on()){P.padY=P.padX;put(b,"padY");changed()}draw()};draw();pair.appendChild(lk);
     ["input","change","click","pointermove"].forEach(n=>pair.addEventListener(n,e=>{if(!on()||e.target.closest(".padlink"))return;const src=e.target.closest(".row");if(src===a&&P.padY!==P.padX){P.padY=P.padX;put(b,"padY");changed()}else if(src===b&&P.padX!==P.padY){P.padX=P.padY;put(a,"padX");changed()}}))}}
   if(FX[P.fx].sp){spPanel(host);const E=SPFX[FX[P.fx].sp];if(E?.m.coin&&E.K&&!edit)coinControls(E,host,true)}use(cur);
+  setFilter();buildExportPanel();
+  if(typeof tlBuild==="function")tlBuild();
+}
+function buildExportPanel(){
   const f=FX[P.fx],ex=$("c_export");ex.innerHTML="";$("sp-scale").replaceChildren();addRow($("sp-scale"),["scale","Scale",0.25,8,0.25]);addRow(ex,["fps","Кадров в секунду",8,60,1]);addRow(ex,{k:"gifColors",l:"Цветов в GIF",type:"select",opts:[["256","256"],["128","128"],["64","64"],["32","32"],["16","16"],["8","8"]]});
-  setFilter();
   $("ex_spine").disabled=false;{const sq=$("spSeq"),nat=!!f.spine&&!revOn();sq.closest("label").hidden=!!f.sp;sq.disabled=!nat;if(!nat)sq.checked=true}$("ex_json").disabled=!(f.raw||f.sp)||revOn();
   $("spnote").textContent=(revOn()?"В режиме «задом наперёд» работает только спрайт-лист. ":"")+(FX[P.fx].sp?"Spine сохраняет правки анимаций и слотов. Положение, размер, общий оттенок и свечение попадают только в спрайт-лист, GIF и видео.":FX[P.fx].kit?"VFX-пресет рисуется процедурно и выгружается спрайт-листом. С галочкой «Только эффект» получается чистый слой эффекта без символа.":FX[P.fx].tf?"В Spine уходит всё: кость картинки с ключами сдвига, масштаба, поворота, наклона (shear) и затемнения и кость мягкой тени. Наклон сверен с рантаймом Spine 4.2.":FX[P.fx].toon?"Огонь рисуется процедурно и выгружается спрайт-листом. С галочкой «Только огонь» получается отдельный слой — клади его под символ или поверх.":{
     toon:"Мультяшный огонь рисуется процедурно и выгружается спрайт-листом. С галочкой «Только огонь» получается отдельный слой.",
@@ -239,7 +242,6 @@ function buildPanel(){
     "В Spine уходят частицы (движение, окраска, размер, вращение, скругление), свечение — размытым двойником каждой частицы (additive-слот с картинкой _glow, цвет — средний цвет частицы с окраской), языки пламени и искры — additive-слотами (кость на каждый). Окраска двухцветная (tint black); без неё в движке частицы будут темнее. Молнии электрической волны — additive-слотом bolts: картинка на каждый такт мерцания молний, кость следует за фронтом. Мерцание частиц — ступенчатыми ключами прозрачности, 24 раза в секунду, как в превью.");
   if(layParse(P.lay).length)$("spnote").textContent+=" Слои с таймлайна попадают в спрайт-лист, GIF, видео и покадровый Spine — там каждый слой своими слотами, с режимом наложения и прозрачностью слоя; в Spine костями и JSON частиц уходит только основной эффект.";
   window.refreshExport?.();
-  if(typeof tlBuild==="function")tlBuild();
 }
 for(const k in FX){const o=document.createElement("option");o.value=k;o.hidden=!!FX[k].retired;o.textContent=FX[k].name;$("fx").appendChild(o)}
 $("fx").onchange=e=>selectFx(e.target.value);$("fxname").textContent=FX[cur].name;

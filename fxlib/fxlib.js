@@ -360,7 +360,7 @@
     const meta=el("div","fl-dm"),cat=el("select"),cl=el("label","fl-dc");cl.append(el("span",null,t("Раздел")),cat);meta.append(cl,hide);
     cat.onchange=()=>{if(PVW){move(PVW.it.id,cat.value);}};
     const act=el("div","fl-da"),b=(label,fn,cls)=>{const x=el("button",cls||"fl-dl",label);x.type="button";x.onclick=fn;act.appendChild(x);return x};
-    b(t("Открыть в редакторе"),()=>{const it=PVW.it;dlg.close();go(it,null)},"fl-dl pri");b(t("Экспортировать"),()=>{const it=PVW.it;dlg.close();go(it,"exp")});
+    b(t("Открыть в редакторе"),()=>{const it=PVW.it;dlg.close();go(it,null)},"fl-dl pri");b(t("Экспортировать"),()=>go(PVW.it,"exp"));
     const sb=b(t("Добавить свой символ…"),()=>pickSym(PVW.it)),rb=b(t("Убрать свой символ"),()=>setSym(PVW.it,null),"fl-dl fl-warn");
     const extra=el("div"),note=el("div","fl-note");note.setAttribute("role","status");
     const clips=el("div","fl-clips");clips.hidden=true;
@@ -476,7 +476,37 @@
     item(hideLabel(it),()=>toggleHidden(it));
     document.body.appendChild(menu);const r=menu.getBoundingClientRect();menu.style.left=Math.max(8,Math.min(x,innerWidth-r.width-8))+"px";menu.style.top=Math.max(8,Math.min(y,innerHeight-r.height-8))+"px";menu.querySelector("button").focus();
     menu.addEventListener("keydown",e=>{if(e.key!=="ArrowDown"&&e.key!=="ArrowUp")return;e.preventDefault();const bs=[...menu.querySelectorAll("button")],i=bs.indexOf(document.activeElement);bs[(i+(e.key==="ArrowDown"?1:-1)+bs.length)%bs.length].focus()})}
-  function go(it,pane){const A=api();if(A)A.open(it.id,pane);const b=document.querySelector("nav [data-tab=editor]");if(b)b.click()}
+  let exportingCard=false;
+  async function go(it,pane){
+    const A=api();
+    if(pane!=="exp"){
+      A?.open(it.id,pane);
+      document.querySelector("nav [data-tab=editor]")?.click();
+      return;
+    }
+    if(exportingCard)return;
+    if(!A?.exportCard)return toast(t("Ждём редактор…"));
+    exportingCard=true;
+    const preview=dlg?.open&&PVW?.it===it,focus=document.activeElement;
+    const header=document.querySelector("header");
+    hoverStop();menuOff();
+    if(preview)dlg.close();
+    try{
+      host.inert=header.inert=true;
+      await symReady(it.id);
+      if(host.hidden)return;
+      fe.classList.add("export-layer");
+      await A.exportCard(it.id,nameOf(it));
+    }catch(err){console.error(err);toast(localized(["Не удалось открыть экспорт","Could not open export","Не вдалося відкрити експорт"]))}
+    finally{
+      fe.classList.remove("export-layer");
+      host.inert=header.inert=false;exportingCard=false;
+      if(!host.hidden){
+        if(preview)openPv(it);
+        else if(focus?.isConnected)focus.focus({preventScroll:true});
+      }
+    }
+  }
   async function asRaster(f){try{(await createImageBitmap(f)).close();return f}catch(e){}
     const u=URL.createObjectURL(f);try{const im=new Image();im.src=u;await im.decode();const w=im.naturalWidth||512,h=im.naturalHeight||512,k=Math.min(1024/Math.max(w,h),4),c=document.createElement("canvas");
       c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(h*k));c.getContext("2d").drawImage(im,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(r,"image/png"))}catch(e){return null}finally{URL.revokeObjectURL(u)}}
