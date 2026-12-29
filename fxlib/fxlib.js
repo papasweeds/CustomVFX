@@ -83,7 +83,7 @@
   const useBg=it=>it.bg&&source!=="custom";
   window.fxlibLegacy=()=>{mode="grid";onlyFav=false;source="bg";full=null;q=kind="";pending=new URLSearchParams(location.search).get("bg")};
   window.fxlibClose=()=>{hoverStop();menuOff()};
-  const PV="3";// bump to redraw every cached poster
+  const PV="4";// bump to redraw every cached poster
   let lib=null,fx=null,kind="",q="",full=null,dragId=null,tries=0,hovering=null,hraf=0,ht0=0,menu=null,io=null,busy=false,lastScroll=0;
   const KEY="cvfx.fxlib.v1";let ST={move:{},names:{},cats:{}};const TRAY=window.cvfxTray?cvfxTray("fxlib"):null;
   try{const v=JSON.parse(localStorage.getItem(KEY)||"{}");for(const k of["move","names","cats"])if(v&&v[k]&&typeof v[k]==="object")ST[k]=v[k]}catch(e){}
@@ -195,9 +195,20 @@
       }
       return;
     }
-    try{await symReady(my).catch(()=>{});await A.load(my)}catch(e){return}if(hovering!==my||tk!==htok)return;
-    const pic=a.querySelector(".fl-pic"),px=Math.min(280,Math.round(pic.clientWidth*(window.devicePixelRatio||1)))||160;if(hc.width!==px){hc.width=hc.height=px}pic.appendChild(hc);ht0=performance.now();
-    const loop=now=>{if(hovering!==my||tk!==htok)return;try{A.frame(my,(now-ht0)/1000,hc)}catch(e){return hoverStop()}hraf=requestAnimationFrame(loop)};hraf=requestAnimationFrame(loop)}
+    try{await symReady(my).catch(()=>{});if(!await A.load(my))return}catch(e){return}
+    if(hovering!==my||tk!==htok||!a.isConnected)return;
+    const pic=a.querySelector(".fl-pic"),px=Math.min(280,Math.round(pic.clientWidth*(window.devicePixelRatio||1)))||160;if(hc.width!==px){hc.width=hc.height=px}ht0=performance.now();
+    // Swap the poster only when a live frame is ready. Transparent pixels must reveal the tile.
+    const loop=now=>{
+      if(hovering!==my||tk!==htok)return;
+      if(!pic.isConnected)return hoverStop();
+      try{
+        if(!A.frame(my,Math.max(0,now-ht0)/1000,hc))return hoverStop();
+        if(hc.parentNode!==pic)pic.appendChild(hc);
+      }catch(e){return hoverStop()}
+      hraf=requestAnimationFrame(loop);
+    };
+    hraf=requestAnimationFrame(loop)}
   function hoverStop(){hoverVideo?._pop?.remove();BG.stop(hoverVideo);hoverVideo=null;hovering=null;cancelAnimationFrame(hraf);if(hc.parentNode)hc.remove()}
   host.addEventListener("scroll",()=>{lastScroll=performance.now();hoverStop();menuOff()},{passive:true});
   // ---- the large preview: a click on a card opens it over the page, everything under it goes dark

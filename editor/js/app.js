@@ -969,7 +969,7 @@ $("ex_video").onclick=()=>run(async()=>{const types=["video/mp4;codecs=avc1.42E0
 $("ex_json").onclick=()=>run(async()=>{if(FX[P.fx].sp)return spExport();await save(new Blob([JSON.stringify(buildRaw())],{type:"application/json"}),outName()+"_particles.json")},"JSON частиц");
 
 // the link may name one of the person's own effects, which come from the browser's database a moment later, so the link waits for them (5 s at most)
-loadImage(DEFAULT_IMG,"scarab").then(()=>{requestAnimationFrame(t=>{last=t;tick(t)});histRec(); // the effect that opens first gets its starting point for undo too
+loadImage(DEFAULT_IMG,"high_chip_spade",576).then(()=>{requestAnimationFrame(t=>{last=t;tick(t)});histRec(); // the effect that opens first gets its starting point for undo too
 return Promise.race([USERS,new Promise(r=>setTimeout(r,5000))])}).then(()=>{let raw=location.hash.slice(1);try{raw=decodeURIComponent(raw)}catch(e){}const cut=raw.indexOf("~"),h=cut<0?raw:raw.slice(0,cut);if(own(FX,h)&&h!==cur)selectFx(h);else if(h&&!own(FX,h)&&/^[\w.-]{1,80}$/.test(h))toast("Эффекта из ссылки здесь нет — возможно, он свой у автора ссылки",1);
   if(cut>=0&&own(FX,h)){try{const o=JSON.parse(decodeURIComponent(escape(atob(raw.slice(cut+1).replace(/-/g,"+").replace(/_/g,"/")))));if(o&&typeof o==="object"){applySnap(o);toast("Настройки из ссылки применены")}}catch(e){toast("Ссылка с настройками повреждена",1)}}histRec()});
 
