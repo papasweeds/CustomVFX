@@ -1,0 +1,3 @@
+/* низ струйки: труба у источника сходит на острый хвостик, чуть сдвинутый по ветру */
+'use strict';module.exports=(M,S)=>{let w=0;const O=M.origin,cut=(p,F)=>{if(!F||!F.body)return F;if(!w)w=M.frames(p)[0].w;const b=new Float32Array(F.body),h=S.h*(p.size||1)*(p.height||1);for(let k=0;k<b.length;k++){if(b[k]<=-4)continue;const y=O.y-((k/w|0)+.5)/3,x=(k%w+.5)/3-O.x;if(y>=h)continue;const t=1-Math.max(0,y)/h;b[k]-=S.cut*Math.pow(t,1.35)+Math.max(0,Math.abs(x-S.dx*(1-t)))*.35*t}const o={...F,body:b};for(const c of['shadow','highlight'])if(F[c])o[c]=F[c].map((v,k)=>Math.min(v,b[k]));return o};
+return{...M,solo:M.solo&&((p,i)=>cut(p,M.solo(p,i))),field:(p,i)=>cut(p,M.field(p,i)),fieldGroup:(p,i,g)=>cut(p,M.fieldGroup(p,i,g)),fieldMass:(p,i,d)=>cut(p,M.fieldMass(p,i,d))}};

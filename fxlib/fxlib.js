@@ -755,6 +755,20 @@
     if(ST.move[i.id]||ST.cats[lib.fx[i.id]])return catOf(i.id)===id;
     return typeMap.get(i.id).includes(id)||catOf(i.id)===id;
   };
+  // Custom_VFX keeps its effects under subheadings: fire, vortices, air and so on.
+  const subOf=pack=>EffectTypes.customOf.get(pack[0].id);
+  function spread(list,n){
+    const seen=new Set(),first=list.filter(p=>{const g=subOf(p);return !seen.has(g)&&seen.add(g)});
+    return [...new Set([...first,...list])].slice(0,n);
+  }
+  function grouped(grid,list,make){
+    for(const p of list)if(!subOf(p))grid.append(make(p));
+    for(const g of EffectTypes.custom){
+      const own=list.filter(p=>subOf(p)===g);if(!own.length)continue;
+      const head=el("h4","fl-sub",localized(g.labels));head.append(el("i",null,own.length));grid.append(head);
+      own.forEach(p=>grid.append(make(p)));
+    }
+  }
   const shown=i=>matches(i)&&(!kind||belongs(i,kind));
   function draw(moved=[]){
     const body=host.querySelector(".fl-body");if(!body)return;
@@ -791,7 +805,9 @@
     if(filt){
       if(groups.length){
         const grid=el("div","fl-grid");
-        groups.forEach(items=>grid.append(packCard(items)));body.append(grid);
+        if(kind==="elements")grouped(grid,groups,packCard);
+        else groups.forEach(items=>grid.append(packCard(items)));
+        body.append(grid);
       }
     }else cats().forEach(c=>{
       const its=packs(sectionItems(list,c.id)),open=expanded.has(c.id);
@@ -822,11 +838,12 @@
       if(TRAY)h.append(hb("min",t("Свёрнуто")+" ↑",()=>{TRAY.min(c.id);panel="tray";build()}));
       sec.onclick=e=>{if(!e.target.closest("button,input,.fl-card")&&(!open||e.target!==g))toggleSection(sec)};
       const g=el("div","fl-grid"),arrived=its.find(pack=>pack.some(i=>moved.includes(i.id)));
-      const visible=open?its:its.slice(0,6);
+      // Closed, Custom_VFX shows one effect from each of its first groups.
+      const visible=open?its:c.id==="elements"?spread(its,6):its.slice(0,6);
       if(arrived&&!visible.includes(arrived))visible[5]=arrived;
-      for(const pack of visible){
-        const tile=packCard(pack);if(pack===arrived)tile.classList.add("fl-arrived");g.append(tile);
-      }
+      const make=pack=>{const tile=packCard(pack);if(pack===arrived)tile.classList.add("fl-arrived");return tile};
+      if(open&&c.id==="elements")grouped(g,visible,make);
+      else for(const pack of visible)g.append(make(pack));
       if(!its.length)g.append(el("p","fl-none",localized(["Перетащите эффекты сюда","Drop effects here","Перетягніть ефекти сюди"])));
       sec.classList.toggle("fl-tall",open&&its.length>12);
       if(open)g.addEventListener("scroll",()=>{if(g.contains(hc)||hoverVideo&&g.contains(hoverVideo)||picker&&g.contains(picker.tile))hoverStop()},{passive:true});

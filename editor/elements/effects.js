@@ -6,6 +6,7 @@
    glow: какие слоты это свечение. screen: переход на весь экран. */
 (function (G) {
   const flow = { glow: /(^|_)glow_/ };
+  const few = ['seed', 'Номер рисунка', 1, 12, 1, 1], wind = [['shade', 'Тень', '#c3c9cb', /_shade$/, .5], ['half', 'Полутень', '#dde0e1', /_half$/, .75], ['body', 'Ветер', '#f2f3f3', /_body$/, 1]];
   const seed = d => ['seed', 'Номер рисунка', 1, 999, 1, d];
   const energy = [['glow', 'Свечение', '#1c4dff', /glow_/, .15], ['edge', 'Кромка', '#3f7dff', /edge_/, .4], ['core', 'Середина', '#ffffff', /core_/, 1]];
   const mk = (need, m, spec, v) => need(m).make(spec, v).json;
@@ -57,6 +58,13 @@
       colors: [['edge', 'Край и свечение', '#ff5a08', /^(glow_|halo_|edge)/, .2], ['tone1', 'Пламя', '#ff9612', /^tone_1/, .5], ['tone2', 'Жар', '#ffce2e', /^tone_2/, .7], ['core', 'Середина', '#fff4b4', /^core/, 1], ['arc', 'Серпы', '#ffd27a', /^crescent_/, .85]] }),
     fire2('fire-slash', 'Огненный разрез', [['radius', 'Радиус окружности, px', 300, 1100, 10, 500], ['thick', 'Толщина пламени', .6, 1.5, .05, 1], ['tail', 'Длина следа', .6, 1.4, .05, 1], ['smear', 'Смаз движения', 0, 1.6, .1, 1], rim], { ...own, fit: 1, build: (v, need) => need('fire/slash')({ ...v, radius: v.radius / 500 }), glow: /^(glow|halo|smear|streak)_/, rough: 1.8,
       colors: [['edge', 'Край и свечение', '#e0220a', /^(glow_|halo_|smear_|edge|streak_wide)/, .2], ['tone1', 'Пламя', '#ff5a0e', /^tone_1/, .5], ['tone2', 'Жар', '#ffc42e', /^(tone_2|streak_[abc])/, .7], ['core', 'Середина', '#fff2a4', /^core/, 1]] }),
+    fire2('fire-burst', 'Круговая вспышка', [['len', 'Размах вспышки', .6, 1.15, .05, 1], ['band', 'Толщина языков', .7, 1.4, .05, 1], ['bite', 'Вырезы воздухом', 0, 1.6, .1, 1], ['melt', 'Быстрота выгорания', .8, 1.5, .05, 1], ['disc', 'Шар в центре', .6, 1.4, .05, 1], ['smoke', 'Клубы в конце', 0, 1.4, .1, 1], ['bolt', 'Молнии', 0, 1.6, .1, 1], rim], { ...own, glow: /(^glow_|_glow)/, rough: 1.8,
+      colors: [['edge', 'Край и свечение', '#ff5a08', /^(glow_|edge|smoke_edge|arm_glow|disc_glow)/, .2], ['tone1', 'Пламя', '#ff9612', /^(tone_1|smoke_tone_1|disc_swirl)/, .5], ['tone2', 'Жар', '#ffce2e', /^(tone_2|smoke_tone_2|disc_body|spark_)/, .7], ['core', 'Середина', '#fff4b4', /^(core|disc_core)/, 1], ['bolt', 'Свет молний', '#3a62ff', /^lightning.*glow/, .15], ['boltcore', 'Молнии', '#ffffff', /^lightning(_\d+)?$/, 1]] }),
+    fire2('fire-vortex', 'Огненный вихрь, чаша', [['spin', 'Скорость вращения', .5, 1.6, .05, 1], ['depth', 'Глубина чаши', .7, 1.35, .05, 1]], { ...own, rough: 1.8,
+      colors: [['edge', 'Край и свечение', '#f03e08', /^(glow_|halo_|edge)/, .2], ['tone1', 'Пламя', '#ff8a12', /^tone_1/, .5], ['tone2', 'Жар', '#ffce3a', /^tone_2/, .7], ['core', 'Середина', '#fff2ae', /^core/, 1], ['light', 'Светлые штрихи', '#fff6d8', /^light_/, 1]] }),
+    fire2('fire-pillar', 'Огненный столб', [['tall', 'Высота столба', .7, 1.4, .05, 1], ['wide', 'Ширина столба', .7, 1.5, .05, 1], ['sway', 'Колыхание', 0, 2, .1, 1], ['foot', 'Ширина у земли', .5, 1.7, .05, 1], ['dust', 'Клубы у земли', 0, 1.4, .1, 1], ['bolt', 'Молнии', 0, 1.6, .1, 1]], { ...own, glow: /(^glow_|_glow)/, rough: 2,
+      colors: [['edge', 'Край и свечение', '#ff5a08', /^(glow_|edge|smoke_edge|column_glow|ground_glow|streak_)/, .2], ['tone1', 'Пламя', '#ff9612', /^(tone_1|smoke_tone_1|smoke_light)/, .5], ['tone2', 'Жар', '#ffce2e', /^(tone_2|smoke_tone_2|ember_)/, .7], ['core', 'Середина', '#fff4b4', /^(core|smoke_core)/, 1], ['bolt', 'Свет молний', '#4470ff', /^(thread|ring).*glow/, .15], ['boltcore', 'Молнии', '#f2f6ff', /^(thread|ring|ring_\d+)$/, 1]] }),
+    fire2('fire-camp', 'Костёр', [['wide', 'Ширина пламени', .7, 1.4, .05, 1], ['tall', 'Высота пламени', .7, 1.4, .05, 1], ['foot', 'Ширина у земли', .6, 1.4, .05, 1], ['lean', 'Наклон ветром', -1.5, 1.5, .1, 0], curl, rim], { threads: 1, rough: 1.9 }),
     { id: 'water-ring', name: 'Кольцо воды', group: 'Стихии', heavy: 1, threads: 2,
       colors: [['shade', 'Тень', '#0c5c64', /_shade$/, .1], ['body', 'Вода', '#52b8bd', /_body$/, .5], ['light', 'Блик', '#ffffff', /_light$/, 1]],
       shape: [['force', 'Сила всплеска', .7, 1.4, .05, 1], ['thickness', 'Толщина воды', .7, 1.4, .05, 1], ['aspect', 'Сплющить круг', .5, 1, .05, 1], ['lobes', 'Количество долей', 4, 7, 1, 5], ['holes', 'Количество дыр', 2, 4, 1, 3], ['tension', 'Держится вместе', .7, 1.4, .05, 1], ['hold', 'Задержка разрыва', .7, 1.4, .05, 1], seed(17)],
@@ -66,9 +74,30 @@
       shape: [['thickness', 'Толщина разряда', .5, 1.5, .05, 1], ['jag', 'Изломанность', .5, 1.5, .05, 1], ['chords', 'Молнии через центр', 0, 2, 1, 1], ['gaps', 'Разрывы круга', .5, 1.5, .05, 1], ['aspect', 'Вытянуть', .6, 1.5, .05, 1], ['loop', 'Живёт по кругу', 0, 1, 1, 0], ['seed', 'Номер рисунка', 1, 99999, 1, 14575]],
       build: (v, need) => el(need, 'orb', v) },
     { id: 'wind-swirl', name: 'Закрутка ветра', group: 'Стихии', heavy: 1, threads: 2,
-      colors: [['shade', 'Тень', '#c3c9cb', /_shade$/, .5], ['half', 'Полутень', '#dde0e1', /_half$/, .75], ['body', 'Ветер', '#f2f3f3', /_body$/, 1]],
+      colors: wind,
       shape: [['arms', 'Количество рукавов', 2, 4, 1, 2], ['spin', 'Сила вращения', .5, 1.6, .05, 1], ['burst', 'Разлёт', .7, 1.4, .05, 1], ['thickness', 'Толщина', .6, 1.4, .05, 1], ['puff', 'Клубы на концах', .6, 1.4, .05, 1], ['feather', 'Пряди', 0, 1.5, .1, 1], ['erosion', 'Быстрота таяния', .7, 1.4, .05, 1], ['crumbs', 'Обрывки', 0, 1.5, .1, 1], seed(170)],
       build: (v, need) => el(need, 'wind', v) },
+    { id: 'water-crown', name: 'Всплеск-корона', group: 'Стихии', heavy: 1, threads: 2,
+      colors: [['shade', 'Тень', '#0c5c64', /_shade$/, .1], ['body', 'Вода', '#52b8bd', /^(?!ripple).*_body$/, .5], ['light', 'Блик', '#ffffff', /_light$/, 1], ['ripple', 'Кольцо на воде', '#ffffff', /^ripple_/, .95]],
+      shape: [['height', 'Высота всплеска', .7, 1.3, .05, 1], ['spread', 'Разлёт в стороны', .8, 1.25, .05, 1], ['arms', 'Количество струй', 3, 5, 1, 3], ['holes', 'Количество дыр', 1, 3, 1, 3], ['ripple', 'Кольцо на воде', .6, 1.4, .05, 1], few],
+      build: (v, need) => el(need, 'crown', v) },
+    { id: 'water-fall', name: 'Водопад', group: 'Стихии', heavy: 1, threads: 2,
+      colors: [['shade', 'Тень', '#166e9e', /_shade$/, .1], ['body', 'Вода', '#1c9ac2', /_body$/, .5], ['light', 'Пена', '#ffffff', /_light$/, 1]],
+      shape: [['length', 'Высота', .75, 1.2, .05, 1], ['width', 'Ширина', .6, 1.4, .05, 1], ['bend', 'Изгиб потока', 0, 1.3, .05, 1], ['bands', 'Полос пены', 1, 3, 1, 2], ['foam', 'Количество пены', .6, 1.4, .05, 1], few],
+      build: (v, need) => el(need, 'fall', v) },
+    { id: 'lightning-spiral', name: 'Спираль молнии', group: 'Стихии', heavy: 1, img: 'boltglow', glow: /(^glow_|_glow\d)/,
+      colors: [['far', 'Дальнее свечение', '#1f46ff', /(^glow_|_glow[345])/, .15], ['near', 'Кромка', '#5a88ff', /_glow[12]/, .45], ['core', 'Разряд', '#ffffff', /_core$/, 1]],
+      shape: [['turns', 'Количество витков', 1.7, 3, .05, 2.25], ['thickness', 'Толщина разряда', .7, 1.4, .05, 1], ['jag', 'Изломанность', .4, 1.4, .05, 1], ['scraps', 'Обрывки', .5, 1.4, .05, 1], few],
+      build: (v, need) => el(need, 'spiral', v) },
+    { id: 'wind-crescent', name: 'Серп ветра', group: 'Стихии', heavy: 1, threads: 2, colors: wind,
+      shape: [['sweep', 'Длина дуги', .7, 1.2, .05, 1], ['thickness', 'Толщина', .65, 1.35, .05, 1], ['strands', 'Количество прядей', 1, 3, 1, 2], ['aspect', 'Вытянуть', .8, 1.25, .05, 1], ['erosion', 'Быстрота таяния', .7, 1.3, .05, 1], few],
+      build: (v, need) => el(need, 'cres', v) },
+    { id: 'wind-vortex', name: 'Вихрь ветра', group: 'Стихии', heavy: 1, threads: 2, colors: wind,
+      shape: [['turns', 'Сила закрутки', .75, 1.25, .05, 1], ['thickness', 'Толщина', .7, 1.35, .05, 1], ['bites', 'Вырезы воздухом', .7, 1.3, .05, 1], ['erosion', 'Быстрота таяния', .7, 1.3, .05, 1], few],
+      build: (v, need) => el(need, 'gale', v) },
+    { id: 'wind-wisp', name: 'Струйка ветра', group: 'Стихии', heavy: 1, threads: 2, colors: wind,
+      shape: [['height', 'Высота', .7, 1.15, .05, 1], ['waves', 'Количество изгибов', 2, 4, 1, 3], ['amplitude', 'Размах изгибов', .7, 1.3, .05, 1], ['thickness', 'Толщина', .65, 1.35, .05, 1], ['erosion', 'Быстрота таяния', .7, 1.3, .05, 1], few],
+      build: (v, need) => el(need, 'wisp', v) },
     { id: 'comic-boom', name: 'Комикс BOOM', group: 'Комикс', heavy: 1, glow: /^rim_glow_/,
       text: ['text', 'Слово', 'BOOM!'],
       colors: [['cshade', 'Облако, тень', '#4a6172', /^cloud_shade/, .3], ['clight', 'Облако, свет', '#8fa9bb', /^cloud_light/, .6], ['rim', 'Электрическая кайма', '#22c8ff', /^rim_(edge|glow)/, .5], ['rimcore', 'Кайма, середина', '#ffffff', /^rim_core/, 1], ['ink', 'Звезда, контур', '#5a1d04', /star_ink/, 0], ['edge', 'Звезда, край', '#ff8b12', /star_edge/, .5], ['core', 'Звезда, середина', '#ffc62b', /star_core/, .75], ['letter', 'Буквы', '#4a1a06', /^text_ink/, 0], ['outline', 'Обводка букв', '#fff7dc', /^text_rim/, 1]],
@@ -104,6 +133,10 @@
       colors: [['glow', 'Свечение', '#ff4a10', /_glow_/, .15], ['edge', 'Кромка', '#ff8c1c', /_edge_/, .45], ['core', 'Середина', '#fff6cf', /_core_/, 1]],
       shape: [['points', 'Количество лучей', 2, 8, 1, 3], ['len', 'Длина лучей', .6, 1.4, .05, 1], ['ring', 'Радиус кольца', .5, 1.6, .05, 1], ['thickness', 'Толщина', .6, 1.7, .05, 1]],
       build: more('batch11', 'tristar') },
+    { id: 'spark-halo', name: 'Вспышка с кольцом', group: 'Искры', glow: /_glow/,
+      colors: [['ring', 'Кольцо и искры', '#ffab2c', /^halo_(ring|tick|flash)/, .5], ['haze', 'Дымка', '#6a1c10', /^halo_haze/, .1], ['shard', 'Синие осколки', '#4a86ff', /^halo_(shard|spark)/, .45], ['star', 'Звезда, край', '#ff7a1a', /^burst_(glow|edge)/, .4], ['heart', 'Звезда, середина', '#ffe79a', /^(burst_core|heart)/, .8], ['flare', 'Блик', '#ffffff', /^flare_/, 1], ['bolt', 'Свет молний', '#3d6bff', /^bolts_(glow|edge)/, .3], ['boltcore', 'Молнии', '#ffffff', /^bolts_core/, 1]],
+      shape: [['star', 'Лучи звезды', .6, 1.4, .05, 1], ['ring', 'Радиус кольца', .7, 1.35, .05, 1], ['band', 'Толщина кольца', .5, 1.7, .05, 1], ['bolt', 'Молнии', 0, 1.6, .1, 1], ['sparks', 'Количество искр', 0, 1, .1, 1], ['thickness', 'Толщина лучей', .6, 1.6, .05, 1], seed(6)],
+      build: more('batch11', 'halo') },
     { id: 'spark-fountain', name: 'Фонтан искр', group: 'Искры', heavy: 1, threads: 3, glow: /_glow/,
       colors: [['glow', 'Свечение', '#1c5dff', /^(jets_glow_|sparks_dash_.*_glow)/, .15], ['edge', 'Кромка струй', '#3aa0ff', /^jets_edge_/, .4], ['core', 'Струи и штрихи', '#ffffff', /^(jets_core_|sparks_dash_\d+_\d+$)/, 1], ['red', 'Красные искры', '#ff5a3c', /^sparks_red_/, .5], ['gold', 'Золотые искры', '#ffc552', /^sparks_gold_/, .75]],
       shape: [['jets', 'Количество струй', 3, 8, 1, 8], ['high', 'Высота', .6, 1.4, .05, 1], ['wide', 'Разлёт в стороны', .5, 1.6, .05, 1], ['thickness', 'Толщина струй', .5, 1.7, .05, 1], ['sparks', 'Количество искр', .1, 1, .1, 1], seed(4)],
@@ -130,5 +163,5 @@
       build: more('batch11', 'crescents') }
   ];
   /* файлы, которые загружает поток */
-  G.SOURCES = ['par', 'fx/mass', 'fx/cloud', 'fx/spark', 'fx/nova', 'fx/flow', 'fx/screen', 'fx/batch2', 'fx/letters', 'fx/merge', 'fx/comic2', 'fx/bangers.json', 'el/rigfield', 'el/relight', 'el/strands', 'el/warp', 'el/rig', 'el/wring', 'el/orb', 'el/wind', 'fx2/cloud', 'fx2/flow', 'fx2/mass', 'fx2/merge', 'fx2/kit', 'fx2/batch8', 'fx2/batch9', 'fx2/batch10', 'fx2/batch11', 'fire/lobe', 'fire/mass_ref', 'fire/warp', 'fire/smooth', 'fire/line', 'fire/limit', 'fire/brig', 'fire/shot', 'fire/forms', 'fire/kit', 'fire/dash', 'fire/bowl', 'fire/jet', 'fire/spiral', 'fire/slash', 'fire/shot.json', 'fire/claw.json', 'fire/wave.json', 'fire/ground.json'];
+  G.SOURCES = ['par', 'fx/mass', 'fx/cloud', 'fx/spark', 'fx/nova', 'fx/flow', 'fx/screen', 'fx/batch2', 'fx/letters', 'fx/merge', 'fx/comic2', 'fx/bangers.json', 'el/keep', 'el/rigfield', 'el/relight', 'el/strands', 'el/warp', 'el/rig', 'el/wring', 'el/orb', 'el/wind', 'el/foot', 'el/crown', 'el/fall', 'el/cres', 'el/gale', 'el/wisp', 'el/spiral', 'fx2/cloud', 'fx2/flow', 'fx2/mass', 'fx2/merge', 'fx2/kit', 'fx2/batch8', 'fx2/batch9', 'fx2/batch10', 'fx2/batch11', 'fire/lobe', 'fire/mass_ref', 'fire/warp', 'fire/smooth', 'fire/line', 'fire/limit', 'fire/brig', 'fire/shot', 'fire/forms', 'fire/kit', 'fire/dash', 'fire/bowl', 'fire/jet', 'fire/spiral', 'fire/slash', 'fire/burst', 'fire/camp', 'fire/pillar', 'fire/holes', 'fire/vortex', 'fire/shot.json', 'fire/claw.json', 'fire/wave.json', 'fire/ground.json'];
 })(typeof window !== 'undefined' ? window : typeof self !== 'undefined' ? self : globalThis);

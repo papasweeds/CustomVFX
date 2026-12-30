@@ -27,9 +27,25 @@ window.EffectTypes=(()=>{
     "s_bg_rift_winterglass","s_bg_rift_viper_claw","s_bg_gyra_triple_combo","s_bg_tap_ripple",
     "s_street_fire_a3","s_street_vortex"
   ];
-  const curated={cells,impact};
+  // Custom_VFX: effects made for this site, grouped by what they show. [id, RU, EN, UK, effects in display order]
+  const custom=[
+    ["fire","Огонь","Fire","Вогонь","s_el_fire_ring s_el_fire_frame s_el_fire_strip s_el_fire_camp s_el_fire_pillar s_el_fire_burst s_el_fire_shot s_el_fire_impact s_el_fire_puff s_el_fire_wave s_el_fire_dash s_el_fire_bowl s_el_fire_jet s_el_fire_slash"],
+    ["vortex","Вихри","Vortices","Вихори","s_el_fire_spiral s_el_fire_vortex s_el_wind_vortex s_el_wind_swirl s_street_vortex s_street_fire_a3"],
+    ["air","Воздух","Air","Повітря","s_el_wind_crescent s_el_wind_wisp"],
+    ["water","Вода","Water","Вода","s_el_water_ring s_el_water_crown s_el_water_fall"],
+    ["volt","Молния","Lightning","Блискавка","s_el_lightning_orb s_el_lightning_spiral"],
+    ["smoke","Дым","Smoke","Дим","s_el_dust_landing s_el_smoke_puff s_el_smoke_trail s_el_smoke_curl"],
+    ["sparks","Искры","Sparks","Іскри","s_el_spark_burst s_el_spark_hit s_el_spark_halo s_el_spark_tristar s_el_spark_fountain"],
+    ["energy","Энергия","Energy","Енергія","s_el_energy_nova s_el_energy_slash s_el_energy_star s_el_energy_coil s_el_energy_ground s_el_energy_wave s_el_energy_flourish"],
+    ["comic","Комикс","Comic","Комікс","s_el_comic_boom"],
+    ["symbols","Символы","Symbols","Символи","s_coin_studio s_seq_sym_anubis s_seq_sym_dragon s_seq_land_anubis s_seq_land_dragon"],
+    ["transition","Переходы","Transitions","Переходи","s_el_transition_smoke s_el_transition_vortex s_el_transition_streaks s_el_transition_spiral s_el_transition_flash s_el_transition_crescents"]
+  ].map(([id,ru,en,uk,keys])=>({id,labels:[ru,en,uk],keys:keys.split(" ")}));
+  const customOf=new Map(custom.flatMap(g=>g.keys.map(k=>[k,g])));
+  const elements=custom.flatMap(g=>g.keys);
+  const curated={elements,cells,impact};
   const types=[
-    ["elements","Стихии с настройками","Adjustable elements","Стихії з налаштуваннями"],
+    ["elements","Custom_VFX","Custom_VFX","Custom_VFX"],
     ["cells","Ячейки","Cells","Комірки"],
     ["impact","Импакт","Impact","Імпакт"],
     ["fire","Огонь","Fire","Вогонь"],
@@ -60,10 +76,10 @@ window.EffectTypes=(()=>{
   add("vortex","s_street_vortex s_street_fire_a3 k_vortexFire k_vortexWater k_vortexVolt k_vortexArc k_orbSwirl k_leafWhirl s_merge_swirl");
   // Procedural effects with their own shape, colour and detail controls (editor/js/elements.js).
   const el=id=>id.split(" ").map(k=>"s_el_"+k).join(" ");
-  add("elements",el("fire_shot fire_impact fire_puff fire_wave fire_dash fire_bowl fire_jet fire_spiral fire_slash fire_strip fire_ring fire_frame water_ring lightning_orb wind_swirl dust_landing spark_burst spark_hit energy_nova energy_slash energy_star comic_boom transition_smoke transition_vortex transition_streaks"));
-  add("fire",el("fire_shot fire_impact fire_puff fire_wave fire_dash fire_bowl fire_jet fire_spiral fire_slash fire_strip fire_ring fire_frame"));
-  add("water",el("water_ring"));add("volt",el("lightning_orb"));add("nature",el("wind_swirl"));
-  add("smoke",el("dust_landing transition_smoke"));add("burst",el("spark_burst spark_hit comic_boom"));
+  add("elements",el("fire_shot fire_impact fire_puff fire_wave fire_dash fire_bowl fire_jet fire_spiral fire_slash fire_burst fire_vortex fire_pillar fire_camp fire_strip fire_ring fire_frame water_ring water_crown water_fall lightning_orb lightning_spiral wind_swirl wind_crescent wind_vortex wind_wisp spark_halo dust_landing spark_burst spark_hit energy_nova energy_slash energy_star comic_boom transition_smoke transition_vortex transition_streaks"));
+  add("fire",el("fire_shot fire_impact fire_puff fire_wave fire_dash fire_bowl fire_jet fire_spiral fire_slash fire_burst fire_vortex fire_pillar fire_camp fire_strip fire_ring fire_frame"));
+  add("water",el("water_ring water_crown water_fall"));add("volt",el("lightning_orb lightning_spiral"));add("nature",el("wind_swirl wind_crescent wind_vortex wind_wisp"));
+  add("smoke",el("dust_landing transition_smoke"));add("burst",el("spark_burst spark_hit spark_halo fire_burst comic_boom"));
   add("magic",el("energy_nova energy_slash energy_star"));add("vortex",el("transition_vortex wind_swirl"));
   add("coins","s_coin_studio s_flying_coins");
   add("fire","s_project_22_07 s_untitled_project");
@@ -116,5 +132,5 @@ window.EffectTypes=(()=>{
     // A curated home takes priority without removing the other searchable tags.
     return sections.length||set.size?[...sections,...set]:["other"];
   }
-  return {types,classify,curated};
+  return {types,classify,curated,custom,customOf};
 })();

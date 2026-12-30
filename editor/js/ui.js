@@ -45,6 +45,7 @@ const D={
 "Интерфейс под себя":["Make it yours","Інтерфейс під себе"],"Кнопка «Оформление» вверху, рядом с музыкой: тема, акцент, размер текста, прозрачность. Тур можно запустить заново оттуда.":["The Appearance button at the top, next to the music: theme, accent, text size, transparency. You can replay the tour from there.","Кнопка «Оформлення» вгорі, поруч із музикою: тема, акцент, розмір тексту, прозорість. Тур можна запустити знову звідти."],"Спрайт-лист":["Sprite sheet","Спрайт-лист"],"Пост-эффекты":["Post effects","Пост-ефекти"],"прозрачный фон":["transparent","прозорий фон"],"скоро":["soon","скоро"],"Видео":["Video","Відео"],"Тема, акцент, размер текста, прозрачность и звуки. Тур можно запустить заново отсюда.":["Theme, accent, text size, transparency and sounds. You can replay this tour from here.","Тема, акцент, розмір тексту, прозорість і звуки. Тур можна запустити знову звідси."]
 };
 Object.assign(D,{"Художнику":["Artist","Художнику"],"Разработчику":["Developer","Розробнику"],"Все":["All","Усі"]});
+for(const k in window.EL_WORDS||{})if(!(k in D))D[k]=EL_WORDS[k];
 const lang=PR.get().lang,li=lang==="en"?0:lang==="uk"?1:-1,tr=window.tr=s=>li<0||!D[s]?s:D[s][li];
 function trNode(n){if(li<0)return;
   if(n.nodeType===3){const t=n.nodeValue.trim();if(t&&D[t])n.nodeValue=n.nodeValue.replace(t,D[t][li]);return}

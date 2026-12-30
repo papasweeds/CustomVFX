@@ -5,12 +5,14 @@
 // is applied to the loaded skeleton right away. K.raw always gives the finished Spine JSON, so every export works.
 const Elements=(()=>{
   const COMMON=[["size","Размер",.3,2,.05,1],["w","Ширина",.5,2,.05,1],["h","Высота",.5,2,.05,1],["rot","Поворот, °",-180,180,1,0],["x","Сдвиг по горизонтали, %",-60,60,1,0],["y","Сдвиг по вертикали, %",-60,60,1,0]];
+  // the interface language: ui.js keeps the words, {a} is filled in here
+  const T_=(s,o)=>{let q=window.tr?window.tr(String(s)):String(s);for(const k in o||{})q=q.replace("{"+k+"}",()=>o[k]);return q};
   const GLOW=["glow","Сила свечения",0,2.5,.05,1],DETAIL=["detail","Детальность, %",10,100,5,100],FPS=["fps","FPS",6,60,1,60];
   const RAMPS=[["Огонь","#b81800","#ff6a10","#ffc030","#fff4c0"],["Вода","#0b4a7a","#1f9ed8","#7fdcf0","#ffffff"],["Яд","#1f5a12","#4fb51e","#b4ec3c","#f6ffd0"],["Магия","#4a16a8","#9440ff","#dd8cff","#fff0ff"],["Золото","#7a3c00","#d98a10","#ffd24a","#fff8d8"],["Кровь","#4a0008","#b3101c","#ff5a4a","#ffe0d8"],["Дым","#5d6068","#9a9da6","#d4d6dc","#ffffff"]];
   // settings of the common Spine panel that never reach the Spine file: the element has its own, exported ones
   const skip=(E,k)=>["kSize","spTint","kC1","kGlow"].includes(k)||!E.m.screen&&["spX","spY"].includes(k);
   const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255),lim=v=>v<0?0:v>1?1:v,h2=v=>Math.round(lim(v)*255).toString(16).padStart(2,"0");
-  const fmt=v=>String(+(+v).toFixed(2)),big=v=>Math.round(v).toLocaleString("ru-RU"),dot=(v,n)=>v.toFixed(n).replace(".",",");
+  const fmt=v=>String(+(+v).toFixed(2)),big=v=>Math.round(v).toLocaleString("ru-RU"),dot=(v,n)=>v.toFixed(n).replace(".",T_("да")==="yes"?".":",");
   let wire=0,busyFor=null,busyT=0,infoT=0,wasT=0,wasC=null;
   // ----- settings: only what differs from the defaults is stored
   const defs=e=>({common:Object.fromEntries([...COMMON,GLOW,DETAIL,FPS].map(c=>[c[0],c[5]]).concat([["flip",false],["bones",false]])),colors:Object.fromEntries(e.colors.map(c=>[c[0],c[2]])),shape:Object.fromEntries(e.shape.map(s=>[s[0],s[5]]).concat(e.text?[[e.text[0],e.text[2]]]:[]))});
@@ -120,7 +122,7 @@ const Elements=(()=>{
   function want(E,key,v){
     const L=E.el;if(L.wait&&L.wait.key===key||L.fail===key)return;clearTimeout(L.timer);Pool.stop();if(L.wait)L.wait.ok();
     const w=L.wait={key,v:{...v},list:[],n:L.count=(L.count||0)+1,at:performance.now()};w.done=new Promise(r=>w.ok=r);busy(E,label(L),.02);pump(E)}
-  const label=L=>{const p=L.pend?[...L.pend.values()]:[];return p.length?p.slice(-2).join(", ")+(p.length>2?" и ещё "+(p.length-2):""):"Рисунок"};
+  const label=L=>{const p=L.pend?[...L.pend.values()].map(n=>T_(n)):[],a=p.slice(-2).join(", ");return p.length>2?T_("{a} и ещё {n}",{a,n:p.length-2}):a||T_("Рисунок")};
   function pump(E){
     const L=E.el,w=L.wait;if(!w||w.sent||L.fly>1)return;w.sent=true;L.fly=(L.fly||0)+1;const T=times(L),h=L.hold??Math.min(L.base.dur-1e-3,(P.fx===cur?rt(PL.t)/(P.kT||1):0)),t=T.reduce((a,b)=>Math.abs(b-h)<Math.abs(a-h)?b:a,T[0]);
     Pool.draft(L.e,w.v,[t],true).catch(e=>{console.warn(e);return null}).then(r=>{L.fly--;w.t0=t;arrive(E,w,[t],r);
@@ -136,7 +138,7 @@ const Elements=(()=>{
       await Promise.all(C.map(t=>Pool.draft(L.e,w.v,t,false,all).then(r=>{if(on()){if(all&&r)w.list.length=0;arrive(E,w,t,r);if(on())busy(E,label(L),.05+.25*++k/n)}}).catch(e=>console.warn(e))));if(!on())return;
       if(w.list.length)L.hold=null}
     try{const j=await Pool.run(L.e,w.v,(a,b)=>on()&&busy(E,label(L),.3+.7*a/b));if(j&&on())store(E,w,j)}
-    catch(e){if(on()){console.error(e);L.fail=w.key;L.shown=L.full||L.base;L.pend=null;drop(E);toast("С этими значениями рисунок не собрался. Нажмите «Отменить».",1);fresh(E)}}}
+    catch(e){if(on()){console.error(e);L.fail=w.key;L.shown=L.full||L.base;L.pend=null;drop(E);toast(T_("С этими значениями рисунок не собрался. Нажмите «Отменить»."),1);fresh(E)}}}
   // computed shapes stay in memory: going back to a value is instant
   function store(E,w,j){
     const L=E.el,mine=L.wait===w;if(L.shapes.size>=(matchMedia("(max-width:860px)").matches?8:16))L.shapes.delete(L.shapes.keys().next().value);L.shapes.set(w.key,make(E,j));
@@ -148,7 +150,7 @@ const Elements=(()=>{
   function busy(E,text,p=0){let b=$("elBusy");if(!b){b=document.createElement("div");b.id="elBusy";b.setAttribute("role","status");b.append(document.createElement("span"),document.createElement("i"));$("view").append(b)}
     if(!text&&busyFor&&busyFor!==E)return;const mine=typeof cur!=="undefined"&&FX[cur].sp===E.m.id;busyFor=text?E:null;clearTimeout(busyT);
     if(mine)for(const r of document.querySelectorAll("[data-ek]"))r.classList.toggle("calc",!!text&&!!E.el.pend?.has(r.dataset.ek));document.querySelector(".el-now")?.classList.toggle("old",!!text&&mine);
-    if(!text||!mine){if(mine&&b.classList.contains("on")){b.lastChild.style.width="100%";busyT=setTimeout(()=>b.classList.remove("on"),350)}else b.classList.remove("on");return}const d=E.el.wait,draft=d&&d.list.length;b.firstChild.textContent=text+(draft?": черновик, уточняю":": считаю");b.lastChild.style.width=p*100+"%";if(!b.classList.contains("on"))busyT=setTimeout(()=>{if(busyFor===E)b.classList.add("on")},250)}
+    if(!text||!mine){if(mine&&b.classList.contains("on")){b.lastChild.style.width="100%";busyT=setTimeout(()=>b.classList.remove("on"),350)}else b.classList.remove("on");return}const d=E.el.wait,draft=d&&d.list.length;b.firstChild.textContent=T_(draft?"{a}: черновик, уточняю":"{a}: считаю",{a:text});b.lastChild.style.width=p*100+"%";if(!b.classList.contains("on"))busyT=setTimeout(()=>{if(busyFor===E)b.classList.add("on")},250)}
   // ----- load figures
   function use_(E,K){
     if(K.use)return K.use;const n=Math.max(2,Math.round(K.dur*60)),v=[];neutral(K,()=>{for(let f=0;f<n;f++){const st=SPL.pose(K,(f+.5)/n*K.dur);let V=0;K.slots.forEach((s,i)=>{const a=st.att[i]&&K.atts[i][st.att[i]];if(a&&st.col[i][3]>0)V+=a.type==="mesh"?a.nv:4});v.push(V)}});
@@ -166,7 +168,7 @@ const Elements=(()=>{
   function info(E){
     const now=document.querySelector(".el-now");if(!now||!E.el||$("elTop").hidden)return;clearTimeout(infoT);
     infoT=setTimeout(()=>{if(!FX[cur]||FX[cur].sp!==E.m.id||E.K.draft||E.el.wait)return;const K0=E.el.base,K=E.K,a=use_(E,K0),b=use_(E,K);
-      const tile=(n,x,y,f=big)=>{const d=document.createElement("div"),v=document.createElement("b"),s=document.createElement("s");v.textContent=y==null?"…":f(y);s.textContent=x==null?"":x===y?"исходно":"было "+f(x);d.append(v,n,document.createElement("br"),s);return d};
+      const tile=(n,x,y,f=big)=>{const d=document.createElement("div"),v=document.createElement("b"),s=document.createElement("s");v.textContent=y==null?"…":f(y);s.textContent=x==null?"":x===y?T_("исходно"):T_("было {a}",{a:f(x)});d.append(v,n,document.createElement("br"),s);return d};
       const draw=(x,y)=>now.replaceChildren(tile("вершин в кадре",Math.round(a.avg),Math.round(b.avg)),tile("костей",a.bones,b.bones),tile("вершин в файле",a.pts,b.pts),tile("КБ файл",Math.round(a.kb),Math.round(b.kb)),tile("мс процессор",x,y,v=>dot(v,v<.01?3:2)));
       draw(K0.ms,K.ms);graph(a.v,b.v);
       infoT=setTimeout(()=>{if(E.K!==K)return;const x=cost(K0);draw(x,cost(K));hint(E,K)},200)},30)}
@@ -174,9 +176,9 @@ const Elements=(()=>{
     for(const [v,k] of [[a,"#8a8a94"],[b,acc]]){x.beginPath();v.forEach((q,i)=>{const X=i/(v.length-1)*W,Y=H-d-q/mx*(H-3*d);i?x.lineTo(X,Y):x.moveTo(X,Y)});x.strokeStyle=x.fillStyle=k;x.lineWidth=1.5*d;x.stroke();x.lineTo(W,H);x.lineTo(0,H);x.globalAlpha=.22;x.fill();x.globalAlpha=1}}
   function hint(E,K){
     const h=document.querySelector(".el-hint"),c=E.el.state.common,F=E.el.full,n0=rate(E.el.base),st=stride(E,c.fps),out=[];if(!h)return;
-    if(st>1)out.push("Рисунков "+Math.round(n0/st)+" в секунду вместо "+n0+", шаг ровный. ");
-    if(c.detail<100){const A=lite(E,F,100,c.fps),q=differ(E,A,K),n=Math.round((1-use_(E,K).pts/use_(E,A).pts)*100),b=document.createElement("b");b.textContent=q<3?n<5?"Эту сетку почти не убавить.":"Край целый.":q<7?"Края чуть проще.":"Края уже рубленые.";out.push("Вершин меньше на "+n+"%, изменилось "+(q<.1?"меньше 0,1":dot(q,1))+"% площади. ",b)}
-    if(!out.length)out.push(even(E).length?"Полная сетка, "+n0+" рисунков в секунду.":"Полная сетка, движется плавно.");h.replaceChildren(...out)}
+    if(st>1)out.push(T_("Рисунков {a} в секунду вместо {b}, шаг ровный.",{a:Math.round(n0/st),b:n0})+" ");
+    if(c.detail<100){const A=lite(E,F,100,c.fps),q=differ(E,A,K),n=Math.round((1-use_(E,K).pts/use_(E,A).pts)*100),b=document.createElement("b");b.textContent=T_(q<3?n<5?"Эту сетку почти не убавить.":"Край целый.":q<7?"Края чуть проще.":"Края уже рубленые.");out.push(T_("Вершин меньше на {n}%, изменилось {q}% площади.",{n,q:q<.1?T_("меньше 0,1"):dot(q,1)})+" ",b)}
+    if(!out.length)out.push(even(E).length?T_("Полная сетка, {n} рисунков в секунду.",{n:n0}):T_("Полная сетка, движется плавно."));h.replaceChildren(...out)}
   // ----- the mesh over the preview; never drawn into an export
   function paint(ctx,render,s){
     const E=FX[cur]?.sp&&SPFX[FX[cur].sp],L=E?.el;if(L){L.view=null;if(L.hold!=null&&PL.playing){PL.t=L.holdPL;PL.hold=0}}render();before(E,s);if(!wire||!L?.view)return;
@@ -192,7 +194,7 @@ const Elements=(()=>{
       const now=()=>FX[cur]?.sp&&SPFX[FX[cur].sp]?.el,on=v=>{const L=now();if(L&&!!L.peek!==v){L.peek=v;b.classList.toggle("big",v);if(!PL.playing)window.paint?.()}};
       see.onpointerdown=e=>{e.stopPropagation();see.setPointerCapture?.(e.pointerId);on(true)};see.onpointerup=see.onpointercancel=see.onlostpointercapture=()=>on(false);see.oncontextmenu=e=>e.preventDefault();see.onkeydown=e=>{if(e.key===" "||e.key==="Enter"){e.preventDefault();on(true)}};see.onkeyup=see.onblur=()=>on(false);
       x.onpointerdown=e=>e.stopPropagation();x.onclick=()=>{const L=now();if(L)L.was=L.edit=null;b.classList.remove("on")}}
-    if(!b.classList.contains("on"))requestAnimationFrame(()=>b.classList.add("on"));const see=b.firstChild;see.children[1].textContent=w.name;see.children[2].textContent=L.peek?"сейчас крупно: было "+w.from:"было "+w.from+", стало "+w.to;
+    if(!b.classList.contains("on"))requestAnimationFrame(()=>b.classList.add("on"));const see=b.firstChild;see.children[1].textContent=T_(w.name);see.children[2].textContent=L.peek?T_("сейчас крупно: было {a}",{a:T_(w.from)}):T_("было {a}, стало {b}",{a:T_(w.from),b:T_(w.to)});
     if(PL.playing&&++wasT%3&&w.drawn)return;w.drawn=true;
     const W=cv.width,H=cv.height,c=see.firstChild,[M,t,B]=L.view,mx=(B[2]-B[0])*M[0]*.12,my=(B[3]-B[1])*M[0]*.12,x0=Math.max(0,M[0]*B[0]+M[4]-mx),y0=Math.max(0,M[3]*B[3]+M[5]-my),x1=Math.min(W,M[0]*B[2]+M[4]+mx),y1=Math.min(H,M[3]*B[1]+M[5]+my),iw=Math.max(1,x1-x0),ih=Math.max(1,y1-y0),k=Math.min(1,340/iw,260/ih),cw=Math.round(iw*k),ch=Math.round(ih*k);wasC=wasC||mk(W,H);if(wasC.width!==W||wasC.height!==H){wasC.width=W;wasC.height=H}if(c.width!==cw||c.height!==ch){c.width=cw;c.height=ch}
     const g=wasC.getContext("2d");g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,H);const snap=L.snap,K=lite(E,pick(L,w.F,t),w.state.common.detail,w.state.common.fps),tt=L.snap??t,N=[M[0],0,0,M[3],M[4],M[5]];L.snap=snap;

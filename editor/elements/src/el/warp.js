@@ -10,6 +10,6 @@ module.exports=function(M,o){let W=0;const O=M.origin;const w1=(p,i,F)=>{const A
  /* каждый рисунок новый, кусок живёт один кадр: своя кость ему не нужна. Все обрывки идут одной группой, самые мелкие точки убраны */
  const min=o.min||0,ok=m=>!m.free||m.r*m.stretch>=min,ms=(p,i)=>M.masses(p,i).filter(ok).map(m=>m.free&&o.pool?{...m,free:false,group:'scraps'}:m);
  const many=(L)=>{L=L.filter(f=>f&&f.body);if(!L.length)return null;const b=new Float32Array(L[0].body);for(const f of L)for(let k=0;k<b.length;k++)if(f.body[k]>b[k])b[k]=f.body[k];return{body:b}};
- const grp=(p,i,g)=>w1(p,i,g==='scraps'&&o.pool?many(M.masses(p,i).filter(m=>m.free&&ok(m)).map(m=>M.fieldMass(p,i,m.id))):M.fieldGroup(p,i,g));
+ const grp=(p,i,g)=>w1(p,i,g==='scraps'&&o.pool?many([...(M.masses(p,i).some(m=>!m.free&&m.group===g)?[M.fieldGroup(p,i,g)]:[]),...M.masses(p,i).filter(m=>m.free&&ok(m)).map(m=>M.fieldMass(p,i,m.id))]):M.fieldGroup(p,i,g));
  const whole=(p,i)=>o.pool?many([...new Set(ms(p,i).map(m=>m.group))].map(g=>grp(p,i,g)))||M.field(p,i):w1(p,i,M.field(p,i));
  return{...M,masses:ms,frames:p=>{const r=M.frames(p);W=r[0].w;return r},field:whole,fieldGroup:grp,fieldMass:(p,i,id)=>w1(p,i,M.fieldMass(p,i,id))}};
