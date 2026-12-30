@@ -177,6 +177,6 @@
       galFilter();
       return key;
     },
-    open(k,pane){if(!FX[k])return;selectFx(k);if(typeof setTab==="function"&&(pane||FX[k].sp==="coin_studio"))setTab(pane||"set");if(FX[k].sp==="coin_studio")$("ctrls").scrollTop=0}};
+    open(k,pane){if(!FX[k])return;selectFx(k);if(typeof setTab==="function"&&(pane||FX[k].sp==="coin_studio"||SPFX[FX[k].sp]?.m.element))setTab(pane||"set");if(FX[k].sp==="coin_studio")$("ctrls").scrollTop=0}};
   try{parent.postMessage({cvfx:"libReady"},O)}catch(e){}
 })();

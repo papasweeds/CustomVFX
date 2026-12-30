@@ -29,6 +29,7 @@ window.EffectTypes=(()=>{
   ];
   const curated={cells,impact};
   const types=[
+    ["elements","Стихии с настройками","Adjustable elements","Стихії з налаштуваннями"],
     ["cells","Ячейки","Cells","Комірки"],
     ["impact","Импакт","Impact","Імпакт"],
     ["fire","Огонь","Fire","Вогонь"],
@@ -57,6 +58,13 @@ window.EffectTypes=(()=>{
     }
   }
   add("vortex","s_street_vortex s_street_fire_a3 k_vortexFire k_vortexWater k_vortexVolt k_vortexArc k_orbSwirl k_leafWhirl s_merge_swirl");
+  // Procedural effects with their own shape, colour and detail controls (editor/js/elements.js).
+  const el=id=>id.split(" ").map(k=>"s_el_"+k).join(" ");
+  add("elements",el("fire_shot fire_impact fire_puff fire_wave fire_strip fire_ring fire_frame water_ring lightning_orb wind_swirl dust_landing spark_burst spark_hit energy_nova energy_slash energy_star comic_boom transition_smoke transition_vortex transition_streaks"));
+  add("fire",el("fire_shot fire_impact fire_puff fire_wave fire_strip fire_ring fire_frame"));
+  add("water",el("water_ring"));add("volt",el("lightning_orb"));add("nature",el("wind_swirl"));
+  add("smoke",el("dust_landing transition_smoke"));add("burst",el("spark_burst spark_hit comic_boom"));
+  add("magic",el("energy_nova energy_slash energy_star"));add("vortex",el("transition_vortex wind_swirl"));
   add("coins","s_coin_studio s_flying_coins");
   add("fire","s_project_22_07 s_untitled_project");
   add("water","s_particles");

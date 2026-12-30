@@ -26,7 +26,7 @@ function pqStep(now,raw){
 }
 function paint(){
   if(!IMG.src)return;cx2.setTransform(1,0,0,1,0,0);cx2.clearRect(0,0,cv.width,cv.height);
-  render(cx2,rt(PL.t),vs);
+  Elements.paint(cx2,()=>render(cx2,rt(PL.t),vs),vs);
   if($("guides").checked){
     cx2.lineWidth=Math.max(1,vs);cx2.setLineDash([3*vs,2*vs]);
     cx2.strokeStyle="#f4c542";cx2.strokeRect(0.5,0.5,cv.width-1,cv.height-1);
@@ -64,10 +64,11 @@ function drawTile(k,t){
 }
 function selectFx(k){if(!own(FX,k))return;if(typeof histRec==="function"&&histT)histRec();tick.err=0;edit=null;cur=k;ensure(k);PL.t=0;PL.hold=0;$("fx").value=k;$("fxname").textContent=FX[k].name;fitScale();buildPanel();stats();fit();for(const f in tiles)tiles[f].el.classList.toggle("on",f===k);pList();
   try{history.replaceState(null,"","#"+k);if(parent!==window)parent.postMessage({cvfx:"fx",id:k},location.origin)}catch(e){}if(typeof histRec==="function")histRec()}
-const GALG=[["Основные","Основные эффекты"],["Огонь","Мультяшный огонь"],["Движение","Движение символа"],["3D","Псевдо-3D"],["Боевые","Боевые VFX — вихри, молния, руны, удары"],["Орбы","Магические орбы — циклы"],["UI и удары","UI и удары — взрывы, дым, баффы, рамки"],["Загруженные","Загруженные из файла"]];
-const galGroup=k=>FX[k].kit||FX[k].sp?({combat:4,orb:5,ui:6}[FX[k].grp]??7):FX[k].toon?1:FX[k].tf?(FX[k].name[0]==="3"?3:2):0;
+const GALG=[["Основные","Основные эффекты"],["Огонь","Мультяшный огонь"],["Движение","Движение символа"],["3D","Псевдо-3D"],["Боевые","Боевые VFX — вихри, молния, руны, удары"],["Орбы","Магические орбы — циклы"],["UI и удары","UI и удары — взрывы, дым, баффы, рамки"],["Загруженные","Загруженные из файла"],["Стихии с настройками","Процедурные эффекты: цвет, форма, детальность и нагрузка"]];
+const galGroup=k=>FX[k].kit||FX[k].sp?({combat:4,orb:5,ui:6,el:8}[FX[k].grp]??7):FX[k].toon?1:FX[k].tf?(FX[k].name[0]==="3"?3:2):0;
 const galSec=[];let galCat=-1,galType="";const FAV=new Set();try{const v=JSON.parse(localStorage.getItem("cvfx.fav.v1")||"[]");if(Array.isArray(v))v.forEach(k=>FAV.add(k))}catch(e){}
 GALG.forEach((g,i)=>{const d=document.createElement("details");d.className="grp";d.open=true;d.innerHTML="<summary></summary><div class='grid'></div>";d.firstChild.textContent=g[0];d.firstChild.title=g[1];d.firstChild.appendChild(document.createElement("i"));$("gal").appendChild(d);galSec.push(d)});
+$("gal").prepend(galSec[8]);
 let posterSkip=0;const tileIO="IntersectionObserver" in window?new IntersectionObserver(es=>es.forEach(e=>{const t=tiles[e.target.dataset.k];if(t)t.vis=e.isIntersecting}),{rootMargin:"200px"}):null;
 addEventListener("storage",e=>{
   if(e.key!=="cvfx.fav.v1")return;
@@ -213,14 +214,15 @@ function buildPanel(){
   const host=$("ctrls");host.innerHTML="";DEF=defaultsOf(P.fx);
   if(edit){const b=document.createElement("div");b.className="edbar";b.innerHTML="<span></span><button type='button' class='sec'>К основному</button>";b.firstChild.textContent="Слой: "+FX[edit].name;b.lastChild.onclick=()=>{edit=null;buildPanel()};host.appendChild(b)}
   const gk=FX[P.fx].toon?"toon":FX[P.fx].tf?"tf":FX[P.fx].kit?"kit":FX[P.fx].sp?"sp":P.fx;let gi=0;for(const g of GROUPS){if((g.fx&&!g.fx.includes(gk))||(gk==="sp"&&g.t==="Движение"))continue;const d=document.createElement("details");d.className="acc";d.open=g.t in ACC?ACC[g.t]:(gi<3||!matchMedia("(max-width:860px)").matches);gi++;
-    d.innerHTML="<summary></summary><div></div>";d.firstChild.textContent=g.t;d.ontoggle=()=>{ACC[g.t]=d.open};host.appendChild(d);for(const it of g.items){if(SPFX[FX[P.fx].sp]?.m.coin&&["kOnly","spBehind"].includes(it.k))continue;addRow(d.lastChild,it)}}
+    d.innerHTML="<summary></summary><div></div>";d.firstChild.textContent=g.t;d.ontoggle=()=>{ACC[g.t]=d.open};host.appendChild(d);for(const it of g.items){if(SPFX[FX[P.fx].sp]?.m.coin&&["kOnly","spBehind"].includes(it.k)||SPFX[FX[P.fx].sp]?.m.element&&Elements.skip.includes(it.k??it[0]))continue;addRow(d.lastChild,it)}}
   {const rx=host.querySelector("#r_padX"),ry=host.querySelector("#r_padY");if(rx&&ry){const a=rx.closest(".row"),b=ry.closest(".row"),pair=document.createElement("div");pair.className="padpair";a.before(pair);pair.append(a,b);
     a.firstChild.insertAdjacentHTML("afterbegin","<svg viewBox='0 0 20 20' aria-hidden='true'><path d='M3 10h14M6 7l-3 3 3 3M14 7l3 3-3 3'/></svg>");b.firstChild.insertAdjacentHTML("afterbegin","<svg viewBox='0 0 20 20' aria-hidden='true'><path d='M10 3v14M7 6l3-3 3 3M7 14l3 3 3-3'/></svg>");
     const lk=document.createElement("button");lk.type="button";lk.className="padlink";const on=()=>P.padLink!==false,draw=()=>{lk.setAttribute("aria-pressed",on());lk.title=on()?"Ширина и высота связаны — нажмите, чтобы менять отдельно":"Ширина и высота отдельно — нажмите, чтобы связать";lk.setAttribute("aria-label",lk.title);lk.innerHTML=on()?"<svg viewBox='0 0 20 20' aria-hidden='true'><path d='M8 6.5V5a2 2 0 0 1 4 0v1.5M8 13.5V15a2 2 0 0 0 4 0v-1.5M10 7.5v5'/></svg>":"<svg viewBox='0 0 20 20' aria-hidden='true'><path d='M8 6.5V5a2 2 0 0 1 4 0v1.5M8 13.5V15a2 2 0 0 0 4 0v-1.5'/></svg>"};
     const put=(row,k)=>{const rg=row.querySelector("input[type=range]"),nm=row.querySelector(".num"),pn=Math.max(0,Math.min(1,(P[k]-rg.min)/((rg.max-rg.min)||1)));if(+rg.max<P[k])rg.max=P[k];rg.value=P[k];nm.value=P[k];rg.style.setProperty("--p",pn*100+"%");rg.style.setProperty("--pn",pn)};
     lk.onclick=()=>{P.padLink=!on();if(on()){P.padY=P.padX;put(b,"padY");changed()}draw()};draw();pair.appendChild(lk);
     ["input","change","click","pointermove"].forEach(n=>pair.addEventListener(n,e=>{if(!on()||e.target.closest(".padlink"))return;const src=e.target.closest(".row");if(src===a&&P.padY!==P.padX){P.padY=P.padX;put(b,"padY");changed()}else if(src===b&&P.padX!==P.padY){P.padX=P.padY;put(a,"padX");changed()}}))}}
-  if(FX[P.fx].sp){spPanel(host);const E=SPFX[FX[P.fx].sp];if(E?.m.coin&&E.K&&!edit)coinControls(E,host,true)}use(cur);
+  Elements.panel(host,edit);
+  if(FX[P.fx].sp&&!SPFX[FX[P.fx].sp].m.element){spPanel(host);const E=SPFX[FX[P.fx].sp];if(E?.m.coin&&E.K&&!edit)coinControls(E,host,true)}use(cur);
   setFilter();buildExportPanel();
   if(typeof tlBuild==="function")tlBuild();
 }
@@ -552,7 +554,9 @@ function zip(files){
   e.setUint32(12,csize,true);e.setUint32(16,off,true);
   return new Blob([...chunks,...central,new Uint8Array(e.buffer)],{type:"application/zip"});
 }
-let DL=null;try{if(window.claude&&window.claude.use)window.claude.use("downloads").then(d=>{DL=d}).catch(()=>{})}catch(e){}
+let DL=null;{let up=null;try{up=parent!==window&&parent.claude?parent:null}catch(e){}
+const use=w=>w?.claude?.use?w.claude.use("downloads").catch(()=>null):Promise.resolve(null);
+use(up).then(d=>d?{save:o=>d.save({filename:o.filename,data:new up.Blob([o.data],{type:o.data.type})})}:use(window)).then(d=>{DL=d})}
 function saveLocal(blob,name){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
 async function save(blob,name){if(DL){try{await DL.save({filename:name,data:blob});return}catch(e){throw new Error("Сохранение отклонено: "+(e&&e.message||e))}}saveLocal(blob,name)}
 const pngBytes=c=>new Promise((r,no)=>c.toBlob(b=>b?b.arrayBuffer().then(a=>r(new Uint8Array(a)),no):no(new Error("Картинка "+c.width+"×"+c.height+" не собралась в PNG — уменьшите Scale")),"image/png"));
@@ -1011,7 +1015,7 @@ $("ex_json").onclick=()=>run(async()=>{if(FX[P.fx].sp)return spExport();await sa
 
 // the link may name one of the person's own effects, which come from the browser's database a moment later, so the link waits for them (5 s at most)
 loadImage(DEFAULT_IMG,"high_chip_spade",576).then(()=>{requestAnimationFrame(t=>{last=t;tick(t)});histRec(); // the effect that opens first gets its starting point for undo too
-return Promise.race([USERS,new Promise(r=>setTimeout(r,5000))])}).then(()=>{let raw=location.hash.slice(1);try{raw=decodeURIComponent(raw)}catch(e){}const cut=raw.indexOf("~"),h=cut<0?raw:raw.slice(0,cut);if(own(FX,h)&&h!==cur)selectFx(h);else if(h&&!own(FX,h)&&/^[\w.-]{1,80}$/.test(h))toast("Эффекта из ссылки здесь нет — возможно, он свой у автора ссылки",1);
+return Promise.race([USERS,new Promise(r=>setTimeout(r,5000))])}).then(()=>{let raw=location.hash.slice(1);try{raw=decodeURIComponent(raw)}catch(e){}const cut=raw.indexOf("~"),h=cut<0?raw:raw.slice(0,cut);if(own(FX,h)&&h!==cur){selectFx(h);if(SPFX[FX[h].sp]?.m.element)setTab("set")}else if(h&&!own(FX,h)&&/^[\w.-]{1,80}$/.test(h))toast("Эффекта из ссылки здесь нет — возможно, он свой у автора ссылки",1);
   if(cut>=0&&own(FX,h)){try{const o=JSON.parse(decodeURIComponent(escape(atob(raw.slice(cut+1).replace(/-/g,"+").replace(/_/g,"/")))));if(o&&typeof o==="object"){applySnap(o);toast("Настройки из ссылки применены")}}catch(e){toast("Ссылка с настройками повреждена",1)}}histRec()});
 
 // Keep zoom controls out of the artwork while using a narrow viewport.

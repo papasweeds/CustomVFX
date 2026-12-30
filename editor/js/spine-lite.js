@@ -323,6 +323,7 @@ SPL.pose0=function(K,t){
         for(const [slot,off] of offs){while(oi!==slot)un[ui++]=oi++;ord[oi+off]=oi++}
         while(oi<n)un[ui++]=oi++;for(let i=n-1;i>=0;i--)if(ord[i]===-1)ord[i]=un[--ui];
         for(let i=0;i<n;i++)st.order[i]=ord[i]}}}
+  if(K.el)for(let i=0;i<S.length;i++){const o=K.el[i];if(!o)continue;const d=st.col[i];if(o.c){d[0]=o.c[0];d[1]=o.c[1];d[2]=o.c[2]}d[3]*=o.a}
   if(K.ov&&K.ov.sl)for(let i=0;i<S.length;i++){const o=K.ov.sl[i];if(!o)continue;if(o.hide)st.att[i]=null;const d=st.col[i];if(o.c){d[0]*=o.c[0];d[1]*=o.c[1];d[2]*=o.c[2]}if(o.a!=null)d[3]*=o.a}
   const act=K.act;for(let i=0;i<nb;i++)if(act[i])SPL.updLocal(K,i);
   // constraints in their order; bones under the constrained ones are worked out again
