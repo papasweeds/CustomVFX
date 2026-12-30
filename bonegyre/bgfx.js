@@ -2,8 +2,7 @@
 // Packs are optional. Catalog-only deployments still support manual folder selection.
 // File objects stay in this tab; neither images nor directory handles are persisted.
 window.cvfxSources = (() => {
-  const root = "BoneGyre_VFX_Library";
-  const V="12291456";
+  const V="12301228";
   const media = (d,ext) => "bonegyre/media/"+encodeURIComponent(d.id)+"."+ext+"?v="+V;
   const category = d => "bg-"+d.cat.toLowerCase().replace(/[^a-z0-9]+/g,"-");
   const localId = d => "bg_"+d.id.replace(/-/g,"_");
@@ -29,10 +28,10 @@ window.cvfxSources = (() => {
     zip:["Скачать ZIP","Download ZIP","Завантажити ZIP"],
     details:["Данные Spine","Spine details","Дані Spine"],
     search:["Эффект, раздел, событие…","Effect, category, event…","Ефект, розділ, подія…"],
-    missing:["Выберите папку","Choose the folder","Виберіть теку"],
+    missing:["Выберите папку с исходниками эффектов","Choose the folder with effect sources","Виберіть теку з вихідними файлами ефектів"],
     absent:["В папке нет эффекта","Effect missing from folder","У теці немає ефекту"],
     fail:["Не удалось прочитать эффект","Cannot read effect","Не вдалося прочитати ефект"],
-    partial:["Каталог BoneGyre не загрузился","BoneGyre catalog unavailable","Каталог BoneGyre недоступний"],
+    partial:["Каталог SPINE VFX не загрузился","SPINE VFX catalog unavailable","Каталог SPINE VFX недоступний"],
     local:["Файлы читаются только на этом устройстве","Files stay on this device","Файли залишаються на цьому пристрої"],
     drive:["Открыть на Диске ↗","Open in Drive ↗","Відкрити на Диску ↗"],
     link:["Скопировать ссылку","Copy link","Скопіювати посилання"],
@@ -98,7 +97,7 @@ window.cvfxSources = (() => {
       next.get(d.id).set(key,f);
     }
     for(const d of catalog)if(!next.get(d.id)?.has(d.json))next.delete(d.id);
-    if(!next.size)throw Error(t("missing")+" "+root);
+    if(!next.size)throw Error(t("missing"));
     folders=next;
   }
   function choose(){
@@ -136,7 +135,7 @@ window.cvfxSources = (() => {
   function stop(v){
     if(v){v.pause();v.removeAttribute("src");v.load();v.remove()}
   }
-  return {project,load,merge,choose,read,media,video,stop,t,root,category,localId,
+  return {project,load,merge,choose,read,media,video,stop,t,category,localId,
     drive, get count(){return folders.size},get total(){return catalog.length},
     has:d=>packs||folders.has(d.id)};
 })();

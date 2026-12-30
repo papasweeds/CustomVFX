@@ -61,7 +61,7 @@
       const link=document.createElement("a");
       link.download=project+".bngr";link.href="../bonegyre/projects/"+link.download;
       link.textContent="↓ .bngr";link.className="le-project";
-      link.title=label("Исходный проект BoneGyre","Original BoneGyre project","Вихідний проєкт BoneGyre");
+      link.title=label("Исходный проект .bngr","Original .bngr project","Вихідний проєкт .bngr");
       close.before(link);
     }
     close.setAttribute("aria-label",label("Закрыть","Close","Закрити"));

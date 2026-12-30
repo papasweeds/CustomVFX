@@ -320,7 +320,7 @@
   function addProject(it,row){
     const id=BG.project(it);
     if(!id)return;
-    const a=el("a","fl-dl fl-bngr","↓ BoneGyre · .bngr");
+    const a=el("a","fl-dl fl-bngr","↓ .bngr");
     a.download=id+".bngr";a.href="bonegyre/projects/"+a.download;
     a.title=localized(["Исходный проект с эмиттерами","Original project with emitters","Вихідний проєкт з емітерами"]);
     row.append(a);
@@ -346,7 +346,7 @@
       action(BG.t("zip"),()=>take(it,true));addProject(it,actions);
     }else{
       connectButton=action(BG.t("connect"),()=>connect().catch(e=>report(e.message)));
-      connectButton.title=BG.root;
+      connectButton.title=BG.t("missing");
       if(BG.count)report(BG.t("absent")+" · "+d.path);
     }
     if(it.variant)action(BG.t("existing"),()=>{dlg.close();go(it,null)});
@@ -360,7 +360,7 @@
     if(d.events.length)info.append(el("div",null,d.events.join(" · ")));
     if(d.desc)info.append(el("p",null,d.desc));
     U.extra.append(actions);
-    if(!href&&!BG.has(d))U.extra.append(el("div","fl-hint",UIX.t("preview")+" · "+BG.root));
+    if(!href&&!BG.has(d))U.extra.append(el("div","fl-hint",UIX.t("preview")+" · "+BG.t("missing")));
     if(href&&connectButton)info.append(connectButton);
     U.extra.append(info);
   }
@@ -747,7 +747,7 @@
     if(/^\.?bngr$/i.test(q.trim()))return !!BG.project(i);
     const key=shortcut(q.trim());
     if(/^(?:[macb]\d+|3d\d+|6[abvgde])$/.test(key))return shortcut(i.name.split(" · ")[0])===key;
-    const d=i.bg,hay=norm([...(familyOf.get(i.id)?.slice(0,3)||[]),nameOf(i),i.name,i.id,i.keywords,i.collection,...typeMap.get(i.id).map(typeName),catName(catOf(i.id)),d&&"BoneGyre",d?.cat,d?.desc,d?.json,
+    const d=i.bg,hay=norm([...(familyOf.get(i.id)?.slice(0,3)||[]),nameOf(i),i.name,i.id,i.keywords,i.collection,...typeMap.get(i.id).map(typeName),catName(catOf(i.id)),d?.cat,d?.desc,d?.json,
       d?.events.join(" "),d?.anims.map(a=>a.name).join(" ")].join(" "));
     return norm(q).split(" ").every(part=>hay.includes(part));
   };

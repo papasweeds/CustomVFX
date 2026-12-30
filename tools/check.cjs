@@ -27,7 +27,7 @@ srv.listen(0,"127.0.0.1",async()=>{const base="http://127.0.0.1:"+srv.address().
           await p.locator("#fxlib .fl-types [data-type]").first().click();
           const expected=JSON.parse(fs.readFileSync(path.join(ROOT,"bonegyre/data.json"))).items;
           const input=p.locator("#fxlib input[type=search]");
-          await input.fill("BoneGyre");
+          await input.fill("spine");
           const ids=await p.locator("#fxlib .fl-card").evaluateAll(nodes=>nodes.map(el=>el.dataset.id));
           if(new Set(ids).size!==expected.length||ids.length!==expected.length)fail(n+" · catalog count");
 
