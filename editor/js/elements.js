@@ -5,6 +5,9 @@
 // is applied to the loaded skeleton right away. K.raw always gives the finished Spine JSON, so every export works.
 const Elements=(()=>{
   const COMMON=[["size","Размер",.3,2,.05,1],["w","Ширина",.5,2,.05,1],["h","Высота",.5,2,.05,1],["rot","Поворот, °",-180,180,1,0],["x","Сдвиг по горизонтали, %",-60,60,1,0],["y","Сдвиг по вертикали, %",-60,60,1,0]];
+  // the line a round effect stands on: a circle or a frame with rounded corners. EFFECTS.round is the radius of the circle
+  const FRAME=[["fw","Ширина рамки",.6,2,.05,1],["fh","Высота рамки",.6,2,.05,1],["fr","Скругление углов, %",8,100,1,100]],FORMS=[["Круг",1,1,100],["Квадрат",1,1,25],["Широкая",1.5,1,25],["Высокая",1,1.4,25]];
+  const framed=(e,c)=>!!e.round&&(c.fw!==1||c.fh!==1||c.fr!==100);
   // the interface language: ui.js keeps the words, {a} is filled in here
   const T_=(s,o)=>{let q=window.tr?window.tr(String(s)):String(s);for(const k in o||{})q=q.replace("{"+k+"}",()=>o[k]);return q};
   const GLOW=["glow","Сила свечения",0,2.5,.05,1],DETAIL=["detail","Детальность, %",10,100,5,100],FPS=["fps","FPS",6,60,1,60];
@@ -15,8 +18,8 @@ const Elements=(()=>{
   const fmt=v=>String(+(+v).toFixed(2)),big=v=>Math.round(v).toLocaleString("ru-RU"),dot=(v,n)=>v.toFixed(n).replace(".",T_("да")==="yes"?".":",");
   let wire=0,busyFor=null,busyT=0,infoT=0,wasT=0,wasC=null;
   // ----- settings: only what differs from the defaults is stored
-  const defs=e=>({common:Object.fromEntries([...COMMON,GLOW,DETAIL,FPS].map(c=>[c[0],c[5]]).concat([["flip",false],["bones",false]])),colors:Object.fromEntries(e.colors.map(c=>[c[0],c[2]])),shape:Object.fromEntries(e.shape.map(s=>[s[0],s[5]]).concat(e.text?[[e.text[0],e.text[2]]]:[]))});
-  const ranges=e=>({common:[...COMMON,GLOW,DETAIL,FPS],colors:[],shape:e.shape});
+  const defs=e=>({common:Object.fromEntries([...COMMON,...FRAME,GLOW,DETAIL,FPS].map(c=>[c[0],c[5]]).concat([["flip",false],["bones",false]])),colors:Object.fromEntries(e.colors.map(c=>[c[0],c[2]])),shape:Object.fromEntries(e.shape.map(s=>[s[0],s[5]]).concat(e.text?[[e.text[0],e.text[2]]]:[]))});
+  const ranges=e=>({common:[...COMMON,...FRAME,GLOW,DETAIL,FPS],colors:[],shape:e.shape});
   function read(e,text){
     const s=defs(e),R=ranges(e);let o={};try{o=JSON.parse(text||"{}")||{}}catch{}
     for(const g in s)for(const k in s[g]){
@@ -86,13 +89,20 @@ const Elements=(()=>{
     neutral(K,()=>G.forEach((t,g)=>{const e=g+1<G.length?G[g+1]:K.dur,at=u=>{const st=SPL.pose(K,t+(e-t)*u);return ids.map(i=>{const v=SPL.verts(K,i,st);return v&&Float64Array.from(v)})},p=at(.12),q=at(.88);
       ids.forEach((i,n)=>{const L=out.get(j.slots[i].name),a=p[n],b=q[n];if(!L)return;if(!a!==!b||a&&(a.some((v,k)=>Math.abs(v-b[k])>.15)||Math.abs((a[6]-a[0])*(a[2]-a[0])+(a[7]-a[1])*(a[3]-a[1]))>.03*Math.hypot(a[6]-a[0],a[7]-a[1])*Math.hypot(a[2]-a[0],a[3]-a[1])))out.delete(j.slots[i].name);else L.push([t,a])})}));
     for(const L of out.values())if(L.length&&L[L.length-1][1])L.push([K.dur,null]);return out}
-  function lite(E,F,detail,fps,bones=E.el.state?.common.bones){
+  function lite(E,F,detail,fps,bones=F.framed||E.el.state?.common.bones){
     const st=stride(E,fps);if(F.draft||detail>=100&&st<2&&bones)return F;F.lite=F.lite||new Map();const key=detail+"/"+st+(bones?"b":"");
     if(!F.lite.has(key)){if(F.lite.size>3)F.lite.delete(F.lite.keys().next().value);
       const b=F.box=F.box||neutral(F,()=>E.m.screen?E.el.cam:box(F)),tol=Math.sqrt((b[2]-b[0])*(b[3]-b[1]))*.012*((100-detail)/90)**1.6;let j=F.json;
       if(detail<100||!bones)sample(F);if(!bones)j=F.bare=F.bare||Lite.bare(j,F.poses,{r:F.root,x:F.at[0],y:F.at[1]},marks(F));if(st>1)j=Lite.slow(j,even(E)[0]/st,F.dur);if(detail<100)j=Lite.make(j,F.poses,tol);
-      const K=make(E,j);K.dur=F.dur;K.anims.forEach((a,i)=>a.dur=F.anims[i].dur);F.lite.set(key,K)}
+      const K=make(E,j);if(F.framed)K.camera=K.bounds=F.camera;K.dur=F.dur;K.anims.forEach((a,i)=>a.dur=F.anims[i].dur);F.lite.set(key,K)}
     return F.lite.get(key)}
+  // the same drawing along a frame: baked from the finished skeleton, so it needs no new shape
+  function bent(E,F,c){
+    const e=E.el.e;if(!framed(e,c))return F;F.bent=F.bent||new Map();const key=[c.fw,c.fh,c.fr].join("/");
+    if(!F.bent.has(key)){if(F.bent.size>(F.draft?0:3))F.bent.delete(F.bent.keys().next().value);
+      let at=-1,st=null;const j=neutral(F,()=>Bend.make(F.json,{R:e.round,w:c.fw,h:c.fh,round:c.fr/100,root:{r:F.root,x:F.at[0],y:F.at[1]},dur:F.dur,verts:(t,i)=>{if(t!==at){st=SPL.pose(F,t);at=t}return st.att[i]&&SPL.verts(F,i,st)}})),K=make(E,j);
+      K.dur=F.dur;K.anims.forEach((a,i)=>{if(F.anims[i])a.dur=F.anims[i].dur});K.draft=F.draft;K.framed=true;const b=K.camera,x=Math.max(0,c.fw-1)*e.round,y=Math.max(0,c.fh-1)*e.round;K.camera=K.bounds=[b[0]-x,b[1]-y,b[2]+x,b[3]+y];F.bent.set(key,K)}
+    return F.bent.get(key)}
   // ----- called before every build and draw of the effect: picks the skeleton for the settings in P.
   // te is the time to draw; while a shape is being computed it snaps to the nearest drawing that is ready (L.snap)
   function sync(E,te){
@@ -102,7 +112,7 @@ const Elements=(()=>{
     if(F){if(L.wait)drop(E);if(shape&&L.shown!==F){L.shapes.delete(shape);L.shapes.set(shape,F)}L.shown=F}
     else{want(E,shape,s.shape);F=L.shown||L.base}
     if(L.peek&&L.was){F=L.was.F;s=L.was.state}
-    const V=pick(L,F,te),K=lite(E,V,s.common.detail,s.common.fps);live(K,s.common,s.colors,L.e);
+    const V=bent(E,pick(L,F,te),s.common),K=lite(E,V,s.common.detail,s.common.fps);live(K,s.common,s.colors,L.e);
     if(E.K!==K){E.K=K;E.ed=null;E.edSrc=null;if(!F.list){for(const k in FX)if(FX[k].sp===E.m.id)CTX[k].dirty=true;if(typeof cur!=="undefined"&&CTX[cur]&&FX[cur].sp===E.m.id)info(E)}}
     if(!F.list)L.full=F}
   // a draft is a list of small skeletons, each good for a few moments
@@ -175,7 +185,7 @@ const Elements=(()=>{
   function graph(a,b){const c=$("elGraph"),d=Math.min(2,devicePixelRatio||1),W=c.width=c.clientWidth*d,H=c.height=c.clientHeight*d,x=c.getContext("2d"),mx=Math.max(...a,...b,1),acc=getComputedStyle(document.documentElement).getPropertyValue("--acc").trim()||"#2bb8ff";
     for(const [v,k] of [[a,"#8a8a94"],[b,acc]]){x.beginPath();v.forEach((q,i)=>{const X=i/(v.length-1)*W,Y=H-d-q/mx*(H-3*d);i?x.lineTo(X,Y):x.moveTo(X,Y)});x.strokeStyle=x.fillStyle=k;x.lineWidth=1.5*d;x.stroke();x.lineTo(W,H);x.lineTo(0,H);x.globalAlpha=.22;x.fill();x.globalAlpha=1}}
   function hint(E,K){
-    const h=document.querySelector(".el-hint"),c=E.el.state.common,F=E.el.full,n0=rate(E.el.base),st=stride(E,c.fps),out=[];if(!h)return;
+    const h=document.querySelector(".el-hint"),c=E.el.state.common,F=bent(E,E.el.full,c),n0=rate(E.el.base),st=stride(E,c.fps),out=[];if(!h)return;
     if(st>1)out.push(T_("Рисунков {a} в секунду вместо {b}, шаг ровный.",{a:Math.round(n0/st),b:n0})+" ");
     if(c.detail<100){const A=lite(E,F,100,c.fps),q=differ(E,A,K),n=Math.round((1-use_(E,K).pts/use_(E,A).pts)*100),b=document.createElement("b");b.textContent=T_(q<3?n<5?"Эту сетку почти не убавить.":"Край целый.":q<7?"Края чуть проще.":"Края уже рубленые.");out.push(T_("Вершин меньше на {n}%, изменилось {q}% площади.",{n,q:q<.1?T_("меньше 0,1"):dot(q,1)})+" ",b)}
     if(!out.length)out.push(even(E).length?T_("Полная сетка, {n} рисунков в секунду.",{n:n0}):T_("Полная сетка, движется плавно."));h.replaceChildren(...out)}
@@ -197,7 +207,7 @@ const Elements=(()=>{
     if(!b.classList.contains("on"))requestAnimationFrame(()=>b.classList.add("on"));const see=b.firstChild;see.children[1].textContent=T_(w.name);see.children[2].textContent=L.peek?T_("сейчас крупно: было {a}",{a:T_(w.from)}):T_("было {a}, стало {b}",{a:T_(w.from),b:T_(w.to)});
     if(PL.playing&&++wasT%3&&w.drawn)return;w.drawn=true;
     const W=cv.width,H=cv.height,c=see.firstChild,[M,t,B]=L.view,mx=(B[2]-B[0])*M[0]*.12,my=(B[3]-B[1])*M[0]*.12,x0=Math.max(0,M[0]*B[0]+M[4]-mx),y0=Math.max(0,M[3]*B[3]+M[5]-my),x1=Math.min(W,M[0]*B[2]+M[4]+mx),y1=Math.min(H,M[3]*B[1]+M[5]+my),iw=Math.max(1,x1-x0),ih=Math.max(1,y1-y0),k=Math.min(1,340/iw,260/ih),cw=Math.round(iw*k),ch=Math.round(ih*k);wasC=wasC||mk(W,H);if(wasC.width!==W||wasC.height!==H){wasC.width=W;wasC.height=H}if(c.width!==cw||c.height!==ch){c.width=cw;c.height=ch}
-    const g=wasC.getContext("2d");g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,H);const snap=L.snap,K=lite(E,pick(L,w.F,t),w.state.common.detail,w.state.common.fps),tt=L.snap??t,N=[M[0],0,0,M[3],M[4],M[5]];L.snap=snap;
+    const g=wasC.getContext("2d");g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,H);const snap=L.snap,K=lite(E,bent(E,pick(L,w.F,t),w.state.common),w.state.common.detail,w.state.common.fps),tt=L.snap??t,N=[M[0],0,0,M[3],M[4],M[5]];L.snap=snap;
     live(K,w.state.common,w.state.colors,L.e);if(!meshPreview.draw(g,K,tt,N))SPL.draw(g,K,tt,N,1);const x=c.getContext("2d");x.clearRect(0,0,cw,ch);x.imageSmoothingQuality="high";x.drawImage(wasC,x0,y0,iw,ih,0,0,cw,ch);
     if(K===E.K)live(K,L.state.common,L.state.colors,L.e)}
   // ----- panel
@@ -230,6 +240,7 @@ const Elements=(()=>{
     for(const d of e.shape)shape.push(d[0]==="loop"?chk(d[1],!!s.shape.loop,on=>put(E,s=>{s.shape.loop=+on},"shape","loop",d[1],yes(!on),yes(on))):row(E,"shape",d));
     const sd=e.shape.find(d=>d[0]==="seed");if(sd)shape.push(mkEl("button",{type:"button",className:"sec el-wide",textContent:"Другой рисунок",onclick:()=>{const v=1+Math.floor(Math.random()*sd[3]);put(E,s=>{s.shape.seed=v},"shape","seed",sd[1],read(e,P.elem).shape.seed,v);shape.find(r=>r.dataset.ek==="seed").show()}}));
     const list=[acc("Форма",true,...shape),acc("Цвет",true,pal,...cols,...(e.glow?[row(E,"common",GLOW)]:[]))];
+    if(e.round){const rows=FRAME.map(d=>row(E,"common",d)),b=mkEl("div",{className:"el-sw el-forms"},...FORMS.map(([n,w,h,r])=>mkEl("button",{type:"button",textContent:n,onclick:()=>{put(E,s=>{Object.assign(s.common,{fw:w,fh:h,fr:r})},"common","form","Форма рамки","прежняя",n);rows.forEach(q=>q.show())}})));b.setAttribute("role","group");b.setAttribute("aria-label","Форма рамки");list.unshift(acc("Рамка символа",true,b,...rows))}
     if(!e.screen)list.push(acc("Размер и положение",true,...COMMON.map(c=>row(E,"common",c)),chk("Отразить по горизонтали",s.common.flip,on=>put(E,s=>{s.common.flip=on},"common","flip","Отразить",yes(!on),yes(on)))));
     const first=layer?host.children[1]:host.firstChild;for(const d of list)host.insertBefore(d,first||null);if(E.el.pend)busy(E,label(E.el),.02);info(E);warm(E)}
   // one drawing ahead of time: the workers are ready when the first slider moves

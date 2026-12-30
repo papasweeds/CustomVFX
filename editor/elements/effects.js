@@ -3,6 +3,7 @@
    colors: [ключ, название, цвет, какие слоты (по имени), место в палитре от тёмного 0 до светлого 1]
    fit: если форма выросла, кадр отъезжает, чтобы она в него входила.
    build(v, need): v значения shape, need загружает модуль из src. heavy: считать в несколько потоков.
+   round: радиус окружности, если эффект круговой: его можно поставить на квадрат и рамку (bend.js).
    glow: какие слоты это свечение. screen: переход на весь экран. */
 (function (G) {
   const flow = { glow: /(^|_)glow_/ };
@@ -162,6 +163,9 @@
       shape: [['fat', 'Ширина серпов', 1, 1.3, .05, 1], ['fork', 'Раздвоение концов', 0, 1.8, .1, 1]],
       build: more('batch11', 'crescents') }
   ];
+  // круговые эффекты: радиус линии, по которой они стоят
+  const ROUND = {'fire-ring': 285, 'water-ring': 46, 'lightning-orb': 60, 'energy-nova': 140, 'wind-swirl': 55, 'wind-vortex': 60, 'fire-spiral': 430, 'lightning-spiral': 62, 'fire-burst': 420, 'fire-slash': 440, 'spark-halo': 115, 'energy-slash': 140};
+  for (const e of G.EFFECTS) if (ROUND[e.id]) e.round = ROUND[e.id];
   /* файлы, которые загружает поток */
   G.SOURCES = ['par', 'fx/mass', 'fx/cloud', 'fx/spark', 'fx/nova', 'fx/flow', 'fx/screen', 'fx/batch2', 'fx/letters', 'fx/merge', 'fx/comic2', 'fx/bangers.json', 'el/keep', 'el/rigfield', 'el/relight', 'el/strands', 'el/warp', 'el/rig', 'el/wring', 'el/orb', 'el/wind', 'el/foot', 'el/crown', 'el/fall', 'el/cres', 'el/gale', 'el/wisp', 'el/spiral', 'fx2/cloud', 'fx2/flow', 'fx2/mass', 'fx2/merge', 'fx2/kit', 'fx2/batch8', 'fx2/batch9', 'fx2/batch10', 'fx2/batch11', 'fire/lobe', 'fire/mass_ref', 'fire/warp', 'fire/smooth', 'fire/line', 'fire/limit', 'fire/brig', 'fire/shot', 'fire/forms', 'fire/kit', 'fire/dash', 'fire/bowl', 'fire/jet', 'fire/spiral', 'fire/slash', 'fire/burst', 'fire/camp', 'fire/pillar', 'fire/holes', 'fire/vortex', 'fire/shot.json', 'fire/claw.json', 'fire/wave.json', 'fire/ground.json'];
 })(typeof window !== 'undefined' ? window : typeof self !== 'undefined' ? self : globalThis);
