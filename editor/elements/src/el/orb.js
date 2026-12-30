@@ -818,11 +818,6 @@ function render(objects,owner){
 function field(p,i){return render(scene(p,i))}
 function fieldGroup(p,i,group){return render(scene(p,i).filter(o=>!o.free&&o.group===group))}
 function fieldMass(p,i,id){return render(scene(p,i).filter(o=>o.id===id))}
-function frames(p=params){
-  return Array.from({length:p.loop>=.5?8:18},(_,i)=>{
-    const {body}=field(p,i), data=new Uint8Array(N);
-    for(let j=0;j<N;j++)data[j]=+(body[j]>0);
-    return {w,h,data};
-  });
-}
+/* the rig needs only the size and the number of drawings */
+function frames(p=params){return Array.from({length:p.loop>=.5?8:18},()=>({w,h}))}
 module.exports={params,frames,field,fieldGroup,fieldMass,masses,origin};

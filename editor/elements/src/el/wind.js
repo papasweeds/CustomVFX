@@ -517,11 +517,6 @@ function layer(p,i,select){
 function fieldGroup(p,i,g){return layer(p,i,s=>s.group===g&&!s.free)}
 function fieldMass(p,i,id){return layer(p,i,s=>s.id===id)}
 function masses(p,i){return motion(p,i).nodes}
-function frames(p=params){
- return Array.from({length:21},(_,i)=>{
-  const {body,dark}=field(p,i),data=new Uint8Array(N)
-  for(let k=0;k<N;k++)data[k]=body[k]>0?dark[k]>0?2:1:0
-  return {w,h,data}
- })
-}
+/* the rig needs only the size and the number of drawings */
+function frames(p=params){return Array.from({length:21},()=>({w,h}))}
 module.exports={unscaledMotion:generate,motion,params,frames,field,fieldGroup,fieldMass,masses}

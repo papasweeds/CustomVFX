@@ -1,6 +1,6 @@
 'use strict';
 /* wave: stroke of light along a wavy line. puff: big soft puff. fountain: arcs of light out of one point. flash: full screen, light closes and is torn into drops. */
-const C=require('./cloud.js'),Fl=require('./flow.js'),M=require('./merge.js'),Kit=require('./kit.js');
+const PAR=require('../par.js'),C=require('./cloud.js'),Fl=require('./flow.js'),M=require('./merge.js'),Kit=require('./kit.js');
 const cl=(x,a=0,b=1)=>x<a?a:x>b?b:x,ss=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x)},lp=(a,b,u)=>a+(b-a)*u,PI=Math.PI,D=PI/180,eo=(a,b,x,p=3)=>1-Math.pow(1-cl((x-a)/(b-a)),p);
 function rng(s){let a=(s*7919+13)>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const bell=(s,p=1,e=1)=>Math.pow(Math.sin(PI*Math.pow(lp(.015,.985,cl(s)),p)),e);
@@ -27,7 +27,7 @@ function parting(o){const Lf=19,F0=9,X=[],N=62;for(let t=F0;t<Lf;t++){const P=[]
       for(const[c,l,e,d]of BEANS){const q=(a-c)/l,k=cl((t-F0)/(e-F0)),long=lp(1.5,.5,Math.pow(k,.8))/(o.gap||1),v=Math.sqrt(Math.max(0,1-Math.pow(Math.abs(q)/long,2.4)))*(1-Math.pow(k,1.35))*lp(1,.8,ss(0,.3,k));if(v>w){w=v;sh=d*k*(o.drift==null?1:o.drift)}}
       const g=ss(F0,F0+2.2,t),W=h*lp(1,w,g),r=lp(r0+h,r0+h*1.12+sh,g);P.push([128+Math.cos(a*D)*r,90-Math.sin(a*D)*r,W<.75?-.6:W])}
     const k=cl((t-F0)/5.2),B=[0,1,2,3,4].map(m=>{const v=m/4-.5;return[128+60.5+v*lp(3,7,k)+k*3,90+22.5-v*lp(21,20,k)+k,Math.max(-.6,4.6*Math.sqrt(1-Math.pow(1.6*v,2))*(1-Math.pow(k,1.5))-6*Math.pow(k,1.2)*Math.exp(-v*v*40)*.6)]});X.push([P,B])}
-  return{F0,json:Fl.make(pack(['mass','bean'],X,{},{origin:[128,90],kind:'smoke',peak:1,px:.4,tol:.13,shade:5.4*(o.shade||1)}),{speed:o.speed,pal:o.pal}).json}}
+  return{F0,json:PAR.later(F0/24/o.speed,()=>Fl.make(pack(['mass','bean'],X,{},{origin:[128,90],kind:'smoke',peak:1,px:.4,tol:.13,shade:5.4*(o.shade||1)}),{speed:o.speed,pal:o.pal}).json)}}
 function puff(o){const f=1/24/o.speed,E={speed:o.speed,pal:o.pal},a=C.make({...PUFF,shadeK:PUFF.shadeK*(o.shade||1)},{...E,seed:o.seed||2}).json,b=parting(o),te=Math.round(b.F0*f*1e4)/1e4,A=a.animations.play.slots,at=a.skins[0].attachments;
   // the lumps hand over to the ribbon: cut their drawings, drop the meshes nobody shows any more
   for(const s of a.slots){const k=A[s.name].attachment.filter(z=>(z.time||0)<te-1e-3);k.push({time:te});A[s.name].attachment=k;const use=new Set(k.map(z=>z.name).concat(s.attachment));for(const n of Object.keys(at[s.name]))if(!use.has(n))delete at[s.name][n]}

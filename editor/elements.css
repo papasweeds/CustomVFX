@@ -15,9 +15,9 @@
 .el-pal i{width:16px;height:16px;border-radius:50%}
 .el-word{width:100%;min-height:34px;margin:4px 0}
 .el-wide{width:100%;margin:6px 0 10px}
-#elBusy{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:5;min-width:200px;padding:7px 12px 9px;border-radius:10px;background:#111d;color:#fff;font-size:12px;text-align:center;pointer-events:none}
+#elBusy{position:absolute;right:10px;top:10px;z-index:5;max-width:min(58%,320px);padding:6px 10px 8px;border-radius:10px;background:#111d;color:#fff;font-size:12px;text-align:center;pointer-events:none}
 #elBusy i{display:block;height:3px;margin-top:6px;border-radius:2px;background:var(--acc);width:0}
-#elBusy[hidden]{display:none}
+#elBusy[hidden],#elWas[hidden]{display:none}
 @media(max-width:860px){.el-sw button,.el-pal button{min-height:36px}#elTop .row{min-height:34px}}
 .el-sw button{text-align:center;justify-content:center;display:flex;align-items:center}
 @media(max-width:860px){
@@ -37,3 +37,17 @@
  #elTop .row input[type=range]::-webkit-slider-thumb{width:26px!important;height:26px!important;margin-top:0!important;background:radial-gradient(circle,var(--thumb) 10px,transparent 11px)!important}
  #elTop .row input[type=range]::-moz-range-thumb{width:26px;height:26px;background:radial-gradient(circle,var(--thumb) 10px,transparent 11px)}
 }
+/* a dot next to the setting that is being computed */
+.row.calc>label::after{content:"";display:inline-block;width:7px;height:7px;margin-left:6px;border-radius:50%;background:var(--acc);vertical-align:middle;animation:elcalc .8s ease-in-out infinite alternate}
+@keyframes elcalc{from{opacity:.25}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.row.calc>label::after{animation:none}}
+.el-now.old{opacity:.45}
+/* the drawing before the last change */
+#elWas{position:absolute;left:10px;top:10px;z-index:4;width:min(32%,190px)}
+#elWas .see{display:block;width:100%;height:auto;min-height:0;white-space:normal;padding:0 0 6px;border:1px solid #ffffff30;border-radius:10px;background:#0d0d12e6;color:#fff;font:inherit;font-size:11px;line-height:1.25;text-align:center;cursor:zoom-in;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden}
+#elWas canvas{display:block;width:100%;height:auto;max-height:130px;object-fit:contain;pointer-events:none}
+#elWas span,#elWas small{display:block;padding:0 6px;font-size:11px;overflow:hidden;text-overflow:ellipsis}
+#elWas small{color:#c9c9d2}
+#elWas .see>*{position:static}#elWas .off{position:absolute;right:0;top:0;width:28px;height:28px;border:0;border-radius:10px;background:none;color:#fff;font-size:18px;line-height:1;cursor:pointer}
+#elWas.big .see{border-color:var(--acc)}
+@media(max-width:860px){#elWas{left:6px;top:6px;width:31%}#elWas canvas{max-height:84px}#elBusy{right:6px;top:6px;font-size:11px}#elWas span,#elWas small{font-size:10px}}

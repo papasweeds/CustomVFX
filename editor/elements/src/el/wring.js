@@ -736,7 +736,14 @@ function build(options,i){
   const p={...params,...options},key=JSON.stringify(p);
   if(cache?.key!==key)cache={key,seq:prepare(p),built:[],history:new Map()};
   while(cache.built.length<=i){
-    const frame=cache.built.length,sc=cache.seq[frame],result=render(sc);
+    const frame=cache.built.length,result=drawing(cache.seq[frame],frame,p);
+    resolve(cache.seq[frame],result,cache.history,frame);
+    cache.built.push(result);
+  }
+  return cache.built[i];
+}
+function drawing(sc,frame,p){
+    const result=render(sc);
     const {body,highlight}=result;
     if(sc.nodes.length){
       sealSpecks(body,w,h);
@@ -753,10 +760,16 @@ function build(options,i){
       sealSpecks(highlight,w,h);
       distance(highlight,w,h);
     }
-    resolve(sc,result,cache.history,frame);
-    cache.built.push(result);
-  }
-  return cache.built[i];
+    return result;
+}
+// One frame alone, without the pieces and their history: enough for a draft.
+let plan;
+function solo(options,i){
+  const p={...params,...options},key=JSON.stringify(p);
+  if(plan?.key!==key)plan={key,seq:prepare(p),at:new Map()};
+  if(!plan.at.has(i))plan.at.set(i,drawing(plan.seq[i],i,p));
+  const {body,highlight}=plan.at.get(i);
+  return {w,h,body:body.slice(),highlight:highlight.slice(),shadow:blank()};
 }
 function field(p,i,select){
   const {body,highlight,tiles,best,component}=build(p,i);
@@ -801,11 +814,6 @@ function field(p,i,select){
 function masses(p,i){return build(p,i).nodes.map(b=>({...b}))}
 function fieldGroup(p,i,group){return field(p,i,b=>!b.free&&b.group===group)}
 function fieldMass(p,i,id){return field(p,i,b=>b.id===id)}
-function frames(p=params){
-  return Array.from({length:len(p)},(_,i)=>{
-    const {body,highlight}=build(p,i), data=new Uint8Array(w*h);
-    for(let j=0;j<data.length;j++)if(body[j]>0)data[j]=highlight[j]>0?3:1;
-    return {w,h,data};
-  });
-}
-module.exports={params,origin,frames,field,fieldGroup,fieldMass,masses};
+/* the rig needs only the size and the number of drawings */
+function frames(p=params){return Array.from({length:len(p)},()=>({w,h}))}
+module.exports={params,origin,frames,solo,field,fieldGroup,fieldMass,masses};

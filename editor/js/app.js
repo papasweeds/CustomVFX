@@ -21,7 +21,7 @@ function zoomReset(f){VZ.auto=f||vzDef();VZ.x=VZ.y=0;fit();if(!PL.playing)paint(
 function pqStep(now,raw){
   if(!PL.playing||document.hidden){if(PQ<1&&!PL.playing){PQ=1;pqE=16;fit()}return}
   if(raw>250)return;pqE=pqE*0.9+raw*0.1;if(now-pqT<700)return;
-  if(pqE>21&&PQ>0.34){PQ=Math.max(0.34,PQ*0.8);pqT=now;pqHold=now+5000;pqE=17;fit();stats()}
+  const lo=SPFX[FX[cur]?.sp]?.el?0.67:0.34;if(PQ<lo){PQ=lo;pqHold=now+5000;pqE=17;fit();stats()}if(pqE>21&&PQ>lo){PQ=Math.max(lo,PQ*0.8);pqT=now;pqHold=now+5000;pqE=17;fit();stats()}
   else if(pqE<17.4&&PQ<1&&now>pqHold){PQ=Math.min(1,PQ*1.15);pqT=now;pqHold=now+2500;pqE=17;fit();stats()}
 }
 function paint(){

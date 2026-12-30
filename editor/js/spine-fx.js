@@ -165,7 +165,7 @@ function renderSp(ctx,t,s,fw,fh,preview){
   if((E.state===0||E.state===3)&&(P.fx===cur||(typeof hov!=="undefined"&&P.fx===hov)))loadSp(P.sp);
   const sym=()=>{if(!P.kOnly){ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over";ctx.drawImage(S.src,pad*s,pad*s,W*s,H*s)}};
   if(E.state!==2){sym();if(E.poster){const m=Math.min(fw,fh)*0.92;ctx.globalAlpha=E.state===1?0.45:1;ctx.drawImage(E.poster,X-m/2,Y-m/2,m,m);ctx.globalAlpha=1}return}
-  if(E.el){Elements.sync(E);preview=meshPreview.draw}
+  if(E.el){Elements.sync(E,t/P.kT);preview=meshPreview.draw}
   spFace(E,S.src);spEdits(E);
   const K=E.K,b=(E.bnd||K.bounds),bw=Math.max(1,b[2]-b[0]),bh=Math.max(1,b[3]-b[1]),k=Math.min((W+2*pad)/bw,(H+2*pad)/bh)*0.96*P.kSize*s;
   const cx=(b[0]+b[2])/2,cy=(b[1]+b[3])/2,ox=P.spX/100*(W+2*pad)*s,oy=P.spY/100*(H+2*pad)*s,te=t/P.kT;
@@ -180,7 +180,7 @@ function renderSp(ctx,t,s,fw,fh,preview){
   K.ov=E.ov||null;const ED=spDur(E);
   if(te<=ED+1e-6){
     const L=layer("SP",fw,fh);L.imageSmoothingEnabled=true;
-    const M=[k,0,0,-k,X+ox-k*cx,Y+oy+k*cy],time=Math.min(te,ED);
+    const M=[k,0,0,-k,X+ox-k*cx,Y+oy+k*cy],time=E.el?.snap??Math.min(te,ED);
     if(!preview?.(L,K,time,M,guide))SPL.draw(L,K,time,M,1,guide);
     if(E.el){E.el.view=[M,time];if(E.m.screen){const a=Math.round(M[0]*b[0]+M[4]),z=Math.round(M[0]*b[2]+M[4]),u=Math.round(M[3]*b[3]+M[5]),d=Math.round(M[3]*b[1]+M[5]);L.setTransform(1,0,0,1,0,0);L.clearRect(0,0,a,fh);L.clearRect(z,0,fw-z,fh);L.clearRect(0,0,fw,u);L.clearRect(0,d,fw,fh-d)}}
     if(P.spTint>0){const T=layer("SPT",fw,fh);T.drawImage(L.canvas,0,0);T.globalCompositeOperation="color";T.fillStyle=P.kC1;T.fillRect(0,0,fw,fh);T.globalCompositeOperation="destination-in";T.drawImage(L.canvas,0,0);

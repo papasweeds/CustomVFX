@@ -1,7 +1,7 @@
 'use strict';
 /* boom: slate cloud, electric rim, jagged star whose every spike is a bone, word.
    splash: letters drop in, water ribbons swing round the word, blue splashes shoot out above and below, tear into drops and fall. */
-const C=require('./cloud.js'),Fl=require('./flow.js'),W=require('./letters.js'),M=require('./merge.js'),earcut=require('earcut').default||require('earcut');
+const PAR=require('../par.js'),C=require('./cloud.js'),Fl=require('./flow.js'),W=require('./letters.js'),M=require('./merge.js'),earcut=require('earcut').default||require('earcut');
 const cl=(x,a=0,b=1)=>x<a?a:x>b?b:x,ss=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x)},lp=(a,b,u)=>a+(b-a)*u,PI=Math.PI,r2=x=>Math.round(x*100)/100,r3=x=>Math.round(x*1000)/1000,r4=x=>Math.round(x*1e4)/1e4;
 function rng(s){let a=(s*7919+13)>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const count=j=>{let m=0,v=0;for(const s of Object.values(j.skins[0].attachments))for(const a of Object.values(s))if(a.uvs){m++;v+=a.uvs.length/2}return{bones:j.bones.length,slots:j.slots.length,meshes:m,verts:v}};
@@ -27,7 +27,7 @@ function rim(o){const q=rng(o.seed||3),n=6,N=25,X=[],E=[],Lf=11,J=[...Array(n)].
 const BOOMC={def:{life:17,chaos:.25,rough:.5,crumbs:.25,beanLife:.7,beanMin:1.8,beanFrom:12,melt:1.6,bite:0,air:9.5,spike:.7,stretch:1.1},peak:4,tol:.13,minArea:5,puffs:[
   [0,57,16,0,6,90],[-17,42,13,.5,5.6,115],[19,43,14,.4,6.6,60],[-46,20,15,.3,6.4,160],[47,22,14,.5,5.8,20],[-55,-4,13,.6,7,190],[56,-6,14.5,.3,7.2,-8],[-40,-27,14,.5,6,220],[39,-29,15,.4,6.6,-45],[-3,-55,17,.1,6.8,-90],[-20,-44,11,.7,5.4,-115],[18,-45,11,.8,6.2,-65],[0,5,30,0,3.6,90]]};
 function boom(o){const f=1/24/o.speed,n=17,tm=[...Array(n)].map((_,i)=>i*f);
-  const cloud=C.make({...BOOMC},{seed:o.seed,speed:o.speed,pal:{light:o.pal.light,shade:o.pal.shade}}),rm=Fl.make(rim(o),{glow:.8,speed:o.speed,pal:{core:'#ffffff',edge:o.pal.edge,glow:o.pal.glow}});
+  const cloud=C.make({...BOOMC},{seed:o.seed,speed:o.speed,pal:{light:o.pal.light,shade:o.pal.shade}}),rm=PAR.later(f,()=>Fl.make(rim(o),{glow:.8,speed:o.speed,pal:{core:'#ffffff',edge:o.pal.edge,glow:o.pal.glow}}));
   const pop=[.22,.62,1.12,1.2,1.13,1.1,1.11,1.12,1.1,.98,.7,.3,0,0,0,0,0],sj=star({spikes:[[4,96],[26,86],[47,60],[78,74],[104,56],[131,69],[158,80],[181,92],[204,82],[229,58],[256,66],[281,52],[309,64],[337,84]],inner:35,squash:.8,layers:[['ink',1.13,2.5,-4,1.05],['edge',1,0,0,1],['core',.8,-.5,2.5,.7]],pal:{ink:o.pal.starInk,edge:o.pal.starEdge,core:o.pal.starCore},at:d=>({s:pop[d]||0,r:-9*Math.exp(-d*.55)+.35*d}),sp:(d,i)=>d<2?.55+.2*d:(1+.2*Math.exp(-(d-2)*.8)*Math.cos((d-2)*1.7+i))*(1-.75*ss(7+(i*5%4)*.6,11,d))},n,f);
   const at=(d,i)=>{const a=d-1.6-i*.1,s=a<0?.45:1+.36*Math.exp(-a*1.05)*Math.cos(a*1.5)-.5*Math.exp(-a*2.2);return{s:(d<2?.45:s)*(.95+.012*d),r:(i%2?-1:1)*5*Math.exp(-Math.max(0,a)*.8),y:0,a:d<2?0:d<11.5?1:Math.max(0,1-(d-11.5)/3.4)}};
   const wd=W.word({text:o.text||'BOOM!',width:o.wordWidth||285,maxHeight:96,rim:6,arc:8,tilt:5,jig:4,pal:{ink:o.pal.ink,rim:o.pal.rim}},at,tm,n*f),k=o.size;

@@ -11,7 +11,7 @@
   const el = (need, name, v) => { const M = need('el/' + name); return need('el/rig')(name, M, { origin: M.origin || { x: 102.3, y: 60.5 }, params: v }).json };
   const rim = ['rim', 'Толщина каймы', .5, 1.8, .05, 1], burst = [['wide', 'Вытянуть вширь', .7, 1.35, .05, 1], ['tall', 'Вытянуть вверх', .7, 1.35, .05, 1], ['curl', 'Сила завитков', 0, 2, .1, 1], ['melt', 'Быстрота выгорания', .5, 1.8, .1, 1]];
   // у огня одинаковые тона: край со свечением, пламя, жар, середина
-  const fire = (id, name, shape, build) => ({ id, name, group: 'Огонь', heavy: 1, threads: 3, img: 'fireglow', glow: /^(glow|halo|rim_halo)_/, shape,
+  const fire = (id, name, shape, build) => ({ id, name, group: 'Огонь', heavy: 1, threads: 3, linked: 1, rough: /ring|frame/.test(id) ? 2.3 : 1.7, img: 'fireglow', glow: /^(glow|halo|rim_halo)_/, shape,
     colors: [['edge', 'Край и свечение', '#ff5a08', /^(rim_)?(glow_|halo_|edge)/, .2], ['tone1', 'Пламя', '#ff9612', /^(rim_)?tone_1/, .5], ['tone2', 'Жар', '#ffce2e', /^(rim_)?tone_2/, .7], ['core', 'Середина', '#fff4b4', /^(rim_)?core/, 1]],
     build: build || ((v, need) => need('fire/forms')[id.slice(5)](v)) });
   // эффекты партий 12–14
@@ -63,16 +63,16 @@
       colors: [['cshade', 'Облако, тень', '#4a6172', /^cloud_shade/, .3], ['clight', 'Облако, свет', '#8fa9bb', /^cloud_light/, .6], ['rim', 'Электрическая кайма', '#22c8ff', /^rim_(edge|glow)/, .5], ['rimcore', 'Кайма, середина', '#ffffff', /^rim_core/, 1], ['ink', 'Звезда, контур', '#5a1d04', /star_ink/, 0], ['edge', 'Звезда, край', '#ff8b12', /star_edge/, .5], ['core', 'Звезда, середина', '#ffc62b', /star_core/, .75], ['letter', 'Буквы', '#4a1a06', /^text_ink/, 0], ['outline', 'Обводка букв', '#fff7dc', /^text_rim/, 1]],
       shape: [['wordWidth', 'Ширина слова', 160, 420, 5, 285], ['star', 'Размер звезды', .7, 1.4, .05, 1], ['cloud', 'Размер облака', .7, 1.4, .05, 1], seed(2)],
       build: (v, need) => mk(need, 'fx/comic2', { kind: 'boom' }, v) },
-    { id: 'transition-smoke', name: 'Переход дымом', group: 'Переходы', heavy: 1, screen: 1,
+    { id: 'transition-smoke', name: 'Переход дымом', group: 'Переходы', heavy: 1, screen: 1, rough: 2.6,
       colors: [['deep', 'Глубокая тень', '#7e879c', /^deep_/, .15], ['shade', 'Тень', '#a3abbd', /^shade_/, .45], ['light', 'Свет', '#eef1f6', /^light_/, .95]],
       shape: [['hold', 'Держать закрытым, кадров', 0, 16, 1, 0], ['puff', 'Размер клубов', .95, 1.25, .05, 1], ['shade', 'Глубина тени', .5, 1.5, .05, 1], ['chaos', 'Неровность', 0, 1, .05, .3], seed(3)],
       // у модели два генератора: исходный рисунок получается, только если номер 3 не передавать; пауза прибавляется в двух местах
       build: ({ seed, hold, ...v }, need) => mk(need, 'fx/screen', { kind: 'smoke' }, { ...v, hold: hold / 2, life: 31 + hold, ...(seed === 3 ? {} : { seed }) }) },
-    { id: 'transition-vortex', name: 'Переход вихрем', group: 'Переходы', heavy: 1, screen: 1,
+    { id: 'transition-vortex', name: 'Переход вихрем', group: 'Переходы', heavy: 1, screen: 1, rough: 2.6,
       colors: [['edge', 'Кромка', '#27d9e8', /^edge_/, .5], ['core', 'Заливка', '#ffffff', /^core_/, 1]],
       shape: [['arms', 'Количество рукавов', 6, 14, 1, 9], ['shards', 'Штрихи вдогонку', 0, 60, 2, 30], seed(1)],
       build: (v, need) => mk(need, 'fx/screen', { kind: 'vortex' }, v) },
-    { id: 'transition-streaks', name: 'Косые штрихи', group: 'Переходы', heavy: 1, screen: 1,
+    { id: 'transition-streaks', name: 'Косые штрихи', group: 'Переходы', heavy: 1, screen: 1, rough: 2.6,
       colors: [['edge', 'Кромка', '#93a3c4', /^edge_/, .5], ['core', 'Заливка', '#ffffff', /^core_/, 1]],
       shape: [['angle', 'Наклон', -60, 60, 2, -24], ['strokes', 'Количество штрихов', 9, 24, 1, 15], ['bow', 'Выгиб', -30, 30, 1, 13], ['loose', 'Отдельные штрихи', 0, 60, 2, 26], seed(5)],
       build: (v, need) => mk(need, 'fx/screen', { kind: 'streaks' }, v) },
@@ -114,7 +114,7 @@
       colors: [['glow', 'Свечение', '#1c3fe0', /^halo$/, .15], ['edge', 'Кромка', '#2c55f5', /_edge$/, .4], ['core', 'Заливка', '#ffffff', /^(disc|ray_\d+|drop_\d+)$/, 1]],
       shape: [['rays', 'Количество лучей', 8, 26, 1, 15], ['drops', 'Капли вдогонку', 0, 20, 1, 9], ['rim', 'Толщина кромки', .2, 2.4, .1, 1], seed(7)],
       build: more('batch10', 'flash') },
-    { id: 'transition-crescents', name: 'Переход серпами', group: 'Переходы', heavy: 1, screen: 1, colors: energy2.map(c => c[0] === 'edge' ? ['edge', 'Кромка', '#2f63ff', c[3], .4] : c), glow: flow.glow,
+    { id: 'transition-crescents', name: 'Переход серпами', group: 'Переходы', heavy: 1, screen: 1, rough: 2.6, colors: energy2.map(c => c[0] === 'edge' ? ['edge', 'Кромка', '#2f63ff', c[3], .4] : c), glow: flow.glow,
       shape: [['fat', 'Ширина серпов', 1, 1.3, .05, 1], ['fork', 'Раздвоение концов', 0, 1.8, .1, 1]],
       build: more('batch11', 'crescents') }
   ];
