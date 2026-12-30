@@ -14,6 +14,11 @@
   const fire = (id, name, shape, build) => ({ id, name, group: 'Огонь', heavy: 1, threads: 3, img: 'fireglow', glow: /^(glow|halo|rim_halo)_/, shape,
     colors: [['edge', 'Край и свечение', '#ff5a08', /^(rim_)?(glow_|halo_|edge)/, .2], ['tone1', 'Пламя', '#ff9612', /^(rim_)?tone_1/, .5], ['tone2', 'Жар', '#ffce2e', /^(rim_)?tone_2/, .7], ['core', 'Середина', '#fff4b4', /^(rim_)?core/, 1]],
     build: build || ((v, need) => need('fire/forms')[id.slice(5)](v)) });
+  // эффекты партий 12–14
+  const more = (m, kind) => (v, need) => { const j = need('fx2/' + m).make({ kind }, v).json, ev = EVENTS[kind]; if (ev) { j.events = { covered: {}, open: {} }; j.animations.play.events = [{ time: ev[0], name: 'covered' }, { time: ev[1], name: 'open' }] } return j };
+  const EVENTS = { spiral: [.5417, .75], flash: [.2083, .4167], crescents: [.3333, .4583] };
+  const energy2 = [['glow', 'Свечение', '#1c45ff', /_glow_/, .15], ['edge', 'Кромка', '#3d6bff', /_edge_/, .4], ['core', 'Середина', '#ffffff', /_core_/, 1]];
+  const smoke = [['shade', 'Тень', '#a6a6a6', /_shade_/, .3], ['light', 'Свет', '#e6e6e6', /_light_/, .85]];
   G.EFFECTS = [
     { id: 'dust-landing', name: 'Удар о землю', group: 'Дым', heavy: 1,
       colors: [['shade', 'Тень', '#a6a6a6', /shade_/, .3], ['light', 'Свет', '#e6e6e6', /light_/, .85]],
@@ -70,8 +75,49 @@
     { id: 'transition-streaks', name: 'Косые штрихи', group: 'Переходы', heavy: 1, screen: 1,
       colors: [['edge', 'Кромка', '#93a3c4', /^edge_/, .5], ['core', 'Заливка', '#ffffff', /^core_/, 1]],
       shape: [['angle', 'Наклон', -60, 60, 2, -24], ['strokes', 'Количество штрихов', 9, 24, 1, 15], ['bow', 'Выгиб', -30, 30, 1, 13], ['loose', 'Отдельные штрихи', 0, 60, 2, 26], seed(5)],
-      build: (v, need) => mk(need, 'fx/screen', { kind: 'streaks' }, v) }
+      build: (v, need) => mk(need, 'fx/screen', { kind: 'streaks' }, v) },
+    { id: 'energy-coil', name: 'Энергия спиралью', group: 'Энергия', glow: flow.glow,
+      colors: [['glow', 'Свечение', '#0a7fe0', /_glow_/, .15], ['edge', 'Кромка', '#35c6ff', /^front_edge_/, .4], ['back', 'Кромка сзади', '#1fa4ee', /^back_edge_/, .35], ['core', 'Середина', '#ffffff', /^front_core_/, 1], ['backcore', 'Середина сзади', '#bdf6ff', /^back_core_/, .85]],
+      shape: [['turns', 'Витков (половинок)', 4, 10, 1, 7], ['rise', 'Высота', .6, 1.5, .05, 1], ['radius', 'Радиус', .6, 1.6, .05, 1], ['flat', 'Наклон витков', .3, 1.8, .1, 1], ['thickness', 'Толщина', .5, 1.6, .05, 1]],
+      build: more('batch9', 'coil') },
+    { id: 'energy-ground', name: 'Кольцо по земле', group: 'Энергия', colors: energy2, glow: flow.glow,
+      shape: [['radius', 'Радиус', .6, 1.4, .05, 1], ['tilt', 'Наклон круга', .4, 2.6, .1, 1], ['thickness', 'Толщина', .5, 1.7, .05, 1], ['tear', 'Разрывы', 0, 2, .1, 1]],
+      build: more('batch9', 'ground') },
+    { id: 'energy-wave', name: 'Волна энергии', group: 'Энергия', colors: energy2, glow: flow.glow, threads: 3,
+      shape: [['len', 'Длина волны', .6, 1.4, .05, 1], ['waves', 'Высота изгибов', 0, 1.5, .05, 1], ['roll', 'Завиток на конце', 0, 1.3, .05, 1], ['thickness', 'Толщина', .5, 1.7, .05, 1], ['tear', 'Разрывы', 0, 2, .1, 1]],
+      build: more('batch10', 'wave') },
+    { id: 'energy-flourish', name: 'Завитки энергии', group: 'Энергия', colors: energy2, glow: flow.glow, heavy: 1, threads: 3,
+      shape: [['len', 'Длина завитков', .6, 1.3, .05, 1], ['roll', 'Закрутка концов', .3, 1.4, .05, 1], ['rose', 'Размер середины', .5, 1.7, .05, 1], ['thickness', 'Толщина', .6, 1.6, .05, 1]],
+      build: more('batch8', 'flourish') },
+    { id: 'spark-tristar', name: 'Звезда из трёх лучей', group: 'Искры', glow: flow.glow,
+      colors: [['glow', 'Свечение', '#ff4a10', /_glow_/, .15], ['edge', 'Кромка', '#ff8c1c', /_edge_/, .45], ['core', 'Середина', '#fff6cf', /_core_/, 1]],
+      shape: [['points', 'Количество лучей', 2, 8, 1, 3], ['len', 'Длина лучей', .6, 1.4, .05, 1], ['ring', 'Радиус кольца', .5, 1.6, .05, 1], ['thickness', 'Толщина', .6, 1.7, .05, 1]],
+      build: more('batch11', 'tristar') },
+    { id: 'spark-fountain', name: 'Фонтан искр', group: 'Искры', heavy: 1, threads: 3, glow: /_glow/,
+      colors: [['glow', 'Свечение', '#1c5dff', /^(jets_glow_|sparks_dash_.*_glow)/, .15], ['edge', 'Кромка струй', '#3aa0ff', /^jets_edge_/, .4], ['core', 'Струи и штрихи', '#ffffff', /^(jets_core_|sparks_dash_\d+_\d+$)/, 1], ['red', 'Красные искры', '#ff5a3c', /^sparks_red_/, .5], ['gold', 'Золотые искры', '#ffc552', /^sparks_gold_/, .75]],
+      shape: [['jets', 'Количество струй', 3, 8, 1, 8], ['high', 'Высота', .6, 1.4, .05, 1], ['wide', 'Разлёт в стороны', .5, 1.6, .05, 1], ['thickness', 'Толщина струй', .5, 1.7, .05, 1], ['sparks', 'Количество искр', .1, 1, .1, 1], seed(4)],
+      build: more('batch10', 'fountain') },
+    { id: 'smoke-puff', name: 'Клуб дыма', group: 'Дым', heavy: 1, colors: smoke,
+      shape: [['shade', 'Глубина тени', .4, 1.6, .05, 1], ['gap', 'Разрывы при распаде', .7, 1.5, .05, 1], ['drift', 'Разлёт кусков', 0, 4, .2, 1]],
+      build: more('batch10', 'puff') },
+    { id: 'smoke-trail', name: 'Дымный след', group: 'Дым', heavy: 1, colors: smoke,
+      shape: [['len', 'Длина следа', .7, 1.4, .05, 1], ['puff', 'Размер клубов', .75, 1.3, .05, 1], ['tail', 'Толщина хвоста', .5, 1.6, .05, 1], ['wave', 'Изгиб хвоста', 0, 3, .1, 1], ['eat', 'Быстрота таяния', .7, 1.5, .05, 1], ['shade', 'Глубина тени', .4, 1.5, .05, 1], seed(3)],
+      build: more('batch9', 'trail') },
+    { id: 'smoke-curl', name: 'Вьющийся дым', group: 'Дым', heavy: 1, threads: 3, colors: smoke,
+      shape: [['sway', 'Размах изгибов', .4, 1.5, .05, 1], ['high', 'Высота', .7, 1.3, .05, 1], ['fat', 'Толщина', .6, 1.4, .05, 1], ['shade', 'Глубина тени', .4, 1.6, .05, 1]],
+      build: more('batch11', 'curl') },
+    { id: 'transition-spiral', name: 'Переход спиралью', group: 'Переходы', screen: 1,
+      colors: [['light', 'Заливка', '#4a4a4a', /./, .5]],
+      shape: [['arms', 'Количество рукавов', 3, 5, 1, 3], ['spin', 'Вращение', .2, 2, .1, 1], ['strips', 'Полосы по краю', 0, 24, 1, 12], seed(5)],
+      build: more('batch9', 'spiral') },
+    { id: 'transition-flash', name: 'Переход вспышкой', group: 'Переходы', screen: 1, glow: /^halo$/,
+      colors: [['glow', 'Свечение', '#1c3fe0', /^halo$/, .15], ['edge', 'Кромка', '#2c55f5', /_edge$/, .4], ['core', 'Заливка', '#ffffff', /^(disc|ray_\d+|drop_\d+)$/, 1]],
+      shape: [['rays', 'Количество лучей', 8, 26, 1, 15], ['drops', 'Капли вдогонку', 0, 20, 1, 9], ['rim', 'Толщина кромки', .2, 2.4, .1, 1], seed(7)],
+      build: more('batch10', 'flash') },
+    { id: 'transition-crescents', name: 'Переход серпами', group: 'Переходы', heavy: 1, screen: 1, colors: energy2.map(c => c[0] === 'edge' ? ['edge', 'Кромка', '#2f63ff', c[3], .4] : c), glow: flow.glow,
+      shape: [['fat', 'Ширина серпов', 1, 1.3, .05, 1], ['fork', 'Раздвоение концов', 0, 1.8, .1, 1]],
+      build: more('batch11', 'crescents') }
   ];
   /* файлы, которые загружает поток */
-  G.SOURCES = ['par', 'fx/mass', 'fx/cloud', 'fx/spark', 'fx/nova', 'fx/flow', 'fx/screen', 'fx/batch2', 'fx/letters', 'fx/merge', 'fx/comic2', 'fx/bangers.json', 'el/rigfield', 'el/relight', 'el/strands', 'el/warp', 'el/rig', 'el/wring', 'el/orb', 'el/wind', 'fire/lobe', 'fire/mass_ref', 'fire/warp', 'fire/smooth', 'fire/line', 'fire/limit', 'fire/brig', 'fire/shot', 'fire/forms', 'fire/shot.json', 'fire/claw.json', 'fire/wave.json', 'fire/ground.json'];
+  G.SOURCES = ['par', 'fx/mass', 'fx/cloud', 'fx/spark', 'fx/nova', 'fx/flow', 'fx/screen', 'fx/batch2', 'fx/letters', 'fx/merge', 'fx/comic2', 'fx/bangers.json', 'el/rigfield', 'el/relight', 'el/strands', 'el/warp', 'el/rig', 'el/wring', 'el/orb', 'el/wind', 'fx2/cloud', 'fx2/flow', 'fx2/mass', 'fx2/merge', 'fx2/kit', 'fx2/batch8', 'fx2/batch9', 'fx2/batch10', 'fx2/batch11', 'fire/lobe', 'fire/mass_ref', 'fire/warp', 'fire/smooth', 'fire/line', 'fire/limit', 'fire/brig', 'fire/shot', 'fire/forms', 'fire/shot.json', 'fire/claw.json', 'fire/wave.json', 'fire/ground.json'];
 })(typeof window !== 'undefined' ? window : typeof self !== 'undefined' ? self : globalThis);
