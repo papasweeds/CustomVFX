@@ -2,7 +2,7 @@
 // own keys only: names like "__proto__" or "constructor" in a loaded file are never taken for an effect or a setting
 const own=(o,k)=>o!=null&&typeof k==="string"&&Object.prototype.hasOwnProperty.call(o,k);
 // Defaults, effect table, control groups
-const DEFAULT_IMG="assets/high_chip_spade.png?v=12301243";
+const DEFAULT_IMG="assets/high_chip_spade.png?v=12301311";
 const BASE={ease:"snap",punch:0.6,reverse:false,
   cell:6,maxParts:500,round:0,shrink:0,life:0,pspin:0,seed:1,dir:"down",delay:0.3,sweep:1.2,jitter:0.18,gravity:1400,gvar:0.35,spread:60,kick:40,
   tintCol:"#ffffff",tintAmt:0,heat:0,glow:0,glowR:12,flicker:0,
@@ -94,5 +94,5 @@ const GROUPS=[
   {t:"VFX-пресет",fx:["sp"],items:[["kT","Растяжение времени ×",0.3,4,0.05],["kSize","Размер эффекта ×",0.2,3,0.05],["kGlow","Свечение",0,2,0.05],["spTint","Перекраска",0,1,0.05],{k:"kC1",l:"Цвет перекраски",type:"color"},["kPause","Пауза после эффекта, с",0,3,0.05],["spX","Сдвиг по горизонтали, %",-60,60,1],["spY","Сдвиг по вертикали, %",-60,60,1],{k:"kOnly",l:"Только эффект, без картинки",type:"check"},{k:"spBehind",l:"Эффект под картинкой",type:"check"}]},
   {t:"VFX-пресет",fx:["kit"],items:[["kT","Растяжение времени ×",0.3,4,0.05],["kSize","Размер эффекта ×",0.3,2.5,0.05],["kCount","Количество частиц ×",0,3,0.1],["kGlow","Свечение",0,2,0.05],{k:"kC1",l:"Основной цвет",type:"color"},{k:"kC2",l:"Второй цвет",type:"color"},{k:"kC3",l:"Тёмный цвет / обводка",type:"color"},["kPause","Пауза после эффекта, с",0,3,0.05],["seed","Сид (вариант)",1,999,1],{k:"kOnly",l:"Только эффект, без картинки",type:"check"}]},
   {t:"Отступ контейнера и край",fx:null,items:[["padX","По ширине",0,200,1],["padY","По высоте",0,200,1],["soft","Мягкость края, px",0,200,1]]},
-  {t:"Пост-эффекты",fx:null,items:[["fxPix","Пикселизация (размер пикселя; 0 — выкл.)",0,24,1],["fxPoster","Уровней цвета (0 — выкл.)",0,16,1],["fxNoise","Шум",0,1,0.05],["fxScan","Строки развёртки",0,1,0.05]]}
+  {t:"Пост-эффекты",fx:null,note:"Есть в спрайт-листе, GIF и видео. В файл Spine не попадают.",items:[["fxPix","Пикселизация (размер пикселя; 0 — выкл.)",0,24,1],["fxPoster","Уровней цвета (0 — выкл.)",0,16,1],["fxNoise","Шум",0,1,0.05],["fxScan","Строки развёртки",0,1,0.05]]}
 ];

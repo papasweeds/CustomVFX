@@ -211,10 +211,10 @@ const ACC={};
 function setFilter(){const q=$("sq").value.trim().toLowerCase();document.querySelectorAll("#ctrls .acc").forEach(a=>{let n=0;a.lastChild.childNodes.forEach(r=>{const ok=!q||r.textContent.toLowerCase().includes(q);r.hidden=!ok;if(ok)n++});a.hidden=!n;if(q&&n)a.open=true})}
 function buildPanel(){
   use(cur);if(edit&&!(FX[edit]&&layParse(P.lay).some(l=>l.fx===edit)))edit=null;if(edit){use(edit);padNorm()}
-  const host=$("ctrls");host.innerHTML="";DEF=defaultsOf(P.fx);
+  const host=$("ctrls"),sc=host.closest(".insp"),at=host.fx===P.fx?sc.scrollTop:-1;host.fx=P.fx;host.innerHTML="";DEF=defaultsOf(P.fx);
   if(edit){const b=document.createElement("div");b.className="edbar";b.innerHTML="<span></span><button type='button' class='sec'>К основному</button>";b.firstChild.textContent="Слой: "+FX[edit].name;b.lastChild.onclick=()=>{edit=null;buildPanel()};host.appendChild(b)}
   const gk=FX[P.fx].toon?"toon":FX[P.fx].tf?"tf":FX[P.fx].kit?"kit":FX[P.fx].sp?"sp":P.fx;let gi=0;for(const g of GROUPS){if((g.fx&&!g.fx.includes(gk))||(gk==="sp"&&g.t==="Движение"))continue;const d=document.createElement("details");d.className="acc";d.open=g.t in ACC?ACC[g.t]:(gi<3||!matchMedia("(max-width:860px)").matches);gi++;
-    d.innerHTML="<summary></summary><div></div>";d.firstChild.textContent=g.t;d.ontoggle=()=>{ACC[g.t]=d.open};host.appendChild(d);for(const it of g.items){if(SPFX[FX[P.fx].sp]?.m.coin&&["kOnly","spBehind"].includes(it.k)||SPFX[FX[P.fx].sp]?.m.element&&Elements.skip.includes(it.k??it[0]))continue;addRow(d.lastChild,it)}}
+    d.innerHTML="<summary></summary><div></div>";d.firstChild.textContent=g.t;d.ontoggle=()=>{ACC[g.t]=d.open};host.appendChild(d);for(const it of g.items){if(SPFX[FX[P.fx].sp]?.m.coin&&["kOnly","spBehind"].includes(it.k)||SPFX[FX[P.fx].sp]?.m.element&&Elements.skip(SPFX[FX[P.fx].sp],it.k??it[0]))continue;addRow(d.lastChild,it)}if(g.note&&SPFX[FX[P.fx].sp]?.m.element){const n=document.createElement("p");n.className="hint";n.textContent=g.note;d.lastChild.prepend(n)}}
   {const rx=host.querySelector("#r_padX"),ry=host.querySelector("#r_padY");if(rx&&ry){const a=rx.closest(".row"),b=ry.closest(".row"),pair=document.createElement("div");pair.className="padpair";a.before(pair);pair.append(a,b);
     a.firstChild.insertAdjacentHTML("afterbegin","<svg viewBox='0 0 20 20' aria-hidden='true'><path d='M3 10h14M6 7l-3 3 3 3M14 7l3 3-3 3'/></svg>");b.firstChild.insertAdjacentHTML("afterbegin","<svg viewBox='0 0 20 20' aria-hidden='true'><path d='M10 3v14M7 6l3-3 3 3M7 14l3 3 3-3'/></svg>");
     const lk=document.createElement("button");lk.type="button";lk.className="padlink";const on=()=>P.padLink!==false,draw=()=>{lk.setAttribute("aria-pressed",on());lk.title=on()?"Ширина и высота связаны — нажмите, чтобы менять отдельно":"Ширина и высота отдельно — нажмите, чтобы связать";lk.setAttribute("aria-label",lk.title);lk.innerHTML=on()?"<svg viewBox='0 0 20 20' aria-hidden='true'><path d='M8 6.5V5a2 2 0 0 1 4 0v1.5M8 13.5V15a2 2 0 0 0 4 0v-1.5M10 7.5v5'/></svg>":"<svg viewBox='0 0 20 20' aria-hidden='true'><path d='M8 6.5V5a2 2 0 0 1 4 0v1.5M8 13.5V15a2 2 0 0 0 4 0v-1.5'/></svg>"};
@@ -224,6 +224,7 @@ function buildPanel(){
   Elements.panel(host,edit);
   if(FX[P.fx].sp&&!SPFX[FX[P.fx].sp].m.element){spPanel(host);const E=SPFX[FX[P.fx].sp];if(E?.m.coin&&E.K&&!edit)coinControls(E,host,true)}use(cur);
   setFilter();buildExportPanel();
+  if(at>=0&&sc.scrollTop!==at)sc.scrollTo({top:at,behavior:"instant"}); // the panel stays where it was when it is built again
   if(typeof tlBuild==="function")tlBuild();
 }
 function buildExportPanel(){
@@ -301,6 +302,7 @@ function histUpd(){const h=HIST[cur],u=$("undo"),r=$("redo");if(u)u.disabled=!(h
 function histMark(){if(histOff)return;clearTimeout(histT);histT=setTimeout(histRec,400);histUpd()}
 function histGo(d){if(histT)histRec();const h=HIST[cur];if(!h||h.i+d<0||h.i+d>=h.s.length){toast(d<0?"Отменять больше нечего":"Повторять больше нечего");return false}
   h.i+=d;histOff=true;try{histPut(JSON.parse(h.s[h.i]))}finally{histOff=false}histUpd();toast(d<0?"Отменено":"Повторено");return true}
+{const b=$("preBox");addEventListener("pointerdown",e=>{if(b.open&&!b.contains(e.target))b.open=false});b.addEventListener("keydown",e=>{if(e.key==="Escape"&&b.open){e.stopPropagation();b.open=false;b.firstElementChild.focus()}})}
 $("undo").onclick=()=>{if(!busy)histGo(-1)};$("redo").onclick=()=>{if(!busy)histGo(1)};
 document.addEventListener("keydown",e=>{const lk=/^[a-z]$/i.test(e.key||"")?e.key.toLowerCase():e.code==="KeyZ"?"z":e.code==="KeyY"?"y":""; // the letter on the key (German Z/Y, French W/Z), the position for other alphabets
   if(busy||!(e.metaKey||e.ctrlKey)||e.altKey||(lk!=="z"&&lk!=="y"))return;const t=e.target,tag=t.tagName;

@@ -29,7 +29,7 @@ window.Pool = (() => {
   /* вернёт json точного скелета или null, если счёт отменён */
   async function run(E, v, step) {
     const my = token, u = await boot(); if (my !== token) return null;
-    const n = E.heavy ? Math.min(N, E.threads || N) : 1, base = { effect: E.id, v };
+    const n = E.heavy ? Math.min(N, E.threads || N) : 1, base = { effect: E.id, v, fine: window.FINE || E.fine || 1.4 };
     if (n === 1) { step(0, 1); const r = await ask(u, { ...base, mode: 'all' }); return my === token && r ? r.json : null }
     let k = 0; step(0, n + 1); const data = {};
     await Promise.all([...Array(n)].map((_, i) => ask(u, { ...base, mode: 'part', i, n }).then(r => { if (my === token && r) { Object.assign(data, r.part); step(++k, n + 1) } })));

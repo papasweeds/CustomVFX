@@ -1,7 +1,9 @@
 #elTop{display:grid;gap:4px;padding:8px 12px 10px;border-bottom:1px solid var(--line);color:var(--tx)}
 #elTop[hidden]{display:none}
-#elTop .row,.el-acc .row{margin:0;padding-left:0;padding-right:0}
-.el-acc>div{padding-inline:12px}
+/* rows run to the panel's edges, so the mark at the left edge never touches the text */
+#elTop .row{margin:0 -12px;padding-left:12px;padding-right:12px}
+.el-acc .row{margin:0;padding-left:12px;padding-right:12px}
+.el-acc .el-pal{padding-inline:12px}.el-acc .el-word,.el-acc .el-wide{width:calc(100% - 24px);margin-inline:12px}
 .el-sw{display:flex;gap:4px}
 .el-sw button{flex:1;min-height:30px;font:inherit;font-size:12px;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--tx);cursor:pointer}
 .el-sw [aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--acc);color:var(--acc-tx,var(--acc))}
@@ -15,14 +17,14 @@
 .el-pal i{width:16px;height:16px;border-radius:50%}
 .el-word{width:100%;min-height:34px;margin:4px 0}
 .el-wide{width:100%;margin:6px 0 10px}
-#elBusy{position:absolute;right:10px;top:10px;z-index:5;max-width:min(58%,320px);padding:6px 10px 8px;border-radius:10px;background:#111d;color:#fff;font-size:12px;text-align:center;pointer-events:none}
-#elBusy i{display:block;height:3px;margin-top:6px;border-radius:2px;background:var(--acc);width:0}
-#elBusy[hidden],#elWas[hidden]{display:none}
+#elBusy{position:absolute;right:10px;top:10px;z-index:5;max-width:min(58%,320px);padding:6px 10px 8px;border-radius:10px;background:#111d;color:#fff;font-size:12px;text-align:center;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .5s ease,visibility 0s .5s}
+#elBusy.on,#elWas.on{opacity:1;visibility:visible;transition:opacity .18s ease}
+#elBusy i{transition:width .3s ease;display:block;height:3px;margin-top:6px;border-radius:2px;background:var(--acc);width:0}
 @media(max-width:860px){.el-sw button,.el-pal button{min-height:36px}#elTop .row{min-height:34px}}
 .el-sw button{text-align:center;justify-content:center;display:flex;align-items:center}
 @media(max-width:860px){
  #elTop{gap:3px;padding-top:4px}
- #elTop .row{display:grid;grid-template-columns:92px minmax(0,1fr) 46px;grid-template-areas:none;align-items:center;gap:0 8px;min-height:34px;padding:0}
+ #elTop .row{display:grid;grid-template-columns:92px minmax(0,1fr) 46px;grid-template-areas:none;align-items:center;gap:0 8px;min-height:34px;padding:0 12px}
  #elTop .row>*{grid-area:auto;margin:0}
  #elTop .row input[type=range]{height:28px;width:100%}
  #elTop .row .dec,#elTop .row .inc,#elTop .row .rst{display:none}
@@ -38,12 +40,13 @@
  #elTop .row input[type=range]::-moz-range-thumb{width:26px;height:26px;background:radial-gradient(circle,var(--thumb) 10px,transparent 11px)}
 }
 /* a dot next to the setting that is being computed */
-.row.calc>label::after{content:"";display:inline-block;width:7px;height:7px;margin-left:6px;border-radius:50%;background:var(--acc);vertical-align:middle;animation:elcalc .8s ease-in-out infinite alternate}
+[data-ek]>label::after{content:"";display:inline-block;width:7px;height:7px;margin:0 -7px 0 6px;border-radius:50%;background:var(--acc);vertical-align:middle;opacity:0;transition:opacity .5s ease}
+.row.calc>label::after{animation:elcalc .8s ease-in-out infinite alternate}
 @keyframes elcalc{from{opacity:.25}to{opacity:1}}
-@media(prefers-reduced-motion:reduce){.row.calc>label::after{animation:none}}
-.el-now.old{opacity:.45}
+@media(prefers-reduced-motion:reduce){.row.calc>label::after{animation:none;opacity:1}}
+.el-now{transition:opacity .4s ease}.el-now.old{opacity:.45}
 /* the drawing before the last change */
-#elWas{position:absolute;left:10px;top:10px;z-index:4;width:min(32%,190px)}
+#elWas{position:absolute;left:10px;top:10px;z-index:4;width:min(32%,190px);opacity:0;visibility:hidden;transition:opacity .4s ease,visibility 0s .4s}
 #elWas .see{display:block;width:100%;height:auto;min-height:0;white-space:normal;padding:0 0 6px;border:1px solid #ffffff30;border-radius:10px;background:#0d0d12e6;color:#fff;font:inherit;font-size:11px;line-height:1.25;text-align:center;cursor:zoom-in;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden}
 #elWas canvas{display:block;width:100%;height:auto;max-height:130px;object-fit:contain;pointer-events:none}
 #elWas span,#elWas small{display:block;padding:0 6px;font-size:11px;overflow:hidden;text-overflow:ellipsis}

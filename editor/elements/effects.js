@@ -11,7 +11,7 @@
   const el = (need, name, v) => { const M = need('el/' + name); return need('el/rig')(name, M, { origin: M.origin || { x: 102.3, y: 60.5 }, params: v }).json };
   const rim = ['rim', 'Толщина каймы', .5, 1.8, .05, 1], burst = [['wide', 'Вытянуть вширь', .7, 1.35, .05, 1], ['tall', 'Вытянуть вверх', .7, 1.35, .05, 1], ['curl', 'Сила завитков', 0, 2, .1, 1], ['melt', 'Быстрота выгорания', .5, 1.8, .1, 1]];
   // у огня одинаковые тона: край со свечением, пламя, жар, середина
-  const fire = (id, name, shape, build) => ({ id, name, group: 'Огонь', heavy: 1, threads: 3, linked: 1, rough: /ring|frame/.test(id) ? 2.3 : 1.7, img: 'fireglow', glow: /^(glow|halo|rim_halo)_/, shape,
+  const fire = (id, name, shape, build) => ({ id, name, group: 'Огонь', heavy: 1, threads: 2, linked: 1, rough: /ring|frame/.test(id) ? 2.3 : 1.7, img: 'fireglow', glow: /^(glow|halo|rim_halo)_/, shape,
     colors: [['edge', 'Край и свечение', '#ff5a08', /^(rim_)?(glow_|halo_|edge)/, .2], ['tone1', 'Пламя', '#ff9612', /^(rim_)?tone_1/, .5], ['tone2', 'Жар', '#ffce2e', /^(rim_)?tone_2/, .7], ['core', 'Середина', '#fff4b4', /^(rim_)?core/, 1]],
     build: build || ((v, need) => need('fire/forms')[id.slice(5)](v)) });
   // эффекты партий 12–14
@@ -46,15 +46,15 @@
     fire('fire-strip', 'Полоса огня', [['len', 'Длина полосы', .6, 1.6, .1, 1], ['tongue', 'Высота языков', .5, 1.5, .05, 1], ['fat', 'Ширина языков', .75, 1.3, .05, 1], ['sway', 'Колыхание', 0, 3, .1, 1], rim]),
     fire('fire-ring', 'Кольцо огня', [['radius', 'Радиус', .75, 1.3, .05, 1], ['tongues', 'Количество языков', 6, 12, 3, 9], ['tongue', 'Высота языков', .5, 1.4, .05, 1], ['lean', 'Наклон языков', -1.4, 1.6, .1, 1], ['band', 'Толщина обода', .6, 1.6, .05, 1], ['turns', 'Скорость вращения', -3, 3, 1, 1], rim]),
     fire('fire-frame', 'Рамка огня', [['width', 'Ширина рамки', .75, 1.35, .05, 1], ['height', 'Высота рамки', .75, 1.35, .05, 1], ['tongue', 'Высота языков', .5, 1.3, .05, 1], ['band', 'Толщина полосы', .7, 1.6, .05, 1], rim]),
-    { id: 'water-ring', name: 'Кольцо воды', group: 'Стихии', heavy: 1,
+    { id: 'water-ring', name: 'Кольцо воды', group: 'Стихии', heavy: 1, threads: 2,
       colors: [['shade', 'Тень', '#0c5c64', /_shade$/, .1], ['body', 'Вода', '#52b8bd', /_body$/, .5], ['light', 'Блик', '#ffffff', /_light$/, 1]],
       shape: [['force', 'Сила всплеска', .7, 1.4, .05, 1], ['thickness', 'Толщина воды', .7, 1.4, .05, 1], ['aspect', 'Сплющить круг', .5, 1, .05, 1], ['lobes', 'Количество долей', 4, 7, 1, 5], ['holes', 'Количество дыр', 2, 4, 1, 3], ['tension', 'Держится вместе', .7, 1.4, .05, 1], ['hold', 'Задержка разрыва', .7, 1.4, .05, 1], seed(17)],
       build: (v, need) => el(need, 'wring', v) },
-    { id: 'lightning-orb', name: 'Шар молний', group: 'Стихии', heavy: 1, img: 'boltglow', glow: /(^glow_|_glow\d)/,
+    { id: 'lightning-orb', name: 'Шар молний', group: 'Стихии', heavy: 1, threads: 1, img: 'boltglow', glow: /(^glow_|_glow\d)/,
       colors: [['far', 'Дальнее свечение', '#1f46ff', /(^glow_|_glow[345])/, .15], ['near', 'Кромка', '#5a88ff', /_glow[12]/, .45], ['core', 'Разряд', '#ffffff', /_core$/, 1]],
       shape: [['thickness', 'Толщина разряда', .5, 1.5, .05, 1], ['jag', 'Изломанность', .5, 1.5, .05, 1], ['chords', 'Молнии через центр', 0, 2, 1, 1], ['gaps', 'Разрывы круга', .5, 1.5, .05, 1], ['aspect', 'Вытянуть', .6, 1.5, .05, 1], ['loop', 'Живёт по кругу', 0, 1, 1, 0], ['seed', 'Номер рисунка', 1, 99999, 1, 14575]],
       build: (v, need) => el(need, 'orb', v) },
-    { id: 'wind-swirl', name: 'Закрутка ветра', group: 'Стихии', heavy: 1,
+    { id: 'wind-swirl', name: 'Закрутка ветра', group: 'Стихии', heavy: 1, threads: 2,
       colors: [['shade', 'Тень', '#c3c9cb', /_shade$/, .5], ['half', 'Полутень', '#dde0e1', /_half$/, .75], ['body', 'Ветер', '#f2f3f3', /_body$/, 1]],
       shape: [['arms', 'Количество рукавов', 2, 4, 1, 2], ['spin', 'Сила вращения', .5, 1.6, .05, 1], ['burst', 'Разлёт', .7, 1.4, .05, 1], ['thickness', 'Толщина', .6, 1.4, .05, 1], ['puff', 'Клубы на концах', .6, 1.4, .05, 1], ['feather', 'Пряди', 0, 1.5, .1, 1], ['erosion', 'Быстрота таяния', .7, 1.4, .05, 1], ['crumbs', 'Обрывки', 0, 1.5, .1, 1], seed(170)],
       build: (v, need) => el(need, 'wind', v) },

@@ -168,7 +168,7 @@ function renderSp(ctx,t,s,fw,fh,preview){
   if(E.el){Elements.sync(E,t/P.kT);preview=meshPreview.draw}
   spFace(E,S.src);spEdits(E);
   const K=E.K,b=(E.bnd||K.bounds),bw=Math.max(1,b[2]-b[0]),bh=Math.max(1,b[3]-b[1]),k=Math.min((W+2*pad)/bw,(H+2*pad)/bh)*0.96*P.kSize*s;
-  const cx=(b[0]+b[2])/2,cy=(b[1]+b[3])/2,ox=P.spX/100*(W+2*pad)*s,oy=P.spY/100*(H+2*pad)*s,te=t/P.kT;
+  const cx=(b[0]+b[2])/2,cy=(b[1]+b[3])/2,own=E.el&&!E.m.screen,ox=own?0:P.spX/100*(W+2*pad)*s,oy=own?0:P.spY/100*(H+2*pad)*s,te=t/P.kT;
   // A guide for the vortex sits between the original back and front passes.
   // It is preview-only, so the Spine archive always contains the isolated effect.
   let guide;

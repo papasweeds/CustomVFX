@@ -4,11 +4,11 @@
 // so undo, presets and links keep them. Shape settings rebuild the meshes in workers (editor/elements/), the rest
 // is applied to the loaded skeleton right away. K.raw always gives the finished Spine JSON, so every export works.
 const Elements=(()=>{
-  const COMMON=[["size","Размер",.3,2,.05,1],["w","Ширина",.5,2,.05,1],["h","Высота",.5,2,.05,1],["rot","Поворот, °",-180,180,1,0]];
+  const COMMON=[["size","Размер",.3,2,.05,1],["w","Ширина",.5,2,.05,1],["h","Высота",.5,2,.05,1],["rot","Поворот, °",-180,180,1,0],["x","Сдвиг по горизонтали, %",-60,60,1,0],["y","Сдвиг по вертикали, %",-60,60,1,0]];
   const GLOW=["glow","Сила свечения",0,2.5,.05,1],DETAIL=["detail","Детальность, %",10,100,5,100],FPS=["fps","FPS",6,60,1,60];
   const RAMPS=[["Огонь","#b81800","#ff6a10","#ffc030","#fff4c0"],["Вода","#0b4a7a","#1f9ed8","#7fdcf0","#ffffff"],["Яд","#1f5a12","#4fb51e","#b4ec3c","#f6ffd0"],["Магия","#4a16a8","#9440ff","#dd8cff","#fff0ff"],["Золото","#7a3c00","#d98a10","#ffd24a","#fff8d8"],["Кровь","#4a0008","#b3101c","#ff5a4a","#ffe0d8"],["Дым","#5d6068","#9a9da6","#d4d6dc","#ffffff"]];
   // settings of the common Spine panel that never reach the Spine file: the element has its own, exported ones
-  const skip=["kSize","spTint","kC1","kGlow"];
+  const skip=(E,k)=>["kSize","spTint","kC1","kGlow"].includes(k)||!E.m.screen&&["spX","spY"].includes(k);
   const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255),lim=v=>v<0?0:v>1?1:v,h2=v=>Math.round(lim(v)*255).toString(16).padStart(2,"0");
   const fmt=v=>String(+(+v).toFixed(2)),big=v=>Math.round(v).toLocaleString("ru-RU"),dot=(v,n)=>v.toFixed(n).replace(".",",");
   let wire=0,busyFor=null,busyT=0,infoT=0,wasT=0,wasC=null;
@@ -26,17 +26,17 @@ const Elements=(()=>{
     return s}
   function write(e,s){const d=defs(e),o={};for(const g in d)for(const k in d[g])if(s[g][k]!==d[g][k])(o[g]=o[g]||{})[k]=s[g][k];return Object.keys(o).length?JSON.stringify(o):""}
   // ----- the package: base skeleton plus versions made from it
-  const NEUTRAL={size:1,w:1,h:1,rot:0,flip:false,glow:1};
+  const NEUTRAL={size:1,w:1,h:1,rot:0,x:0,y:0,flip:false,glow:1};
   function wrap(E,json,K){
     const e=E.el.e;K.names=json.slots.map(s=>s.name);K.json=json;K.camera=K.bounds=E.el.cam;
     K.role=json.slots.map(s=>{const c=e.colors.find(q=>q[3].test(s.name));return c?{k:c[0],d:rgb(c[2]),b:SPL.hex(s.color).slice(0,3)}:null});
-    K.glows=json.slots.map(s=>!!(e.glow&&e.glow.test(s.name)));K.root=(json.bones[0].rotation||0);
+    K.glows=json.slots.map(s=>!!(e.glow&&e.glow.test(s.name)));K.root=(json.bones[0].rotation||0);K.at=[json.bones[0].x||0,json.bones[0].y||0];K.span=[E.el.cam[2]-E.el.cam[0],E.el.cam[3]-E.el.cam[1]];
     Object.defineProperty(K,"raw",{get:()=>bake(E,K),configurable:true});return K}
   function make(E,json){const K=SPL.parse(json);Object.assign(K.img,E.el.img);return wrap(E,json,K)}
   function attach(E,K){
     const j=K.rawFile||K.raw,{x=0,y=0,width,height}=j.skeleton,e=EFFECTS.find(q=>q.id===E.m.element);delete K.raw;
     E.el={e,cam:[x,y,x+width,y+height],img:{...K.img},shapes:new Map(),lite:new Map(),key:null,fail:""};
-    wrap(E,j,K);E.el.base=K;live(K,NEUTRAL,{},e);E.el.cam=K.camera=K.bounds=camera(E,K);return K}
+    wrap(E,j,K);E.el.base=K;live(K,NEUTRAL,{},e);const c=E.el.cam=K.camera=K.bounds=camera(E,K);K.span=[c[2]-c[0],c[3]-c[1]];return K}
   // the camera holds the drawing at its default size, so the size sliders are visible
   // what the meshes cover over the whole animation, without the soft glow around them
   function box(K){let b=[1e9,1e9,-1e9,-1e9];for(let f=0;f<24;f++){const st=SPL.pose(K,(f+.5)/24*K.dur);K.slots.forEach((s,i)=>{const a=st.att[i]&&K.atts[i][st.att[i]];if(!a||a.type!=="mesh"||st.col[i][3]<.05)return;const V=SPL.verts(K,i,st);for(let q=0;q<V.length;q+=2)b=[Math.min(b[0],V[q]),Math.min(b[1],V[q+1]),Math.max(b[2],V[q]),Math.max(b[3],V[q+1])]})}return b[2]>b[0]?b:SPL.bounds(K,24)}
@@ -44,15 +44,15 @@ const Elements=(()=>{
     const b=box(K),px=(b[2]-b[0])*.06,py=(b[3]-b[1])*.06;return[b[0]-px,b[1]-py,b[2]+px,b[3]+py]}
   // colour, glow, size and turn: no rebuilding
   function live(K,c,colors,e){
-    const B=K.bones[0];B.sx=c.size*c.w*(c.flip?-1:1);B.sy=c.size*c.h;B.r=K.root+c.rot;
+    const B=K.bones[0];B.sx=c.size*c.w*(c.flip?-1:1);B.sy=c.size*c.h;B.r=K.root+c.rot;B.x=K.at[0]+c.x/100*K.span[0];B.y=K.at[1]+c.y/100*K.span[1];
     K.el=K.role.map((r,i)=>{const h=r&&colors[r.k],d=r&&e.colors.find(q=>q[0]===r.k)[2],p=h&&h!==d?rgb(h):null;
       return p||K.glows[i]&&c.glow!==1?{c:p&&p.map((v,q)=>lim(v+r.b[q]-r.d[q])),a:K.glows[i]?c.glow:1}:null})}
-  const neutral=(K,fn)=>{const B=K.bones[0],k=[B.sx,B.sy,B.r,K.el,K.ov];B.sx=B.sy=1;B.r=K.root;K.el=K.ov=null;try{return fn()}finally{[B.sx,B.sy,B.r,K.el,K.ov]=k}};
+  const neutral=(K,fn)=>{const B=K.bones[0],k=[B.sx,B.sy,B.r,K.el,K.ov,B.x,B.y];B.sx=B.sy=1;B.r=K.root;[B.x,B.y]=K.at;K.el=K.ov=null;try{return fn()}finally{[B.sx,B.sy,B.r,K.el,K.ov,B.x,B.y]=k}};
   // the finished Spine JSON: colours in the slots and their keys, size and turn on the root bone
   function bake(E,K){
     const j={...K.json},B=K.bones[0],r4=v=>Math.round(v*1e4)/1e4,el=K.el||[];
     const at=new Map(j.slots.map((s,i)=>[s.name,el[i]])),hex=(h,o)=>{const v=SPL.hex(h||"ffffffff"),q=o.c||v;return h2(q[0])+h2(q[1])+h2(q[2])+h2(v[3]*o.a)};
-    j.bones=j.bones.map((b,i)=>{if(i)return b;const o={...b};for(const [k,v,d] of [["rotation",B.r,0],["scaleX",B.sx,1],["scaleY",B.sy,1]])if(Math.abs(v-d)>1e-6)o[k]=r4(v);else delete o[k];return o});
+    j.bones=j.bones.map((b,i)=>{if(i)return b;const o={...b};for(const [k,v,d] of [["x",B.x,0],["y",B.y,0],["rotation",B.r,0],["scaleX",B.sx,1],["scaleY",B.sy,1]])if(Math.abs(v-d)>1e-6)o[k]=r4(v);else delete o[k];return o});
     j.slots=j.slots.map((s,i)=>el[i]?{...s,color:hex(s.color,el[i])}:s);
     j.animations=Object.fromEntries(Object.entries(j.animations).map(([n,A])=>[n,!A.slots?A:{...A,slots:Object.fromEntries(Object.entries(A.slots).map(([s,T])=>{const o=at.get(s);return[s,o&&T.rgba?{...T,rgba:T.rgba.map(k=>({...k,color:hex(k.color,o)}))}:T]}))}]));
     return j}
@@ -130,10 +130,10 @@ const Elements=(()=>{
   // exports wait for the shape that is still being computed
   async function ready(id){for(let i=0;i<20;i++){const E=FX[id]?.sp&&SPFX[FX[id].sp];if(!E?.el)return;use(id);sync(E);if(!E.el.wait)return;await E.el.wait.done}}
   // what is being computed: the names of the changed settings, and a dot next to each of them
-  function busy(E,text,p=0){let b=$("elBusy");if(!b){b=document.createElement("div");b.id="elBusy";b.hidden=true;b.setAttribute("role","status");b.append(document.createElement("span"),document.createElement("i"));$("view").append(b)}
+  function busy(E,text,p=0){let b=$("elBusy");if(!b){b=document.createElement("div");b.id="elBusy";b.setAttribute("role","status");b.append(document.createElement("span"),document.createElement("i"));$("view").append(b)}
     if(!text&&busyFor&&busyFor!==E)return;const mine=typeof cur!=="undefined"&&FX[cur].sp===E.m.id;busyFor=text?E:null;clearTimeout(busyT);
     if(mine)for(const r of document.querySelectorAll("[data-ek]"))r.classList.toggle("calc",!!text&&!!E.el.pend?.has(r.dataset.ek));document.querySelector(".el-now")?.classList.toggle("old",!!text&&mine);
-    if(!text||!mine){b.hidden=true;return}const d=E.el.wait,draft=d&&d.list.length;b.firstChild.textContent=text+(draft?": черновик, уточняю":": считаю");b.lastChild.style.width=p*100+"%";if(b.hidden)busyT=setTimeout(()=>{if(busyFor===E)b.hidden=false},250)}
+    if(!text||!mine){if(mine&&b.classList.contains("on")){b.lastChild.style.width="100%";busyT=setTimeout(()=>b.classList.remove("on"),350)}else b.classList.remove("on");return}const d=E.el.wait,draft=d&&d.list.length;b.firstChild.textContent=text+(draft?": черновик, уточняю":": считаю");b.lastChild.style.width=p*100+"%";if(!b.classList.contains("on"))busyT=setTimeout(()=>{if(busyFor===E)b.classList.add("on")},250)}
   // ----- load figures
   function use_(E,K){
     if(K.use)return K.use;const n=Math.max(2,Math.round(K.dur*60)),v=[];neutral(K,()=>{for(let f=0;f<n;f++){const st=SPL.pose(K,(f+.5)/n*K.dur);let V=0;K.slots.forEach((s,i)=>{const a=st.att[i]&&K.atts[i][st.att[i]];if(a&&st.col[i][3]>0)V+=a.type==="mesh"?a.nv:4});v.push(V)}});
@@ -172,12 +172,12 @@ const Elements=(()=>{
     ctx.stroke();ctx.fillStyle="rgba(255,51,85,"+fine+")";const r=Math.min(2.4*dpr,Math.max(.7,px*.003));for(let i=0;i<pts.length;i+=2)ctx.fillRect(pts[i]-r/2,pts[i+1]-r/2,r,r)}
   // ----- the drawing before the last change, small and next to the new one; press it to see it full size
   function before(E,s){
-    let b=$("elWas");const L=E?.el,w=L&&L.was;if(!w||!L.view){if(b)b.hidden=true;return}
+    let b=$("elWas");const L=E?.el,w=L&&L.was;if(!w||!L.view){if(b)b.classList.remove("on");return}
     if(!b){b=mkEl("div",{id:"elWas"});const see=mkEl("button",{type:"button",className:"see",title:"Нажмите и держите, чтобы увидеть крупно"},mkEl("canvas"),mkEl("span"),mkEl("small")),x=mkEl("button",{type:"button",className:"off",textContent:"×",title:"Убрать сравнение"});x.setAttribute("aria-label","Убрать сравнение");b.append(see,x);$("view").append(b);
       const now=()=>FX[cur]?.sp&&SPFX[FX[cur].sp]?.el,on=v=>{const L=now();if(L&&!!L.peek!==v){L.peek=v;b.classList.toggle("big",v);if(!PL.playing)window.paint?.()}};
       see.onpointerdown=e=>{e.stopPropagation();see.setPointerCapture?.(e.pointerId);on(true)};see.onpointerup=see.onpointercancel=see.onlostpointercapture=()=>on(false);see.oncontextmenu=e=>e.preventDefault();see.onkeydown=e=>{if(e.key===" "||e.key==="Enter"){e.preventDefault();on(true)}};see.onkeyup=see.onblur=()=>on(false);
-      x.onpointerdown=e=>e.stopPropagation();x.onclick=()=>{const L=now();if(L)L.was=L.edit=null;b.hidden=true}}
-    b.hidden=false;const see=b.firstChild;see.children[1].textContent=w.name;see.children[2].textContent=L.peek?"сейчас крупно: было "+w.from:"было "+w.from+", стало "+w.to;
+      x.onpointerdown=e=>e.stopPropagation();x.onclick=()=>{const L=now();if(L)L.was=L.edit=null;b.classList.remove("on")}}
+    if(!b.classList.contains("on"))requestAnimationFrame(()=>b.classList.add("on"));const see=b.firstChild;see.children[1].textContent=w.name;see.children[2].textContent=L.peek?"сейчас крупно: было "+w.from:"было "+w.from+", стало "+w.to;
     if(PL.playing&&++wasT%3&&w.drawn)return;w.drawn=true;
     const W=cv.width,H=cv.height,c=see.firstChild,[M,t]=L.view,B=L.cam,mx=(B[2]-B[0])*M[0]*.12,my=(B[3]-B[1])*M[0]*.12,x0=Math.max(0,M[0]*B[0]+M[4]-mx),y0=Math.max(0,M[3]*B[3]+M[5]-my),x1=Math.min(W,M[0]*B[2]+M[4]+mx),y1=Math.min(H,M[3]*B[1]+M[5]+my),iw=Math.max(1,x1-x0),ih=Math.max(1,y1-y0),k=Math.min(1,340/iw,260/ih),cw=Math.round(iw*k),ch=Math.round(ih*k);wasC=wasC||mk(W,H);if(wasC.width!==W||wasC.height!==H){wasC.width=W;wasC.height=H}if(c.width!==cw||c.height!==ch){c.width=cw;c.height=ch}
     const g=wasC.getContext("2d");g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,H);const snap=L.snap,K=lite(E,pick(L,w.F,t),w.state.common.detail,w.state.common.fps),tt=L.snap??t,N=[M[0],0,0,M[3],M[4],M[5]];L.snap=snap;
@@ -191,7 +191,7 @@ const Elements=(()=>{
     const lb=r.children[0],rg=r.children[1],nm=r.querySelector(".num"),n=(max-min)/step,big=Math.max(step,Math.round(n/40)*step);lb.textContent=name;lb.htmlFor=rg.id=id;for(const i of [rg,nm])Object.assign(i,{min,max,step});nm.setAttribute("aria-label",name);
     const get=()=>read(E.el.e,P.elem)[g][k],show=()=>{const v=get(),q=(v-min)/(max-min);rg.value=v;nm.value=fmt(v);rg.style.setProperty("--p",q*100+"%");rg.style.setProperty("--pn",q);r.classList.toggle("mod",Math.abs(v-def)>1e-9)};
     const set=v=>{if(!isFinite(v))return show();v=+Math.max(min,Math.min(max,v)).toFixed(3);if(v!==get())put(E,s=>{s[g][k]=v},g,k,name,fmt(get()),fmt(v));show()};
-    rg.oninput=()=>{E.el.drag=true;set(+rg.value)};rg.onchange=()=>{E.el.drag=false;E.el.edit=null};nm.onchange=()=>set(parseFloat(nm.value));r.querySelector(".dec").onclick=()=>set(get()-big);r.querySelector(".inc").onclick=()=>set(get()+big);r.querySelector(".rst").onclick=lb.ondblclick=()=>set(def);show();return r}
+    rg.oninput=()=>{E.el.drag=true;set(+rg.value)};rg.onchange=()=>{E.el.drag=false;E.el.edit=null};nm.onchange=()=>set(parseFloat(nm.value));r.querySelector(".dec").onclick=()=>set(get()-big);r.querySelector(".inc").onclick=()=>set(get()+big);r.querySelector(".rst").onclick=lb.ondblclick=()=>set(def);r.show=show;show();return r}
   // name, from and to describe the change for the comparison and for the "being computed" label
   function put(E,fn,g,k,name,from,to){
     const L=E.el,s=read(L.e,P.elem),now=performance.now();if(g&&k!=="detail"&&k!=="fps"){
@@ -200,18 +200,18 @@ const Elements=(()=>{
     fn(s);P.elem=write(L.e,s);changed()}
   const ramp=(R,u)=>{const x=u*3,i=Math.min(2,x|0),A=rgb(R[1+i]),B=rgb(R[2+i]);return"#"+A.map((v,k)=>h2(v+(B[k]-v)*(x-i))).join("")};
   function panel(host,layer){
-    const E=FX[P.fx].sp&&SPFX[FX[P.fx].sp],top=$("elTop");top.hidden=!E?.el;top.replaceChildren();if(!E?.el){if(busyFor)$("elBusy").hidden=true;return}
+    const E=FX[P.fx].sp&&SPFX[FX[P.fx].sp],top=$("elTop"),keep=top.E===E&&E?.el?[".el-now","#elGraph",".el-hint"].map(q=>top.querySelector(q)):[];top.hidden=!E?.el;top.replaceChildren();top.E=E;if(!E?.el){if(busyFor)$("elBusy").classList.remove("on");return}
     const e=E.el.e,s=read(e,P.elem),acc=(t,open,...k)=>{const d=mkEl("details",{className:"acc el-acc",open:t in ACC?ACC[t]:open});d.append(mkEl("summary",{textContent:t}),mkEl("div",{},...k));d.ontoggle=()=>{ACC[t]=d.open};return d};
     const sw=mkEl("div",{className:"el-sw"});sw.setAttribute("role","group");sw.setAttribute("aria-label","Показ сетки");["Эффект","С сеткой","Сетка"].forEach((t,i)=>{const b=mkEl("button",{type:"button",textContent:t});b.setAttribute("aria-pressed",wire===i);b.onclick=()=>{wire=i;[...sw.children].forEach((q,n)=>q.setAttribute("aria-pressed",n===i));if(!PL.playing)window.paint?.()};sw.append(b)});
-    top.append(row(E,"common",DETAIL),row(E,"common",FPS),mkEl("div",{className:"el-now"}),mkEl("canvas",{id:"elGraph"}),mkEl("p",{className:"el-hint"}),sw);
-    const pal=mkEl("div",{className:"el-pal"},...[["Свои",...[0,.33,.66,1].map(u=>e.colors.reduce((a,c)=>Math.abs(c[4]-u)<Math.abs(a[4]-u)?c:a)[2])],...RAMPS].map((R,n)=>{const i=mkEl("i");i.style.background="linear-gradient(135deg,"+R.slice(1).join()+")";return mkEl("button",{type:"button",onclick:()=>{put(E,s=>{for(const c of e.colors)s.colors[c[0]]=n?ramp(R,c[4]):c[2]},"colors","pal"+n,"Цвета","прежние",R[0]);buildPanel()}},i,R[0])}));
-    const cols=e.colors.map(c=>{const d=mkEl("div",{className:"line col"});d.innerHTML="<label></label><span class='colbox'><input type='color'><code></code></span>";const i=d.querySelector("input"),t=d.querySelector("code"),id="e_color_"+c[0];d.firstChild.textContent=c[1];d.firstChild.htmlFor=i.id=id;i.value=s.colors[c[0]];t.textContent=i.value.toUpperCase();i.oninput=()=>{t.textContent=i.value.toUpperCase();put(E,s=>{s.colors[c[0]]=i.value})};return d});
+    top.append(row(E,"common",DETAIL),row(E,"common",FPS),keep[0]||mkEl("div",{className:"el-now"}),keep[1]||mkEl("canvas",{id:"elGraph"}),keep[2]||mkEl("p",{className:"el-hint"}),sw);
+    const pal=mkEl("div",{className:"el-pal"},...[["Свои",...[0,.33,.66,1].map(u=>e.colors.reduce((a,c)=>Math.abs(c[4]-u)<Math.abs(a[4]-u)?c:a)[2])],...RAMPS].map((R,n)=>{const i=mkEl("i");i.style.background="linear-gradient(135deg,"+R.slice(1).join()+")";return mkEl("button",{type:"button",onclick:()=>{put(E,s=>{for(const c of e.colors)s.colors[c[0]]=n?ramp(R,c[4]):c[2]},"colors","pal"+n,"Цвета","прежние",R[0]);const now=read(e,P.elem).colors;for(const d of cols)d.show(now)}},i,R[0])}));
+    const cols=e.colors.map(c=>{const d=mkEl("div",{className:"line col"});d.innerHTML="<label></label><span class='colbox'><input type='color'><code></code></span>";const i=d.querySelector("input"),t=d.querySelector("code"),id="e_color_"+c[0];d.firstChild.textContent=c[1];d.firstChild.htmlFor=i.id=id;i.value=s.colors[c[0]];t.textContent=i.value.toUpperCase();i.oninput=()=>{t.textContent=i.value.toUpperCase();put(E,s=>{s.colors[c[0]]=i.value})};d.show=q=>{i.value=q[c[0]];t.textContent=i.value.toUpperCase()};return d});
     const yes=v=>v?"да":"нет",chk=(name,on,fn)=>{const i=mkEl("input",{type:"checkbox",checked:on}),d=mkEl("label",{className:"chk"},i,mkEl("span",{textContent:name}));i.onchange=()=>fn(i.checked);return d};
     const shape=[];if(e.text){const i=mkEl("input",{className:"txt el-word",maxLength:12,value:s.shape[e.text[0]],title:"Латиница, цифры и знаки: в этом шрифте нет русских букв"});i.setAttribute("aria-label",e.text[1]);i.oninput=()=>{const v=i.value.replace(/[^\x20-\x7e]/g,"");if(v!==i.value)i.value=v;if(v.trim())put(E,s=>{s.shape[e.text[0]]=v},"shape",e.text[0],"Надпись",read(e,P.elem).shape[e.text[0]],v)};shape.push(i)}
     for(const d of e.shape)shape.push(d[0]==="loop"?chk(d[1],!!s.shape.loop,on=>put(E,s=>{s.shape.loop=+on},"shape","loop",d[1],yes(!on),yes(on))):row(E,"shape",d));
-    const sd=e.shape.find(d=>d[0]==="seed");if(sd)shape.push(mkEl("button",{type:"button",className:"sec el-wide",textContent:"Другой рисунок",onclick:()=>{const v=1+Math.floor(Math.random()*sd[3]);put(E,s=>{s.shape.seed=v},"shape","seed",sd[1],read(e,P.elem).shape.seed,v);buildPanel()}}));
+    const sd=e.shape.find(d=>d[0]==="seed");if(sd)shape.push(mkEl("button",{type:"button",className:"sec el-wide",textContent:"Другой рисунок",onclick:()=>{const v=1+Math.floor(Math.random()*sd[3]);put(E,s=>{s.shape.seed=v},"shape","seed",sd[1],read(e,P.elem).shape.seed,v);shape.find(r=>r.dataset.ek==="seed").show()}}));
     const list=[acc("Форма",true,...shape),acc("Цвет",true,pal,...cols,...(e.glow?[row(E,"common",GLOW)]:[]))];
-    if(!e.screen)list.push(acc("Размер",true,...COMMON.map(c=>row(E,"common",c)),chk("Отразить по горизонтали",s.common.flip,on=>put(E,s=>{s.common.flip=on},"common","flip","Отразить",yes(!on),yes(on)))));
+    if(!e.screen)list.push(acc("Размер и положение",true,...COMMON.map(c=>row(E,"common",c)),chk("Отразить по горизонтали",s.common.flip,on=>put(E,s=>{s.common.flip=on},"common","flip","Отразить",yes(!on),yes(on)))));
     const first=layer?host.children[1]:host.firstChild;for(const d of list)host.insertBefore(d,first||null);if(E.el.pend)busy(E,label(E.el),.02);info(E);warm(E)}
   // one drawing ahead of time: the workers are ready when the first slider moves
   function warm(E){const L=E.el;if(L.warm||L.wait)return;L.warm=true;const v=defs(L.e).shape,T=times(L);setTimeout(()=>{for(const u of [.4,.6])if(!L.wait)Pool.draft(L.e,v,[T[Math.floor(T.length*u)]]).catch(e=>console.warn(e))},600)}

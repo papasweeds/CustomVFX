@@ -714,3 +714,14 @@ summary:hover::before{opacity:1}
  #delivery .xp-toggle svg{width:12px;height:12px}
 }
 #libExport .le-project{display:inline-flex;align-items:center;white-space:nowrap;background:var(--field);border-radius:14px;padding:0 10px;height:28px;text-decoration:none;color:var(--acc-tx,var(--acc));font-weight:600}
+
+/* my presets: an icon next to undo and redo, the list drops down */
+#preBox{position:relative;flex:none}
+#preBox>summary{position:relative;width:var(--h);padding:0;justify-content:center;color:var(--mut);border-radius:var(--r)}
+#preBox>summary:hover,#preBox[open]>summary{color:var(--tx)}#preBox[open]>summary{background:var(--hover)}
+#preBox>summary::before{content:none}
+#preBox>summary i{position:absolute;right:-1px;top:-1px;min-width:14px;height:14px;padding:0 3px;box-sizing:border-box;border-radius:7px;background:var(--acc);color:var(--acc-ink);font:600 9.5px/14px inherit;font-size:9.5px;line-height:14px;font-style:normal;text-align:center}
+#preBox>summary i:empty{display:none}
+.pre-pop{position:absolute;right:calc(-1*var(--h) - 4px);top:calc(100% + 8px);z-index:30;width:min(310px,calc(100vw - 24px));padding:10px 0;background:var(--panel);border:1px solid var(--b2);border-radius:14px;box-shadow:0 10px 30px #0008}
+.pre-pop>b{display:block;padding:0 12px 4px;font-size:12px}
+.pre-pop .duo{display:flex;flex-wrap:wrap;gap:6px;padding:4px 12px 0}.pre-pop .duo>*{flex:1 1 auto;padding:0 10px;margin:0;justify-content:center;font-size:12px}

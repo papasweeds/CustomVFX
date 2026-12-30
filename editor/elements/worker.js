@@ -16,7 +16,7 @@ function load(name) {
 self.onmessage = ({ data: q }) => {
   try {
     const E = EFFECTS.find(e => e.id === q.effect), P = load('par');
-    P.start(q.mode === 'all' ? null : q.mode, q.i, q.n, q.data, q.at, q.full ? 3.2 : E.rough, q.full);
+    P.start(q.mode === 'all' ? null : q.mode, q.i, q.n, q.data, q.at, q.mode !== 'draft' ? q.fine : q.full ? 3.2 : E.rough, q.full);
     const json = E.build(q.v, load), steps = P.steps(), out = P.out();
     if (q.mode === 'part') postMessage({ part: out });
     else { for (const s of Object.values(json.skins[0].attachments)) for (const a of Object.values(s)) delete a.edges; /* рисунок без шагов всегда считается целиком */ postMessage({ json, exact: q.mode !== 'draft' || !steps }) }
