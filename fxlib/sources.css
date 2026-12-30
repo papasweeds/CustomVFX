@@ -246,3 +246,20 @@
 #fxlib .fl-sub:first-child{margin-top:0}
 #fxlib .fl-sub i{font-style:normal;font-weight:400;font-size:11px;color:var(--mut)}
 #fxlib .fl-sub::after{content:"";flex:1;height:1px;background:var(--line)}
+
+/* films at the head of Custom_VFX */
+#fxlib .fl-films{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px;max-width:860px}
+#fxlib .fl-film{position:relative;display:block;padding:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--field);color:var(--tx);font:inherit;text-align:left;cursor:pointer}
+#fxlib .fl-film img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover}
+#fxlib .fl-film-go{position:absolute;left:12px;bottom:46px;display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 14px 0 10px;border-radius:999px;background:var(--acc);color:var(--acc-ink,#000);font-size:12.5px;font-weight:600}
+#fxlib .fl-film-go svg{width:16px;height:16px;fill:currentColor}
+#fxlib .fl-film-cap{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:36px;padding:0 12px;font-size:12.5px;font-weight:600}
+#fxlib .fl-film-cap i{font-style:normal;font-weight:400;color:var(--mut);font-variant-numeric:tabular-nums}
+#fxlib .fl-film:hover{border-color:var(--acc)}
+.fl-screen{padding:0;border:0;background:none;max-width:none;max-height:none;margin:auto;overflow:visible}
+.fl-screen::backdrop{background:rgba(6,8,14,.82)}
+.fl-screen video{display:block;width:min(94vw,calc(86dvh*16/9));aspect-ratio:16/9;border-radius:14px;background:#eef2fa}
+.fl-screen.tall video{width:min(94vw,calc(84dvh*9/16));aspect-ratio:9/16}
+.fl-screen-x{position:absolute;right:0;top:-44px;width:38px;height:38px;border:0;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;font:400 24px/1 system-ui;cursor:pointer}
+.fl-screen-x:hover{background:rgba(255,255,255,.3)}
+@media(max-width:600px){#fxlib .fl-films{grid-template-columns:1fr 1fr;gap:8px}#fxlib .fl-film{display:flex;flex-direction:column}#fxlib .fl-film-go{position:static;order:3;margin:0 10px 10px;justify-content:center;height:36px}#fxlib .fl-film-cap{align-items:flex-start;flex-direction:column;gap:2px;padding:8px 10px;flex:1}}

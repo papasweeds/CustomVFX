@@ -761,7 +761,34 @@
     const seen=new Set(),first=list.filter(p=>{const g=subOf(p);return !seen.has(g)&&seen.add(g)});
     return [...new Set([...first,...list])].slice(0,n);
   }
+  // Two short films open the Custom_VFX section. Nothing but the still is loaded until one is started.
+  const FILMS=[
+    ["custom-vfx","1:10",["Как менять эффекты","How to change the effects","Як змінювати ефекти"]],
+    ["ready-effect","0:44",["Секвенция или готовый эффект","Image sequence or a ready effect","Секвенція чи готовий ефект"]]];
+  function films(){
+    const row=el("div","fl-films");
+    for(const [id,time,names] of FILMS){
+      const b=el("button","fl-film"),img=el("img"),name=localized(names),watch=localized(["Смотреть","Watch","Дивитися"]);
+      b.type="button";b.setAttribute("aria-label",watch+": "+name+", "+time);
+      img.src="effects/film/"+id+".jpg";img.alt="";img.width=960;img.height=540;img.loading="lazy";
+      const play=el("span","fl-film-go",watch);play.insertAdjacentHTML("afterbegin","<svg viewBox='0 0 20 20' aria-hidden='true'><path d='M6 3.5v13l11-6.5z'/></svg>");
+      const cap=el("span","fl-film-cap",name);cap.append(el("i",null,time));
+      b.append(img,play,cap);b.onclick=()=>film(id,name);row.append(b);
+    }
+    return row;
+  }
+  function film(id,name){
+    hoverStop();menuOff();
+    const d=el("dialog","fl-screen"),v=el("video"),x=el("button","fl-screen-x"),tall=innerHeight>innerWidth;
+    d.setAttribute("aria-label",name);d.classList.toggle("tall",tall);
+    v.controls=v.autoplay=v.muted=v.playsInline=true;v.src="effects/film/"+id+"-"+(tall?"9x16":"16x9")+".mp4";
+    x.type="button";x.textContent="×";x.title=localized(["Закрыть","Close","Закрити"]);x.setAttribute("aria-label",x.title);
+    x.onclick=()=>d.close();d.onclick=e=>{if(e.target===d)d.close()};
+    d.onclose=()=>{v.pause();v.removeAttribute("src");v.load();d.remove()};
+    d.append(v,x);document.body.append(d);d.showModal();v.play().catch(()=>{});
+  }
   function grouped(grid,list,make){
+    if(!q.trim()&&!onlyFav&&!hiddenOnly)grid.append(films());
     for(const p of list)if(!subOf(p))grid.append(make(p));
     for(const g of EffectTypes.custom){
       const own=list.filter(p=>subOf(p)===g);if(!own.length)continue;

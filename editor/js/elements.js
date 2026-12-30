@@ -27,7 +27,7 @@ const Elements=(()=>{
       let v=o[g]&&o[g][k];if(typeof v!==typeof s[g][k])continue;
       if(g==="colors"){if(!/^#[0-9a-f]{6}$/i.test(v))continue}
       else if(typeof v==="number"){const r=R[g].find(q=>q[0]===k);if(!r||!isFinite(v))continue;v=Math.max(r[2],Math.min(r[3],v))}
-      else if(typeof v==="string")v=v.replace(/[^\x20-\x7e]/g,"").slice(0,12)||s[g][k];
+      else if(typeof v==="string")v=v.replace(/[^\x20-\x7eА-Яа-яЁёІіЇїЄєҐґ]/g,"").slice(0,12)||s[g][k];
       s[g][k]=v}
     return s}
   function write(e,s){const d=defs(e),o={};for(const g in d)for(const k in d[g])if(s[g][k]!==d[g][k])(o[g]=o[g]||{})[k]=s[g][k];return Object.keys(o).length?JSON.stringify(o):""}
