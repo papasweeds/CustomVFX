@@ -12,16 +12,18 @@ function at(D,q,t){if(typeof q==='function')return q(t);const T=D.t,n=T.length;i
 function lobe(D,l,t,g){const e=one(D,l,t,g);if(!D.join||D.lobes[l].smoke)return e;const N=e.A.length,O=new Float32Array(N).fill(-1);let any=0;for(let k=0;k<N&&!any;k++)if(e.A[k]>0)any=1;if(!any)return e;
  D.lobes.forEach((q,i)=>{if(i===l||q.smoke)return;const a=one(D,i,t,g).A;for(let k=0;k<N;k++)if(a[k]>O[k])O[k]=a[k];});
  for(let k=0;k<N;k++){const o=O[k]+.012;if(o>0)e.B[k]=Math.min(e.A[k]-.006,e.B[k]+D.join*Math.min(o,.075));}return e;}
-function one(D,l,t,g){const K=D.K||36,N=g.nx*g.ny,L=D.lobes[l],WX=new Float32Array(N),WY=new Float32Array(N),mA=new Float32Array(N),mB=new Float32Array(N),aA=new Float32Array(N),aB=new Float32Array(N);
+const SW={};function one(D,l,t,g){const K=D.K||36,N=g.nx*g.ny,L=D.lobes[l],WX=new Float32Array(N),WY=new Float32Array(N),mA=new Float32Array(N),mB=new Float32Array(N),aA=new Float32Array(N),aB=new Float32Array(N);
 /* рваный край: воздух сминает контур мелкими волнами, волны бегут вверх вместе с огнём */
  const ro=(D.rough===undefined?1:D.rough)*.017,ph=D.loop?t*2:t*1.7,TP=6.2831853;if(ro)for(let j=0;j<g.ny;j++)for(let i=0;i<g.nx;i++){const x=g.x+(i+.5)*g.px,y=g.y+(j+.5)*g.px,k=j*g.nx+i;
   WX[k]=ro*(Math.sin(y*17+x*7-ph*TP+l*2.1)+.75*Math.sin(y*31-x*19-ph*TP*2+l*4.7)+.35*Math.sin(x*47+y*11));WY[k]=ro*(Math.sin(x*19-y*6+ph*TP+l*3.3)+.75*Math.sin(x*29+y*23-ph*TP*2+l)+.35*Math.sin(y*43-x*13));}
 
  /* крупная живая волна (шар): край дыр плывёт и меняет форму; у самого контура шара волна гаснет */
  if(D.flow)for(let j=0;j<g.ny;j++)for(let i=0;i<g.nx;i++){const x=g.x+(i+.5)*g.px,y=g.y+(j+.5)*g.px,k=j*g.nx+i,q=D.flow*.050*cl(1.35-(x*x+y*y)*2.0,.10,1);WX[k]+=q*(Math.sin(y*7.5+x*2-TP*t)+.6*Math.sin(x*6-y*11+TP*t*2+1.3));WY[k]+=q*(Math.sin(x*8+y*3+TP*t+.7)+.6*Math.sin(x*13-y*5-TP*t*2));}
+  /* крупный плавный изгиб всего рисунка, едет назад вместе с потоком */
+ if(D.sway){/* изгиб один на все клубы рисунка: считаем его раз */const q=SW;if(q.D!==D||q.t!==t||q.g!==g){q.D=D;q.t=t;q.g=g;q.x=new Float32Array(N);q.y=new Float32Array(N);for(let j=0;j<g.ny;j++)for(let i=0;i<g.nx;i++){const k=j*g.nx+i,w=D.sway(g.x+(i+.5)*g.px,g.y+(j+.5)*g.px,t);q.x[k]=w[0];q.y[k]=w[1];}}for(let k=0;k<N;k++){WX[k]+=q.x[k];WY[k]+=q.y[k];}}
  const VX=(L.v||[]).map(q=>at(D,q,t));   // [x,y,радиус,угол]
  if(VX.length)for(let j=0;j<g.ny;j++)for(let i=0;i<g.nx;i++){const k=j*g.nx+i;let x=g.x+(i+.5)*g.px+WX[k],y=g.y+(j+.5)*g.px+WY[k];const x0=x,y0=y;for(const q of VX){const dx=x-q[0],dy=y-q[1],r2=(dx*dx+dy*dy)/(q[2]*q[2]+1e-6);if(r2>9)continue;const a=q[3]*Math.exp(-r2),c=Math.cos(a),s=Math.sin(a);x=q[0]+dx*c-dy*s;y=q[1]+dx*s+dy*c;}WX[k]+=x-x0;WY[k]+=y-y0;}
- const put=(q,A,B,sg)=>{const r=q[2],y=sg*q[6],R=Math.max(r,r+y);if(R<-.10)return;const s=Math.exp(cl(q[3],-1.1,1.1)),c=Math.cos(q[5]),n=Math.sin(q[5]),mg=VX.length?.16:D.flow?.10:.02,ext=mg+(R+6.2/K)*(Math.max(s,1/s)*(1+2*Math.abs(q[4])*.5)+.05);
+ const put=(q,A,B,sg)=>{const r=q[2],y=sg*q[6],R=Math.max(r,r+y);if(R<-.10)return;const s=Math.exp(cl(q[3],-1.1,1.1)),c=Math.cos(q[5]),n=Math.sin(q[5]),mg=D.sway?.45:VX.length?.16:D.flow?.10:.02,ext=mg+(R+6.2/K)*(Math.max(s,1/s)*(1+2*Math.abs(q[4])*.5)+.05);
   const i0=cl(Math.floor((q[0]-ext-g.x)/g.px),0,g.nx),i1=cl(Math.ceil((q[0]+ext-g.x)/g.px),0,g.nx),j0=cl(Math.floor((q[1]-ext-g.y)/g.px),0,g.ny),j1=cl(Math.ceil((q[1]+ext-g.y)/g.px),0,g.ny);
   for(let j=j0;j<j1;j++)for(let i=i0;i<i1;i++){const kk=j*g.nx+i,dx=g.x+(i+.5)*g.px-q[0]+WX[kk],dy=g.y+(j+.5)*g.px-q[1]+WY[kk],u=(dx*c+dy*n)/s,v=(dy*c-dx*n)*s+q[4]*2*u*u,d=Math.sqrt(u*u+v*v+1e-6),k=j*g.nx+i;if(d>R+7.2/K)continue;A[k]+=Math.exp(K*(r-d));B[k]+=Math.exp(K*(r+y-d));}};
  for(const q of L.m)put(at(D,q,t),mA,mB,-1);for(const q of L.a)put(at(D,q,t),aA,aB,1);
@@ -33,7 +35,7 @@ function one(D,l,t,g){const K=D.K||36,N=g.nx*g.ny,L=D.lobes[l],WX=new Float32Arr
  return{A,B};}
 /* то же, что lobe по всем клубам U с выбором большего, но каждый клуб считается только в своём прямоугольнике */
 let Z4=null;function union(D,U,t,g){const N=g.nx*g.ny,OA=new Float32Array(N).fill(-.5),OB=new Float32Array(N).fill(-.5);
- if(D.join||D.flow||(D.rough===undefined?1:D.rough)||U.some(l=>{const L=D.lobes[l];return L.v&&L.v.length||L.s||L.cool||L.e;})){let A=null,B=null;for(const l of U){const e=lobe(D,l,t,g);if(!A){A=e.A;B=e.B;}else for(let k=0;k<N;k++){if(e.A[k]>A[k])A[k]=e.A[k];if(e.B[k]>B[k])B[k]=e.B[k];}}return[A,B];}
+ if(D.join||D.flow||D.sway||(D.rough===undefined?1:D.rough)||U.some(l=>{const L=D.lobes[l];return L.v&&L.v.length||L.s||L.cool||L.e;})){let A=null,B=null;for(const l of U){const e=lobe(D,l,t,g);if(!A){A=e.A;B=e.B;}else for(let k=0;k<N;k++){if(e.A[k]>A[k])A[k]=e.A[k];if(e.B[k]>B[k])B[k]=e.B[k];}}return[A,B];}
  if(!Z4||Z4[0].length<N)Z4=[0,1,2,3].map(()=>new Float32Array(N));const[mA,mB,aA,aB]=Z4,K=D.K||36,nx=g.nx,px=g.px;
  const box=(q,sg)=>{const r=q[2],R=Math.max(r,r+sg*q[6]);if(R<-.10)return null;const s=Math.exp(cl(q[3],-1.1,1.1)),ext=.02+(R+6.2/K)*(Math.max(s,1/s)*(1+2*Math.abs(q[4])*.5)+.05);return[cl(Math.floor((q[0]-ext-g.x)/px),0,nx),cl(Math.floor((q[1]-ext-g.y)/px),0,g.ny),cl(Math.ceil((q[0]+ext-g.x)/px),0,nx),cl(Math.ceil((q[1]+ext-g.y)/px),0,g.ny),R,s];};
  const put=(q,b,A,B,sg,X)=>{const r=q[2],ey=Math.exp(K*sg*q[6]),c=Math.cos(q[5]),n=Math.sin(q[5]),s=b[5],lim=b[4]+7.2/K,l2=lim*lim,i0=Math.max(b[0],X[0]),i1=Math.min(b[2],X[2]),j0=Math.max(b[1],X[1]),j1=Math.min(b[3],X[3]),q4=q[4]*2;

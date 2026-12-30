@@ -28,10 +28,13 @@ const Elements=(()=>{
   // ----- the package: base skeleton plus versions made from it
   const NEUTRAL={size:1,w:1,h:1,rot:0,x:0,y:0,flip:false,glow:1};
   function wrap(E,json,K){
-    const e=E.el.e;K.names=json.slots.map(s=>s.name);K.json=json;K.camera=K.bounds=E.el.cam;
+    const e=E.el.e;K.names=json.slots.map(s=>s.name);K.json=json;K.camera=K.bounds=fit(E,json);
     K.role=json.slots.map(s=>{const c=e.colors.find(q=>q[3].test(s.name));return c?{k:c[0],d:rgb(c[2]),b:SPL.hex(s.color).slice(0,3)}:null});
     K.glows=json.slots.map(s=>!!(e.glow&&e.glow.test(s.name)));K.root=(json.bones[0].rotation||0);K.at=[json.bones[0].x||0,json.bones[0].y||0];K.span=[E.el.cam[2]-E.el.cam[0],E.el.cam[3]-E.el.cam[1]];
     Object.defineProperty(K,"raw",{get:()=>bake(E,K),configurable:true});return K}
+  // a shape setting that makes the drawing much bigger moves the camera away instead of cutting the drawing off
+  function fit(E,json){const c=E.el.cam,b=E.el.base;if(!E.el.e.fit||!b)return c;const z=json.skeleton.width/b.json.skeleton.width/1.04;if(!(z>1))return c;
+    const x=(c[0]+c[2])/2,y=(c[1]+c[3])/2,w=(c[2]-c[0])/2*z,h=(c[3]-c[1])/2*z;return[x-w,y-h,x+w,y+h]}
   function make(E,json){const K=SPL.parse(json);Object.assign(K.img,E.el.img);return wrap(E,json,K)}
   function attach(E,K){
     const j=K.rawFile||K.raw,{x=0,y=0,width,height}=j.skeleton,e=EFFECTS.find(q=>q.id===E.m.element);delete K.raw;
@@ -191,7 +194,7 @@ const Elements=(()=>{
       x.onpointerdown=e=>e.stopPropagation();x.onclick=()=>{const L=now();if(L)L.was=L.edit=null;b.classList.remove("on")}}
     if(!b.classList.contains("on"))requestAnimationFrame(()=>b.classList.add("on"));const see=b.firstChild;see.children[1].textContent=w.name;see.children[2].textContent=L.peek?"сейчас крупно: было "+w.from:"было "+w.from+", стало "+w.to;
     if(PL.playing&&++wasT%3&&w.drawn)return;w.drawn=true;
-    const W=cv.width,H=cv.height,c=see.firstChild,[M,t]=L.view,B=L.cam,mx=(B[2]-B[0])*M[0]*.12,my=(B[3]-B[1])*M[0]*.12,x0=Math.max(0,M[0]*B[0]+M[4]-mx),y0=Math.max(0,M[3]*B[3]+M[5]-my),x1=Math.min(W,M[0]*B[2]+M[4]+mx),y1=Math.min(H,M[3]*B[1]+M[5]+my),iw=Math.max(1,x1-x0),ih=Math.max(1,y1-y0),k=Math.min(1,340/iw,260/ih),cw=Math.round(iw*k),ch=Math.round(ih*k);wasC=wasC||mk(W,H);if(wasC.width!==W||wasC.height!==H){wasC.width=W;wasC.height=H}if(c.width!==cw||c.height!==ch){c.width=cw;c.height=ch}
+    const W=cv.width,H=cv.height,c=see.firstChild,[M,t,B]=L.view,mx=(B[2]-B[0])*M[0]*.12,my=(B[3]-B[1])*M[0]*.12,x0=Math.max(0,M[0]*B[0]+M[4]-mx),y0=Math.max(0,M[3]*B[3]+M[5]-my),x1=Math.min(W,M[0]*B[2]+M[4]+mx),y1=Math.min(H,M[3]*B[1]+M[5]+my),iw=Math.max(1,x1-x0),ih=Math.max(1,y1-y0),k=Math.min(1,340/iw,260/ih),cw=Math.round(iw*k),ch=Math.round(ih*k);wasC=wasC||mk(W,H);if(wasC.width!==W||wasC.height!==H){wasC.width=W;wasC.height=H}if(c.width!==cw||c.height!==ch){c.width=cw;c.height=ch}
     const g=wasC.getContext("2d");g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,H);const snap=L.snap,K=lite(E,pick(L,w.F,t),w.state.common.detail,w.state.common.fps),tt=L.snap??t,N=[M[0],0,0,M[3],M[4],M[5]];L.snap=snap;
     live(K,w.state.common,w.state.colors,L.e);if(!meshPreview.draw(g,K,tt,N))SPL.draw(g,K,tt,N,1);const x=c.getContext("2d");x.clearRect(0,0,cw,ch);x.imageSmoothingQuality="high";x.drawImage(wasC,x0,y0,iw,ih,0,0,cw,ch);
     if(K===E.K)live(K,L.state.common,L.state.colors,L.e)}

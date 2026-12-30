@@ -1,6 +1,7 @@
 /* Список эффектов страницы. Новый эффект это одна запись здесь, файлы его модели в src и готовый base/<id>.json (собирает tools/base.js).
    shape: настройки, которые меняют рисунок, их считает модель. [ключ, название, от, до, шаг, исходное, что меняется]
    colors: [ключ, название, цвет, какие слоты (по имени), место в палитре от тёмного 0 до светлого 1]
+   fit: если форма выросла, кадр отъезжает, чтобы она в него входила.
    build(v, need): v значения shape, need загружает модуль из src. heavy: считать в несколько потоков.
    glow: какие слоты это свечение. screen: переход на весь экран. */
 (function (G) {
@@ -14,6 +15,9 @@
   const fire = (id, name, shape, build) => ({ id, name, group: 'Огонь', heavy: 1, threads: 2, linked: 1, rough: /ring|frame/.test(id) ? 2.3 : 1.7, img: 'fireglow', glow: /^(glow|halo|rim_halo)_/, shape,
     colors: [['edge', 'Край и свечение', '#ff5a08', /^(rim_)?(glow_|halo_|edge)/, .2], ['tone1', 'Пламя', '#ff9612', /^(rim_)?tone_1/, .5], ['tone2', 'Жар', '#ffce2e', /^(rim_)?tone_2/, .7], ['core', 'Середина', '#fff4b4', /^(rim_)?core/, 1]],
     build: build || ((v, need) => need('fire/forms')[id.slice(5)](v)) });
+  // новые огни: у каждого свой модуль; спираль и разрез считаются рисунок за рисунком, поэтому делятся на все ядра
+  const fire2 = (id, name, shape, o) => ({ ...fire(id, name, shape, (v, need) => need('fire/' + id.slice(5))(v)), ...o });
+  const melt = burst[3], curl = burst[2], own = { threads: 0, linked: 0 };
   // эффекты партий 12–14
   const more = (m, kind) => (v, need) => { const j = need('fx2/' + m).make({ kind }, v).json, ev = EVENTS[kind]; if (ev) { j.events = { covered: {}, open: {} }; j.animations.play.events = [{ time: ev[0], name: 'covered' }, { time: ev[1], name: 'open' }] } return j };
   const EVENTS = { spiral: [.5417, .75], flash: [.2083, .4167], crescents: [.3333, .4583] };
@@ -46,6 +50,13 @@
     fire('fire-strip', 'Полоса огня', [['len', 'Длина полосы', .6, 1.6, .1, 1], ['tongue', 'Высота языков', .5, 1.5, .05, 1], ['fat', 'Ширина языков', .75, 1.3, .05, 1], ['sway', 'Колыхание', 0, 3, .1, 1], rim]),
     fire('fire-ring', 'Кольцо огня', [['radius', 'Радиус', .75, 1.3, .05, 1], ['tongues', 'Количество языков', 6, 12, 3, 9], ['tongue', 'Высота языков', .5, 1.4, .05, 1], ['lean', 'Наклон языков', -1.4, 1.6, .1, 1], ['band', 'Толщина обода', .6, 1.6, .05, 1], ['turns', 'Скорость вращения', -3, 3, 1, 1], rim]),
     fire('fire-frame', 'Рамка огня', [['width', 'Ширина рамки', .75, 1.35, .05, 1], ['height', 'Высота рамки', .75, 1.35, .05, 1], ['tongue', 'Высота языков', .5, 1.3, .05, 1], ['band', 'Толщина полосы', .7, 1.6, .05, 1], rim]),
+    fire2('fire-dash', 'Огненный рывок', [['len', 'Длина', .7, 1.4, .05, 1], ['thick', 'Толщина', .7, 1.4, .05, 1], ['bend', 'Изгиб пути', -1.4, 1.4, .1, 0], curl, melt, rim], { rough: 1.9 }),
+    fire2('fire-bowl', 'Огненная чаша', [['wide', 'Ширина чаши', .7, 1.4, .05, 1], ['tall', 'Высота языков', .7, 1.4, .05, 1], ['open', 'Раскрыть края', -1, 1.5, .1, 0], ['lean', 'Наклон вбок', -1.5, 1.5, .1, 0], curl, melt, rim], { rough: 1.9 }),
+    fire2('fire-jet', 'Огненная струя', [['len', 'Длина струи', .8, 1.4, .05, 1], ['tall', 'Высота волн', .7, 1.4, .05, 1], ['lean', 'Подъём струи', -1.5, 1.5, .1, 0], ['bend', 'Изгиб', -1.5, 1.5, .1, 0], curl, melt, rim], { rough: 2.1 }),
+    fire2('fire-spiral', 'Огненная спираль', [['band', 'Толщина завитков', .6, 1.4, .05, 1], ['rose', 'Размер розетки', .75, 1.15, .05, 1], ['spin', 'Вращение розетки', .2, 1.8, .1, 1], ['arcs', 'Светлые серпы', 0, 1.6, .1, 1], ['far', 'Отлёт серпов', .85, 1.3, .05, 1], rim], { ...own, glow: /^(crescent_)?(glow|halo)_/, rough: 1.8,
+      colors: [['edge', 'Край и свечение', '#ff5a08', /^(glow_|halo_|edge)/, .2], ['tone1', 'Пламя', '#ff9612', /^tone_1/, .5], ['tone2', 'Жар', '#ffce2e', /^tone_2/, .7], ['core', 'Середина', '#fff4b4', /^core/, 1], ['arc', 'Серпы', '#ffd27a', /^crescent_/, .85]] }),
+    fire2('fire-slash', 'Огненный разрез', [['radius', 'Радиус окружности, px', 300, 1100, 10, 500], ['thick', 'Толщина пламени', .6, 1.5, .05, 1], ['tail', 'Длина следа', .6, 1.4, .05, 1], ['smear', 'Смаз движения', 0, 1.6, .1, 1], rim], { ...own, fit: 1, build: (v, need) => need('fire/slash')({ ...v, radius: v.radius / 500 }), glow: /^(glow|halo|smear|streak)_/, rough: 1.8,
+      colors: [['edge', 'Край и свечение', '#e0220a', /^(glow_|halo_|smear_|edge|streak_wide)/, .2], ['tone1', 'Пламя', '#ff5a0e', /^tone_1/, .5], ['tone2', 'Жар', '#ffc42e', /^(tone_2|streak_[abc])/, .7], ['core', 'Середина', '#fff2a4', /^core/, 1]] }),
     { id: 'water-ring', name: 'Кольцо воды', group: 'Стихии', heavy: 1, threads: 2,
       colors: [['shade', 'Тень', '#0c5c64', /_shade$/, .1], ['body', 'Вода', '#52b8bd', /_body$/, .5], ['light', 'Блик', '#ffffff', /_light$/, 1]],
       shape: [['force', 'Сила всплеска', .7, 1.4, .05, 1], ['thickness', 'Толщина воды', .7, 1.4, .05, 1], ['aspect', 'Сплющить круг', .5, 1, .05, 1], ['lobes', 'Количество долей', 4, 7, 1, 5], ['holes', 'Количество дыр', 2, 4, 1, 3], ['tension', 'Держится вместе', .7, 1.4, .05, 1], ['hold', 'Задержка разрыва', .7, 1.4, .05, 1], seed(17)],
@@ -119,5 +130,5 @@
       build: more('batch11', 'crescents') }
   ];
   /* файлы, которые загружает поток */
-  G.SOURCES = ['par', 'fx/mass', 'fx/cloud', 'fx/spark', 'fx/nova', 'fx/flow', 'fx/screen', 'fx/batch2', 'fx/letters', 'fx/merge', 'fx/comic2', 'fx/bangers.json', 'el/rigfield', 'el/relight', 'el/strands', 'el/warp', 'el/rig', 'el/wring', 'el/orb', 'el/wind', 'fx2/cloud', 'fx2/flow', 'fx2/mass', 'fx2/merge', 'fx2/kit', 'fx2/batch8', 'fx2/batch9', 'fx2/batch10', 'fx2/batch11', 'fire/lobe', 'fire/mass_ref', 'fire/warp', 'fire/smooth', 'fire/line', 'fire/limit', 'fire/brig', 'fire/shot', 'fire/forms', 'fire/shot.json', 'fire/claw.json', 'fire/wave.json', 'fire/ground.json'];
+  G.SOURCES = ['par', 'fx/mass', 'fx/cloud', 'fx/spark', 'fx/nova', 'fx/flow', 'fx/screen', 'fx/batch2', 'fx/letters', 'fx/merge', 'fx/comic2', 'fx/bangers.json', 'el/rigfield', 'el/relight', 'el/strands', 'el/warp', 'el/rig', 'el/wring', 'el/orb', 'el/wind', 'fx2/cloud', 'fx2/flow', 'fx2/mass', 'fx2/merge', 'fx2/kit', 'fx2/batch8', 'fx2/batch9', 'fx2/batch10', 'fx2/batch11', 'fire/lobe', 'fire/mass_ref', 'fire/warp', 'fire/smooth', 'fire/line', 'fire/limit', 'fire/brig', 'fire/shot', 'fire/forms', 'fire/kit', 'fire/dash', 'fire/bowl', 'fire/jet', 'fire/spiral', 'fire/slash', 'fire/shot.json', 'fire/claw.json', 'fire/wave.json', 'fire/ground.json'];
 })(typeof window !== 'undefined' ? window : typeof self !== 'undefined' ? self : globalThis);

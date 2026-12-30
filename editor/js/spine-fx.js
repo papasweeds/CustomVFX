@@ -4,7 +4,7 @@
 const SPFX={};
 function registerSp(m,local){
   const id="s_"+m.id,E=SPFX[m.id]={m,state:local?2:0,K:local||null,poster:null,err:null};
-  FX[id]={sp:m.id,grp:m.group||"ui",poster:m.poster??0.4,name:m.name,preset:{sp:m.id,pad:90,soft:14,kOnly:true,kT:1,kSize:1,kGlow:0,kPause:0,kC1:"#3aa0ff",spTint:0,spX:0,spY:0,spBehind:false,spEd:"",...(m.element?{elem:"",pad:20,scale:1,fps:/fire_ring/.test(m.id)?20:/fire|spiral/.test(m.id)?30:/dust|water|flash/.test(m.id)?48:24}:{})}};
+  FX[id]={sp:m.id,grp:m.group||"ui",poster:m.poster??0.4,name:m.name,preset:{sp:m.id,pad:90,soft:14,kOnly:true,kT:1,kSize:1,kGlow:0,kPause:0,kC1:"#3aa0ff",spTint:0,spX:0,spY:0,spBehind:false,spEd:"",...(m.element?{elem:"",pad:20,scale:1,fps:/fire_ring/.test(m.id)?20:/fire_(spiral|slash)/.test(m.id)?24:/fire|spiral/.test(m.id)?30:/dust|water|flash/.test(m.id)?48:24}:{})}};
   if(m.packed){
     const lang=()=>{try{return JSON.parse(localStorage.getItem("cvfx.prefs.v1")||"{}").lang}catch{}};
     FX[id].name=m.labels?.[({en:1,uk:2})[lang()]||0]||m.name;
@@ -182,7 +182,7 @@ function renderSp(ctx,t,s,fw,fh,preview){
     const L=layer("SP",fw,fh);L.imageSmoothingEnabled=true;
     const M=[k,0,0,-k,X+ox-k*cx,Y+oy+k*cy],time=E.el?.snap??Math.min(te,ED);
     if(!preview?.(L,K,time,M,guide))SPL.draw(L,K,time,M,1,guide);
-    if(E.el){E.el.view=[M,time];if(E.m.screen){const a=Math.round(M[0]*b[0]+M[4]),z=Math.round(M[0]*b[2]+M[4]),u=Math.round(M[3]*b[3]+M[5]),d=Math.round(M[3]*b[1]+M[5]);L.setTransform(1,0,0,1,0,0);L.clearRect(0,0,a,fh);L.clearRect(z,0,fw-z,fh);L.clearRect(0,0,fw,u);L.clearRect(0,d,fw,fh-d)}}
+    if(E.el){E.el.view=[M,time,b];if(E.m.screen){const a=Math.round(M[0]*b[0]+M[4]),z=Math.round(M[0]*b[2]+M[4]),u=Math.round(M[3]*b[3]+M[5]),d=Math.round(M[3]*b[1]+M[5]);L.setTransform(1,0,0,1,0,0);L.clearRect(0,0,a,fh);L.clearRect(z,0,fw-z,fh);L.clearRect(0,0,fw,u);L.clearRect(0,d,fw,fh-d)}}
     if(P.spTint>0){const T=layer("SPT",fw,fh);T.drawImage(L.canvas,0,0);T.globalCompositeOperation="color";T.fillStyle=P.kC1;T.fillRect(0,0,fw,fh);T.globalCompositeOperation="destination-in";T.drawImage(L.canvas,0,0);
       L.globalCompositeOperation="source-atop";L.globalAlpha=Math.min(1,P.spTint);L.drawImage(T.canvas,0,0);L.globalAlpha=1;L.globalCompositeOperation="source-over"}
     ctx.setTransform(1,0,0,1,0,0);
