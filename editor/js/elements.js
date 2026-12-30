@@ -7,6 +7,7 @@ const Elements=(()=>{
   const COMMON=[["size","Размер",.3,2,.05,1],["w","Ширина",.5,2,.05,1],["h","Высота",.5,2,.05,1],["rot","Поворот, °",-180,180,1,0],["x","Сдвиг по горизонтали, %",-60,60,1,0],["y","Сдвиг по вертикали, %",-60,60,1,0]];
   // the line a round effect stands on: a circle or a frame with rounded corners. EFFECTS.round is the radius of the circle
   const FRAME=[["fw","Ширина рамки",.6,2,.05,1],["fh","Высота рамки",.6,2,.05,1],["fr","Скругление углов, %",8,100,1,100]],FORMS=[["Круг",1,1,100],["Квадрат",1,1,25],["Широкая",1.5,1,25],["Высокая",1,1.4,25]];
+  const WORDS=["BOOM!","BANG!","WHAM!","POW!","БАБАХ!","ВЖУХ!"];
   const framed=(e,c)=>!!e.round&&(c.fw!==1||c.fh!==1||c.fr!==100);
   // the interface language: ui.js keeps the words, {a} is filled in here
   const T_=(s,o)=>{let q=window.tr?window.tr(String(s)):String(s);for(const k in o||{})q=q.replace("{"+k+"}",()=>o[k]);return q};
@@ -97,11 +98,12 @@ const Elements=(()=>{
       const K=make(E,j);if(F.framed)K.camera=K.bounds=F.camera;K.dur=F.dur;K.anims.forEach((a,i)=>a.dur=F.anims[i].dur);F.lite.set(key,K)}
     return F.lite.get(key)}
   // the same drawing along a frame: baked from the finished skeleton, so it needs no new shape
-  function bent(E,F,c){
+  // while its slider moves only the moment on screen is baked (quick), the whole animation follows when the slider rests
+  function bent(E,F,c,quick){
     const e=E.el.e;if(!framed(e,c))return F;F.bent=F.bent||new Map();const key=[c.fw,c.fh,c.fr].join("/");
-    if(!F.bent.has(key)){if(F.bent.size>(F.draft?0:3))F.bent.delete(F.bent.keys().next().value);
-      let at=-1,st=null;const j=neutral(F,()=>Bend.make(F.json,{R:e.round,w:c.fw,h:c.fh,round:c.fr/100,root:{r:F.root,x:F.at[0],y:F.at[1]},dur:F.dur,verts:(t,i)=>{if(t!==at){st=SPL.pose(F,t);at=t}return st.att[i]&&SPL.verts(F,i,st)}})),K=make(E,j);
-      K.dur=F.dur;K.anims.forEach((a,i)=>{if(F.anims[i])a.dur=F.anims[i].dur});K.draft=F.draft;K.framed=true;const b=K.camera,x=Math.max(0,c.fw-1)*e.round,y=Math.max(0,c.fh-1)*e.round;K.camera=K.bounds=[b[0]-x,b[1]-y,b[2]+x,b[3]+y];F.bent.set(key,K)}
+    if(!F.bent.has(key)){const only=quick&&!F.draft?quick:undefined;if(only!==undefined&&F.quick?.key===key+only)return F.quick.K;if(only===undefined&&F.bent.size>(F.draft?0:3))F.bent.delete(F.bent.keys().next().value);
+      let at=-1,st=null;const j=neutral(F,()=>Bend.make(F.json,{R:e.round,w:c.fw,h:c.fh,round:c.fr/100,root:{r:F.root,x:F.at[0],y:F.at[1]},dur:F.dur,only,verts:(t,i)=>{if(t!==at){st=SPL.pose(F,t);at=t}return st.att[i]&&SPL.verts(F,i,st)}})),K=make(E,j);
+      K.dur=F.dur;K.anims.forEach((a,i)=>{if(F.anims[i])a.dur=F.anims[i].dur});K.draft=F.draft;K.framed=true;const b=K.camera,x=Math.max(0,c.fw-1)*e.round,y=Math.max(0,c.fh-1)*e.round;K.camera=K.bounds=[b[0]-x,b[1]-y,b[2]+x,b[3]+y];if(only!==undefined){K.draft=true;F.quick={key:key+only,K};return K}F.quick=null;F.bent.set(key,K)}
     return F.bent.get(key)}
   // ----- called before every build and draw of the effect: picks the skeleton for the settings in P.
   // te is the time to draw; while a shape is being computed it snaps to the nearest drawing that is ready (L.snap)
@@ -112,7 +114,7 @@ const Elements=(()=>{
     if(F){if(L.wait)drop(E);if(shape&&L.shown!==F){L.shapes.delete(shape);L.shapes.set(shape,F)}L.shown=F}
     else{want(E,shape,s.shape);F=L.shown||L.base}
     if(L.peek&&L.was){F=L.was.F;s=L.was.state}
-    const V=bent(E,pick(L,F,te),s.common),K=lite(E,V,s.common.detail,s.common.fps);live(K,s.common,s.colors,L.e);
+    const V=bent(E,pick(L,F,te),s.common,L.quick&&L.hold!=null&&!L.peek?Math.max(1e-3,L.hold):0),K=lite(E,V,s.common.detail,s.common.fps);live(K,s.common,s.colors,L.e);
     if(E.K!==K){E.K=K;E.ed=null;E.edSrc=null;if(!F.list){for(const k in FX)if(FX[k].sp===E.m.id)CTX[k].dirty=true;if(typeof cur!=="undefined"&&CTX[cur]&&FX[cur].sp===E.m.id)info(E)}}
     if(!F.list)L.full=F}
   // a draft is a list of small skeletons, each good for a few moments
@@ -127,6 +129,7 @@ const Elements=(()=>{
     const L=E.el;if(L.hold!=null)return;const D=L.base.dur,kT=P.kT||1;let t=Math.min(D-1e-3,rt(PL.t)/kT);
     if(PL.playing&&!(P.reverse&&!S.loop)){const v=use_(E,L.base).v,m=Math.max(...v),i=Math.min(v.length-1,Math.floor(t*60));if(v[i]<m*.5)t=(v.indexOf(m)+.5)/60;L.holdPL=t*kT}else L.holdPL=PL.t;
     L.hold=t}
+  function settle(E,go=true){const L=E.el;clearTimeout(L.quickT);if(!L.quick)return;L.quick=false;if(!L.wait)L.hold=null;if(go)fresh(E)}
   function drop(E){const L=E.el,w=L.wait;clearTimeout(L.timer);L.wait=null;L.hold=null;Pool.stop();busy(E,"");w.ok()}
   // the newest shape: one drawing at once, then the rest of the draft, then the exact meshes in the background
   function want(E,key,v){
@@ -155,7 +158,7 @@ const Elements=(()=>{
     if(mine){L.wait=null;L.pend=null;clearTimeout(L.timer);busy(E,"");const h=L.hold;setTimeout(()=>{if(L.hold===h&&!L.wait)L.hold=null},L.e.heavy?0:500);w.ok();fresh(E)}}
   function fresh(E){for(const k in FX)if(FX[k].sp===E.m.id)CTX[k].dirty=CTX[k].poster=true;if(typeof cur!=="undefined"&&FX[cur].sp===E.m.id){ensure(cur);stats();redraw(E)}}
   // exports wait for the shape that is still being computed
-  async function ready(id){for(let i=0;i<20;i++){const E=FX[id]?.sp&&SPFX[FX[id].sp];if(!E?.el)return;use(id);sync(E);if(!E.el.wait)return;await E.el.wait.done}}
+  async function ready(id){for(let i=0;i<20;i++){const E=FX[id]?.sp&&SPFX[FX[id].sp];if(!E?.el)return;settle(E,false);use(id);sync(E);if(!E.el.wait)return;await E.el.wait.done}}
   // what is being computed: the names of the changed settings, and a dot next to each of them
   function busy(E,text,p=0){let b=$("elBusy");if(!b){b=document.createElement("div");b.id="elBusy";b.setAttribute("role","status");b.append(document.createElement("span"),document.createElement("i"));$("view").append(b)}
     if(!text&&busyFor&&busyFor!==E)return;const mine=typeof cur!=="undefined"&&FX[cur].sp===E.m.id;busyFor=text?E:null;clearTimeout(busyT);
@@ -223,7 +226,8 @@ const Elements=(()=>{
   function put(E,fn,g,k,name,from,to){
     const L=E.el,s=read(L.e,P.elem),now=performance.now();if(g&&k!=="detail"&&k!=="fps"){
       if(!L.edit||L.edit.k!==k||!L.drag&&now-L.edit.t>900){L.was={F:L.shown||L.base,state:read(L.e,P.elem),name,from};L.edit={k}}
-      L.edit.t=now;L.was.to=to;L.was.drawn=false;if(g==="shape"){freeze(E);(L.pend=L.pend||new Map()).set(k,name)}}
+      L.edit.t=now;L.was.to=to;L.was.drawn=false;if(g==="shape"){freeze(E);(L.pend=L.pend||new Map()).set(k,name)}
+      else if(L.e.round&&(k==="form"||FRAME.some(d=>d[0]===k))){freeze(E);L.quick=true;clearTimeout(L.quickT);L.quickT=setTimeout(()=>settle(E),260)}}
     fn(s);P.elem=write(L.e,s);changed()}
   const ramp=(R,u)=>{const x=u*3,i=Math.min(2,x|0),A=rgb(R[1+i]),B=rgb(R[2+i]);return"#"+A.map((v,k)=>h2(v+(B[k]-v)*(x-i))).join("")};
   function panel(host,layer){
@@ -236,7 +240,7 @@ const Elements=(()=>{
     const pal=mkEl("div",{className:"el-pal"},...[["Свои",...[0,.33,.66,1].map(u=>e.colors.reduce((a,c)=>Math.abs(c[4]-u)<Math.abs(a[4]-u)?c:a)[2])],...RAMPS].map((R,n)=>{const i=mkEl("i");i.style.background="linear-gradient(135deg,"+R.slice(1).join()+")";return mkEl("button",{type:"button",onclick:()=>{put(E,s=>{for(const c of e.colors)s.colors[c[0]]=n?ramp(R,c[4]):c[2]},"colors","pal"+n,"Цвета","прежние",R[0]);const now=read(e,P.elem).colors;for(const d of cols)d.show(now)}},i,R[0])}));
     const cols=e.colors.map(c=>{const d=mkEl("div",{className:"line col"});d.innerHTML="<label></label><span class='colbox'><input type='color'><code></code></span>";const i=d.querySelector("input"),t=d.querySelector("code"),id="e_color_"+c[0];d.firstChild.textContent=c[1];d.firstChild.htmlFor=i.id=id;i.value=s.colors[c[0]];t.textContent=i.value.toUpperCase();i.oninput=()=>{t.textContent=i.value.toUpperCase();put(E,s=>{s.colors[c[0]]=i.value})};d.show=q=>{i.value=q[c[0]];t.textContent=i.value.toUpperCase()};return d});
     const yes=v=>v?"да":"нет",chk=(name,on,fn)=>{const i=mkEl("input",{type:"checkbox",checked:on}),d=mkEl("label",{className:"chk"},i,mkEl("span",{textContent:name}));i.onchange=()=>fn(i.checked);return d};
-    const shape=[];if(e.text){const i=mkEl("input",{className:"txt el-word",maxLength:12,value:s.shape[e.text[0]],title:"Латиница, цифры и знаки: в этом шрифте нет русских букв"});i.setAttribute("aria-label",e.text[1]);i.oninput=()=>{const v=i.value.replace(/[^\x20-\x7e]/g,"");if(v!==i.value)i.value=v;if(v.trim())put(E,s=>{s.shape[e.text[0]]=v},"shape",e.text[0],"Надпись",read(e,P.elem).shape[e.text[0]],v)};shape.push(i)}
+    const shape=[];if(e.text){const i=mkEl("input",{className:"txt el-word",maxLength:12,value:s.shape[e.text[0]],title:"Своё слово, до 12 букв: русские, украинские или латиница"});i.setAttribute("aria-label",e.text[1]);i.oninput=()=>{const v=i.value.replace(/[^\x20-\x7eА-Яа-яЁёІіЇїЄєҐґ]/g,"");if(v!==i.value)i.value=v;if(v.trim())put(E,s=>{s.shape[e.text[0]]=v},"shape",e.text[0],"Надпись",read(e,P.elem).shape[e.text[0]],v)};const ws=mkEl("div",{className:"el-sw el-words"},...WORDS.map(w=>mkEl("button",{type:"button",textContent:w,onclick:()=>{i.value=w;i.oninput()}})));ws.setAttribute("role","group");ws.setAttribute("aria-label","Готовые слова");const lb=mkEl("label",{className:"el-wl",textContent:"Своё слово"});lb.htmlFor=i.id="e_word";i.placeholder="Впишите слово";shape.push(lb,i,ws)}
     for(const d of e.shape)shape.push(d[0]==="loop"?chk(d[1],!!s.shape.loop,on=>put(E,s=>{s.shape.loop=+on},"shape","loop",d[1],yes(!on),yes(on))):row(E,"shape",d));
     const sd=e.shape.find(d=>d[0]==="seed");if(sd)shape.push(mkEl("button",{type:"button",className:"sec el-wide",textContent:"Другой рисунок",onclick:()=>{const v=1+Math.floor(Math.random()*sd[3]);put(E,s=>{s.shape.seed=v},"shape","seed",sd[1],read(e,P.elem).shape.seed,v);shape.find(r=>r.dataset.ek==="seed").show()}}));
     const list=[acc("Форма",true,...shape),acc("Цвет",true,pal,...cols,...(e.glow?[row(E,"common",GLOW)]:[]))];

@@ -56,3 +56,7 @@
 @media(max-width:860px){#elWas{left:6px;top:6px;width:31%}#elWas canvas{max-height:84px}#elBusy{right:6px;top:6px;font-size:11px}#elWas span,#elWas small{font-size:10px}}
 .el-fr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:8px;align-items:center;font-size:11.5px;color:var(--mut)}.el-fr[hidden]{display:none}
 #elTop .el-rig{margin:0 -12px;min-height:30px}
+.el-wl{display:block;margin:4px 12px 0;font-size:12px;font-weight:600}
+.el-word{font-size:15px;font-weight:600;letter-spacing:.02em}
+.el-words,.el-forms{flex-wrap:wrap;margin:2px 12px 8px}.el-words button{flex:1 0 28%}.el-forms button{flex:1 0 40%}
+@media(max-width:860px){.el-word{min-height:40px;font-size:16px}}
