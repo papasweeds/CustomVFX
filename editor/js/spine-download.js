@@ -8,10 +8,10 @@ const SpineDownload=(()=>{
     component:false,background:"#101116"};
   const ids={mode:"spmode",pma:"sppma",version:"spver"},field=k=>$(ids[k]||"xp-"+k);
   let opt={...defaults},local=false,clipKey="",group="spine";
-  const groups={spine:["project","json","binary"],preview:["html","atlas","gif","video"],assets:["sheet","particles","dev"]};
+  const groups={spine:["project","json","binary"],preview:["html","atlas","gif","video"],assets:["sheet","frames","particles","dev"]};
   const saved={spine:"project",preview:"html",assets:"sheet"};
   const formats={project:t("Проект","Project","Проєкт"),json:"JSON",binary:"Binary",html:"HTML",atlas:t("Атлас","Atlas","Атлас"),gif:"GIF",video:t("Видео","Video","Відео"),
-    sheet:t("Лист","Sheet","Аркуш"),particles:t("Частицы","Particles","Частинки"),dev:t("Пакет","Bundle","Пакет")};
+    sheet:t("Лист","Sheet","Аркуш"),frames:t("PNG-кадры","PNG frames","PNG-кадри"),particles:t("Частицы","Particles","Частинки"),dev:t("Пакет","Bundle","Пакет")};
   function select(type){
     clearAtlasView();
     opt.type=type;
@@ -143,11 +143,11 @@ const SpineDownload=(()=>{
       const b=document.createElement("button");b.textContent=label;b.dataset.type=type;
       b.onclick=()=>select(type);$("xp-formats").append(b);
     }
-    window.exportFileName=()=>["sheet","gif","video","particles"].includes(opt.type)?clean(field("file").value):"";
+    window.exportFileName=()=>["sheet","frames","gif","video","particles"].includes(opt.type)?clean(field("file").value):"";
     $("ex_spine").onclick=()=>{
       clearAtlasView();
       const type=opt.type;
-      if(["sheet","gif","video","particles","dev"].includes(type))return $("ex_"+(type==="particles"?"json":type)).click();
+      if(["sheet","frames","gif","video","particles","dev"].includes(type))return $("ex_"+(type==="particles"?"json":type)).click();
       if(type==="atlas")return run(previewAtlas,formats.atlas);
       run(download,type==="project"?(local||catalog(cur)?formats.project:kitLabel()):type==="html"?"HTML":type==="binary"?"Spine Binary":"Spine JSON");
     };
@@ -178,7 +178,7 @@ const SpineDownload=(()=>{
     const data=group==="spine",canRaw=FX[cur]?.raw&&!FX[cur]?.sp&&!revOn();
     if(opt.type==="particles"&&!canRaw)opt.type=saved.assets="sheet";
     const type=opt.type,html=type==="html",project=type==="project",binary=type==="binary",bundle=type==="dev",
-      sheet=type==="sheet",gif=type==="gif",frames=sheet||gif||type==="video"||bundle,
+      sheet=type==="sheet",gif=type==="gif",png1=type==="frames",frames=sheet||png1||gif||type==="video"||bundle,
       pack=type==="atlas"||project||html||bundle||data&&opt.mode==="engine";
     const sp=SPFX[FX[cur]?.sp],names=Object.keys(sp?.K?.raw?.animations||{});
     const signature=JSON.stringify([cur,...names]);
@@ -202,7 +202,7 @@ const SpineDownload=(()=>{
     $("smooth").closest("label").hidden=!frames;
     const png=$("png8").closest("label"),pngTarget=pack&&!bundle?$("xp-edges"):$("frame-options");
     if(png.parentElement!==pngTarget)pngTarget.append(png);
-    png.hidden=!sheet&&!bundle&&(!pack||opt.format!=="png");
+    png.hidden=!sheet&&!png1&&!bundle&&(!pack||opt.format!=="png");
     $("wgt").hidden=!sheet&&!bundle;
     if($("wgt").parentElement!==$("info-label").parentElement)$("info-label").after($("wgt"));
     $("spnote").hidden=sheet;
@@ -262,7 +262,7 @@ const SpineDownload=(()=>{
     card.disabled=need&&!local;
     card.setAttribute("aria-describedby",need?"xp-local":"msg");
     card.querySelector("b").textContent=type==="atlas"?$("xp-look").textContent:kit?kitLabel():project&&ready?t("Скачать .spine","Download .spine","Завантажити .spine"):project?t("Собрать проект","Build project","Зібрати проєкт"):t("Скачать","Download","Завантажити");
-    card.querySelector("small").textContent=type==="atlas"?"":project||bundle||sheet||data&&opt.mode!=="raw"?".zip":html?".html":binary?".skel":gif?".gif":type==="video"?"MP4 / WebM":".json";
+    card.querySelector("small").textContent=type==="atlas"?"":project||bundle||sheet||png1||data&&opt.mode!=="raw"?".zip":html?".html":binary?".skel":gif?".gif":type==="video"?"MP4 / WebM":".json";
     if(need&&!local){
       card.querySelector("b").textContent=t("Нужен локальный Spine","Local Spine required","Потрібен локальний Spine");
       card.querySelector("small").textContent="";

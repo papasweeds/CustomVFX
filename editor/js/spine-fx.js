@@ -4,7 +4,7 @@
 const SPFX={};
 function registerSp(m,local){
   const id="s_"+m.id,E=SPFX[m.id]={m,state:local?2:0,K:local||null,poster:null,err:null};
-  FX[id]={sp:m.id,grp:m.group||"ui",poster:m.poster??0.4,name:m.name,preset:{sp:m.id,pad:90,soft:14,kOnly:true,kT:1,kSize:1,kGlow:0,kPause:0,kC1:"#3aa0ff",spTint:0,spX:0,spY:0,spBehind:false,spEd:"",...(m.element?{elem:"",pad:20,scale:1}:{})}};
+  FX[id]={sp:m.id,grp:m.group||"ui",poster:m.poster??0.4,name:m.name,preset:{sp:m.id,pad:90,soft:14,kOnly:true,kT:1,kSize:1,kGlow:0,kPause:0,kC1:"#3aa0ff",spTint:0,spX:0,spY:0,spBehind:false,spEd:"",...(m.element?{elem:"",pad:20,scale:1,fps:/fire_ring/.test(m.id)?20:/fire|spiral/.test(m.id)?30:/dust|water|flash/.test(m.id)?48:24}:{})}};
   if(m.packed){
     const lang=()=>{try{return JSON.parse(localStorage.getItem("cvfx.prefs.v1")||"{}").lang}catch{}};
     FX[id].name=m.labels?.[({en:1,uk:2})[lang()]||0]||m.name;

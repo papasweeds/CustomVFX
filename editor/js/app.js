@@ -999,6 +999,8 @@ function gifWork(frames,w,h,delay,ncol,onp){return new Promise((res,rej)=>{let w
 async function renderFrames(what,each){const L=sheetLayout(),c=mk(L.fw,L.fh),x=c.getContext("2d",{willReadFrequently:true}),frames=[];
   if(L.fw*L.fh*L.n>90e6)throw new Error("Слишком много пикселей — уменьшите Scale или FPS");
   for(let i=0;i<L.n;i++){use(cur);x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,L.fw,L.fh);render(x,rt(frameT(i)),P.scale);frames.push(each?await each(c):x.getImageData(0,0,L.fw,L.fh).data);say(what+": кадр "+(i+1)+" из "+L.n);await nextFrame()}return{L,frames}}
+// the finished frames, post-effects included, as separate PNG files of one size
+$("ex_frames").onclick=()=>run(async()=>{const n=outName(),{frames}=await renderFrames("PNG",outPng);await save(zip(frames.map((data,i)=>({name:n+"_"+String(i).padStart(3,"0")+".png",data}))),n+"_png.zip")},"PNG-кадры");
 // a GIF frame lasts a whole number of hundredths of a second, so frames are drawn at the rate the GIF really plays (24 fps → 25, 15 fps → 14.3) to keep the length right
 function gifRate(fps){const d=Math.max(2,Math.round(100/fps));return{d,fps:100/d}}
 $("ex_gif").onclick=()=>run(async()=>{const ncol=parseInt(P.gifColors)||128,kf=P.fps,r=gifRate(kf);P.fps=r.fps;let L,frames;try{({L,frames}=await renderFrames("GIF"))}finally{P.fps=kf}

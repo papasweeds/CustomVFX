@@ -5,15 +5,15 @@ const R=require('./mass.js'),{smax}=R;
 const cl=(x,a=0,b=1)=>x<a?a:x>b?b:x,ss=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x)},lp=(a,b,u)=>a+(b-a)*u;
 function rng(s){let a=(s*7919+13)>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const DEF={size:1,width:1,height:1,puff:1,life:22,eat:1,seed:1,chaos:.5,drift:1,shade:1,hold:0,speed:1,detail:1,rough:.8,holeRough:1,spike:1,stretch:1,crumbs:.55,beanMin:.75,beanFrom:7,airFrom:1.25,beanLife:1,air:9.5,bite:1,melt:1.5};
-function poses(S,opt){const o={...DEF,...S.def,...opt},q=rng(o.seed),D=Math.PI/180,tm=[];for(let t=0;t<o.life;t+=S.hold&&t>=S.hold[0]&&t<S.hold[1]?2:1)tm.push(t);
+function poses(S,opt){const o={...DEF,...S.def,...opt},q=rng(o.seed),D=Math.PI/180,tm=[];for(let t=0;t<o.life;t+=S.hold&&t>=S.hold[0]&&t<S.hold[1]?2:t<(S.fine||0)?.5:1)tm.push(t);
   const fq=S.freq||1,sd=o.seed*3.7,wob=(x,y,f,s)=>[Math.sin(x*f+y*f*.6+s)+.6*Math.sin(y*f*1.9-x*f*.7+s*2.1),Math.sin(y*f-x*f*.5+s*1.3)+.6*Math.sin(x*f*1.7+y*f*.8+s*.7)];
-  const P0=S.puffs.map(p=>{const j=[q()*2-1,q()*2-1,q()*2-1,q(),q(),q(),q()];return{x:p[0]*o.width+j[0]*3*o.chaos,y:p[1]*o.height+j[1]*3*o.chaos*(p[1]>5),r:p[2]*o.puff*(1+j[2]*.14*o.chaos),b:p[3],e:p[4]/o.eat+o.hold+j[3]*1.6*o.chaos,s:p[5]+j[0]*18*o.chaos,j,src:p[6]||[0,0]}});
+  const P0=S.puffs.map(p=>{const j=[q()*2-1,q()*2-1,q()*2-1,q(),q(),q(),q()];return{x:p[0]*o.width+j[0]*3*o.chaos,y:p[1]*o.height+j[1]*3*o.chaos*(p[1]>5),r:p[2]*o.puff*(1+j[2]*.14*o.chaos),b:p[3],e:p[4]/o.eat+o.hold+j[3]*1.6*o.chaos,s:p[5]+j[0]*18*o.chaos,j,src:p[6]?[p[6][0]*o.width,p[6][1]*o.height]:[0,0]}});
   const first=Math.min(...P0.map(p=>p.e));
   const P=tm.map(t=>{const l=[],h=[],lr=[],lo=[],B=[],A=[],C=[];const add=(x,y,r)=>{l.push([x,-y,Math.max(0,r)]);lr.push(r*.8);lo.push([0,-.25*r])};
     for(const p of P0){const a=t-p.b,on=a>-.9,go=on?1-Math.exp(-(a+.9)/1.25):0,g=ss(-1.4,2.2,a),X0=lp(p.src[0],p.x,go)*(1+.004*o.drift*Math.max(0,a)),Y0=lp(p.src[1],p.y,go)+(S.spin?0:o.drift*.3*Math.max(0,a-2)*(p.y>8?1:.1)),sa=S.spin?-S.spin*Math.exp(-t/(S.spinT||4)):0,X=X0*Math.cos(sa)-Y0*Math.sin(sa),Y=X0*Math.sin(sa)+Y0*Math.cos(sa),r=on?p.r*g*(1+.008*Math.max(0,a)):0,live=t-p.e,sp=S.spin?-S.spin*Math.exp(-t/(S.spinT||4)):0,ex=p.s*D+sp,di=Math.atan2(p.y-p.src[1],p.x-p.src[0])+sp;
       const u=cl(live/o.air),st=1+o.stretch*.55*(1-ss(.2,3.2,a)),lob=[[X,Y,r],[X+Math.cos(ex+.9+p.j[3]*.5)*r*.66,Y+Math.sin(ex+.9+p.j[3]*.5)*r*.66,r*lp(.46,.62,p.j[4])],[X+Math.cos(ex-.75-p.j[4]*.6)*r*.74,Y+Math.sin(ex-.75-p.j[4]*.6)*r*.74,r*lp(.36,.56,p.j[5])]];
-      lob.forEach(z=>add(...z));const spike=on?p.r*o.spike*(1-ss(1.2,3.6,a)):0;
-      B.push({lob,r,X,Y,st,far:(()=>{let q=0;for(const z of lob)if(z[2]>0)q=Math.max(q,Math.hypot(z[0]-X,z[1]-Y)+(z[2]+12/fq)*st);return q*q})(),c:Math.cos(di),s:Math.sin(di),spike,j:p.j,cut:Math.min(.85,ss(-.3,2.6,a)),src:p.src});
+      lob.forEach(z=>add(...z));const spike=on?p.r*o.spike*(S.calm?(1-ss(.2,S.calm,a))*(p.b>.9?.72:1):1-ss(1.2,3.6,a)):0;
+      B.push({lob,r,X,Y,st,far:(()=>{let q=0;for(const z of lob)if(z[2]>0)q=Math.max(q,Math.hypot(z[0]-X,z[1]-Y)+(z[2]+12/fq)*st);return q*q})(),c:Math.cos(di),s:Math.sin(di),spike,j:p.j,cut:S.calm?lp(.1,.95,ss(-.6,S.calm*.7,a)):Math.min(.85,ss(-.3,2.6,a)),src:p.src});
       if(live>0&&r>0){const e=Math.pow(u,.7),dx=-Math.cos(ex),dy=-Math.sin(ex),hr=r*lp(.35,1.2,e)*(1+.32*ss(.8,1,u)),hx=X+dx*r*lp(o.airFrom,.42,e),hy=Y+dy*r*lp(o.airFrom,.42,e);h.push([hx,-hy,hr]);A.push([hx,hy,hr,p.s]);
         for(const[da,d0,s0]of[[.62+p.j[3]*.5,5.4,.62*o.bite],[-.6-p.j[5]*.5,6.2,.56*o.bite]]){const v=live-d0,rr=v<=0?0:r*s0*Math.pow(cl(v/4),.6),x=X+Math.cos(ex+da)*r*1.05,y=Y+Math.sin(ex+da)*r*1.05;h.push([x,-y,rr]);if(rr)A.push([x,y,rr,0])}
       }else for(let k=0;k<3;k++)h.push([X,-Y,0]);
@@ -45,9 +45,10 @@ function poses(S,opt){const o={...DEF,...S.def,...opt},q=rng(o.seed),D=Math.PI/1
 function make(S,opt){const{P,T,dur,o}=poses(S,opt);let b=[1e9,1e9,-1e9,-1e9];for(const p of P)for(const q of p.l)if(q[2]>0){b[0]=Math.min(b[0],q[0]-q[2]);b[1]=Math.min(b[1],q[1]-q[2]);b[2]=Math.max(b[2],q[0]+q[2]);b[3]=Math.max(b[3],q[1]+q[2])}if(S.floor)b[3]=1;b=S.box||[Math.floor(b[0]-9),Math.floor(b[1]-9),Math.ceil(b[2]+9),Math.ceil(b[3]+(S.floor?3:9))];
   const res=R.build({pal:{shade:'#a6a6a6',light:'#e6e6e6',...(opt&&opt.pal||{})},poses:P,times:T,dur,scale:(S.scale||2.6)*o.size,origin:[0,0],box:b,peak:S.peak||5,px:S.px||.5,tol:(S.tol||.19)/o.detail,tolMin:S.tolMin||0,minArea:S.minArea||1.6,maxPieces:S.maxPieces||26,stout:S.stout||.62});res.box=b;return res}
 /* dust kicked up by a landing: low wedges both ways, two unequal towers that lean and curl back, the floor stays flat */
-const LAND={floor:1,def:{life:21},puffs:[
-  [64,23,11,1.0,8,30],[56,36,9,1.9,7,60],[45,43,7,2.6,6,100],[34,38,4,3,5.6,130],[49,13,9,.3,8.4,60],[66,7,11.5,.2,10,-25],[43,5,9,0,8.6,-70],[77,4,7,.9,8.6,-20],[55,4,6,.5,10.5,-60],[42,19,6,1.6,5.8,130],[31,2,6.5,.2,6.6,-60],
-  [-49,26,9,1.0,8,150],[-45,43,10.5,1.6,7,95],[-34,35,5.5,2.6,5.6,40],[-46,11,11,0,8.6,150],[-61,8,12,.3,10,205],[-40,4,9,.1,9.4,250],[-74,3,7,1,8.4,200],[-55,3,6,.6,11,260],[-32,15,6,1.7,5.6,40],[-26,2,6.5,.2,6.4,-60]]};
+/* fine: twice as many drawings while it flies out; calm: the sharp splashes sink into the cloud over that many drawings instead of vanishing at once */
+const LAND={floor:1,fine:6,calm:5.5,peak:11,def:{life:21},puffs:[
+  [64,23,11,1.0,8,30,[46,6]],[56,36,9,1.9,7,60,[60,14]],[45,43,7,2.6,6,100,[60,28]],[34,38,4,3,5.6,130,[54,36]],[49,13,9,.3,8.4,60],[66,7,11.5,.2,10,-25],[43,5,9,0,8.6,-70],[77,4,7,.9,8.6,-20],[55,4,6,.5,10.5,-60],[42,19,6,1.6,5.8,130,[50,8]],[31,2,6.5,.2,6.6,-60],
+  [-49,26,9,1.0,8,150,[-44,6]],[-45,43,10.5,1.6,7,95,[-48,16]],[-34,35,5.5,2.6,5.6,40,[-46,30]],[-46,11,11,0,8.6,150],[-61,8,12,.3,10,205],[-40,4,9,.1,9.4,250],[-74,3,7,1,8.4,200],[-55,3,6,.6,11,260],[-32,15,6,1.7,5.6,40,[-42,8]],[-26,2,6.5,.2,6.4,-60]]};
 /* comic burst: lobes fly out of one point like petals, meet in one cloud, air opens it from the middle, the rim stays last */
 const BANG={def:{life:22,chaos:.35,rough:.38,crumbs:.3,beanLife:.72,beanMin:1.7,beanFrom:12,melt:1.5,bite:0,air:12.5,eat:1.15},puffs:[
   [-5,37,16,0,7.6,95],[-33,21,13,.3,9.2,150],[27,25,12.5,.6,8.6,40],[-46,0,14.5,.2,8.8,185],[47,3,19,0,10.4,-5],[-29,-25,17,.2,9.6,225],[31,-24,13.5,.8,8,-40],[3,-34,15,.4,9.2,-90],

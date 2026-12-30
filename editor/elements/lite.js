@@ -50,5 +50,37 @@ window.Lite = (() => {
     j.skins = json.skins.map(s => ({ ...s, attachments: Object.fromEntries(Object.entries(s.attachments).map(([n, A]) => [n, used[n] ? Object.fromEntries(Object.entries(A).filter(([a]) => used[n].has(a))) : A])) }));
     return j;
   }
-  return { make, slow };
+  /* без костей для ручной правки: сетка, которая за всё время показа не меняется, записывается готовыми точками на корневую кость.
+     Картинка та же, привязок и лишних костей нет. poses: как в make, root: поворот и место корневой кости. marks: картинки свечения по рисункам, [[время, углы или null]] */
+  function bare(json, poses, root, marks = new Map()) {
+    const an = Object.values(json.animations)[0], live = new Set(), sk = json.skins[0].attachments, S = {}, moved = new Set(), c = Math.cos(root.r * Math.PI / 180), s = Math.sin(root.r * Math.PI / 180), r2 = v => Math.round(v * 100) / 100, R = json.bones[0].name;
+    for (const g of Object.values(an.attachments || {})) for (const n in g) for (const a in g[n]) live.add(n);
+    for (const n in sk) {
+      const A = Object.entries(sk[n]); S[n] = sk[n]; if (live.has(n) || !A.length) continue;
+      const ok = A.every(([a, m]) => { const P = m.uvs && poses.get(n + '/' + a); if (!P) return false; const q = P[0]; for (const p of P) for (let i = 0; i < q.length; i++) if (Math.abs(p[i] - q[i]) > .15) return false; return true }); if (!ok) continue;
+      moved.add(n); S[n] = Object.fromEntries(A.map(([a, m]) => { const q = poses.get(n + '/' + a)[0], v = []; for (let i = 0; i < q.length; i += 2) { const x = q[i] - root.x, y = q[i + 1] - root.y; v.push(r2(x * c + y * s), r2(-x * s + y * c)) } return [a, { ...m, vertices: v }] }));
+    }
+    // картинка, которая стоит на месте весь рисунок: место, поворот и размер записаны в ней самой
+    const keys = {}, setup = {};
+    for (const [n, M] of marks) {
+      const [a, m] = Object.entries(sk[n])[0], seen = new Map(), A = {}, K = []; let last, best = 0;
+      for (const [t, q] of M) { let nm = null;
+        if (q) { const w = Math.hypot(q[6] - q[0], q[7] - q[1]), h = Math.hypot(q[2] - q[0], q[3] - q[1]), f = (q[6] - q[0]) * (q[3] - q[1]) - (q[7] - q[1]) * (q[2] - q[0]) < 0 ? -1 : 1, x = (q[0] + q[4]) / 2 - root.x, y = (q[1] + q[5]) / 2 - root.y;
+          if (w > .5 && h > .5) { const v = { x: r2(x * c + y * s), y: r2(-x * s + y * c), rotation: r2(Math.atan2(q[7] - q[1], q[6] - q[0]) * 180 / Math.PI - root.r), scaleX: +(w / m.width).toFixed(3), scaleY: +(f * h / m.height).toFixed(3) }, k = Object.values(v).join(); nm = seen.get(k); if (!nm) { nm = a + '_' + String(seen.size + 1).padStart(2, '0'); seen.set(k, nm); A[nm] = { ...m, path: m.path || a, ...v } } if (w * h > best) { best = w * h; setup[n] = nm } } }
+        if (nm !== last) K.push(nm ? { time: +t.toFixed(4), name: nm } : { time: +t.toFixed(4) }); last = nm }
+      moved.add(n); S[n] = A; keys[n] = K;
+    }
+    if (!moved.size) return json;
+    const slots = json.slots.map(q => moved.has(q.name) ? { ...q, bone: R, ...(q.attachment && setup[q.name] ? { attachment: setup[q.name] } : {}) } : q), at = Object.fromEntries(json.bones.map((b, i) => [b.name, i])), use = new Set([0]), add = i => { while (i !== undefined && !use.has(i)) { use.add(i); i = at[json.bones[i].parent] } };
+    for (const q of slots) add(at[q.bone]); for (const k of ['ik', 'transform', 'path', 'physics']) for (const q of json[k] || []) for (const b of [...(q.bones || []), q.bone, q.target]) if (at[b] !== undefined) add(at[b]);
+    const each = (m, fn) => { if (!m.uvs || m.vertices.length === m.uvs.length) return; const V = m.vertices; for (let p = 0; p < V.length;) { const n = V[p++]; for (let i = 0; i < n; i++, p += 4) fn(V, p) } };
+    for (const n in S) for (const m of Object.values(S[n])) each(m, (V, p) => add(V[p]));
+    const ids = [...use].sort((a, b) => a - b), map = new Map(ids.map((v, i) => [v, i])), names = new Set(ids.map(i => json.bones[i].name));
+    for (const n in S) if (!moved.has(n)) S[n] = Object.fromEntries(Object.entries(S[n]).map(([a, m]) => { if (!m.uvs || m.vertices.length === m.uvs.length) return [a, m]; const q = { ...m, vertices: m.vertices.slice() }; each(q, (V, p) => { V[p] = map.get(V[p]) }); return [a, q] }));
+    let end = 0; const walk = o => { if (Array.isArray(o)) o.forEach(walk); else if (o && typeof o === 'object') { if (typeof o.time === 'number') end = Math.max(end, o.time); Object.values(o).forEach(walk) } }; walk(an);
+    const out = { ...json, bones: ids.map(i => json.bones[i]), slots, skins: json.skins.map((q, i) => i ? q : { ...q, attachments: S }) };
+    out.animations = Object.fromEntries(Object.entries(json.animations).map(([k, a]) => { const b = Object.fromEntries(Object.entries(a.bones || {}).filter(([n]) => names.has(n))); if (!b[R]) b[R] = { translate: [{ time: 0 }, { time: end }] }; const T = { ...a.slots }; for (const n in keys) T[n] = { ...T[n], attachment: keys[n] }; return [k, { ...a, bones: b, slots: T }] })); // длина анимации держится на корневой кости
+    return out;
+  }
+  return { make, slow, bare };
 })();

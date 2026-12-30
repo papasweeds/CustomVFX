@@ -7,7 +7,7 @@
 .el-sw{display:flex;gap:4px}
 .el-sw button{flex:1;min-height:30px;font:inherit;font-size:12px;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--tx);cursor:pointer}
 .el-sw [aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--acc);color:var(--acc-tx,var(--acc))}
-.el-now{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;font-size:11px;line-height:1.25;color:var(--mut)}
+.el-now{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;font-size:11px;line-height:1.25;color:var(--mut)}
 .el-now b{display:block;font-size:15px;color:var(--tx);font-variant-numeric:tabular-nums}
 .el-now s{color:var(--dim);text-decoration:none}
 #elGraph{width:100%;height:28px;display:block}
@@ -54,3 +54,5 @@
 #elWas .see>*{position:static}#elWas .off{position:absolute;right:0;top:0;width:28px;height:28px;border:0;border-radius:10px;background:none;color:#fff;font-size:18px;line-height:1;cursor:pointer}
 #elWas.big .see{border-color:var(--acc)}
 @media(max-width:860px){#elWas{left:6px;top:6px;width:31%}#elWas canvas{max-height:84px}#elBusy{right:6px;top:6px;font-size:11px}#elWas span,#elWas small{font-size:10px}}
+.el-fr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:8px;align-items:center;font-size:11.5px;color:var(--mut)}.el-fr[hidden]{display:none}
+#elTop .el-rig{margin:0 -12px;min-height:30px}
