@@ -1,0 +1,30 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bandito, анимации</title><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#54130c"><meta name="description" content="Анимации слота Bandito: нажмите на символ, чтобы запустить активацию.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;600&family=Roboto+Slab:wght@800;900&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#241009;--wood:#8f2a1c;--edge:#54130c;--gold:#ffc84a;--ink:#ffeed3;--mut:#d9b48c;--cell:#10261d}
+*{box-sizing:border-box;min-width:0}html{scroll-padding-top:78px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Golos Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Roboto Slab",Rockwell,Georgia,serif;margin:0;line-height:1.05}
+button{font:600 15px/1 "Golos Text",system-ui,sans-serif;color:var(--ink);background:#5a1a11;border:2px solid #a8402b;border-radius:9px;min-height:44px;min-width:44px;padding:0 14px;cursor:pointer}
+button:hover{background:#7a2417}button.on{background:var(--gold);border-color:var(--gold);color:#3a0f07}
+:focus-visible{outline:3px solid #7fd0ff;outline-offset:2px}
+.w{max-width:1320px;margin:auto;padding:0 20px}
+nav{position:sticky;top:0;z-index:5;background:var(--edge);border-bottom:3px solid var(--wood)}nav .w{display:flex;align-items:center;gap:6px;overflow-x:auto;padding-block:8px;scrollbar-width:none}
+h1{flex:none;font-size:26px;font-weight:900;color:var(--gold);margin-right:14px}
+nav a{flex:none;color:var(--ink);text-decoration:none;font-weight:600;padding:10px 14px;border-radius:9px}nav a:hover{background:#7a2417}
+section{padding:40px 0 4px}.t{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;margin-bottom:20px}h2{font-size:clamp(28px,4vw,42px);font-weight:900;color:var(--gold)}
+.c{display:flex;flex-wrap:wrap;gap:8px}
+.grid{display:grid;grid-template-columns:repeat(var(--n,3),1fr);gap:22px}
+article{background:var(--wood);border:3px solid var(--edge);border-radius:14px;padding:8px;display:flex;flex-direction:column}
+.v{display:block;width:100%;padding:0;border:0;border-radius:8px;background:var(--cell);aspect-ratio:var(--r,1);overflow:hidden;position:relative;touch-action:manipulation;-webkit-tap-highlight-color:transparent}.v:hover{background:var(--cell)}
+.v canvas{position:absolute;inset:0;width:100%;height:100%}.v i{position:absolute;inset:auto 25% 50%;height:6px;border-radius:3px;background:linear-gradient(90deg,#ffc84a22,#ffc84a,#ffc84a22) 0/200%;animation:l 1.2s linear infinite}.v.ok i{display:none}@keyframes l{to{background-position:-200%}}
+h3{font-size:20px;font-weight:800;padding:14px 8px 10px}article .c{padding:0 8px 8px}
+footer{padding:40px 0 60px;color:var(--mut)}#er{padding:24px 0;font-weight:600}
+@media(max-width:1000px){.grid{--n:2!important}}
+@media(max-width:700px){.grid{gap:14px}.one{--n:1!important}.w{padding:0 12px}article{padding:5px}h3{font-size:16px;padding:10px 4px 8px}article .c{padding:0 4px 4px;gap:6px}h1{font-size:22px;margin-right:6px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.v i{animation:none}}
+</style></head><body>
+<nav><div class="w" id="nav"><h1>Bandito</h1></div></nav>
+<main class="w"><p id="er" hidden></p><div id="m"></div></main>
+<footer><div class="w">Нажмите на картинку, чтобы запустить активацию.</div></footer>
+<script>window.V='8616e322'</script><script src="js/spine.js?v=8616e322"></script><script src="js/core.js?v=8616e322"></script><script src="js/win.js?v=8616e322"></script><script src="js/show.js?v=8616e322"></script></body></html>
