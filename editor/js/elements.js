@@ -6,9 +6,19 @@
 const Elements=(()=>{
   const COMMON=[["size","Размер",.3,2,.05,1],["w","Ширина",.5,2,.05,1],["h","Высота",.5,2,.05,1],["rot","Поворот, °",-180,180,1,0],["x","Сдвиг по горизонтали, %",-60,60,1,0],["y","Сдвиг по вертикали, %",-60,60,1,0]];
   // the line a round effect stands on: a circle or a frame with rounded corners. EFFECTS.round is the radius of the circle
-  const FRAME=[["fw","Ширина рамки",.6,2,.05,1],["fh","Высота рамки",.6,2,.05,1],["fr","Скругление углов, %",8,100,1,100]],FORMS=[["Круг",1,1,100],["Квадрат",1,1,25],["Широкая",1.5,1,25],["Высокая",1,1.4,25]];
+  const FRAME=[["fw","Ширина места",.5,3,.05,1],["fh","Высота места",.5,2.5,.05,1],["fr","Скругление углов, %",8,100,1,100],["gap","Отступ эффекта от края",-.3,.6,.02,0]];
+  // ready places: name, width, height, corners
+  const FORMS=[["Круг",1,1,100],["Символ",1,1,22],["Ячейка",1.3,1,14],["Высокий",.85,1.25,18],["Кнопка",2.2,.75,60]];
   const WORDS=["BOOM!","BANG!","WHAM!","POW!","БАБАХ!","ВЖУХ!"];
-  const framed=(e,c)=>!!e.round&&(c.fw!==1||c.fh!==1||c.fr!==100);
+  const lined=e=>!!(e.round||e.frame),fits=e=>!e.screen;
+  // a frame starts from its own proportions, everything else from a square place
+  const base=e=>e.frame?e.frame.map(v=>+(v/Math.sqrt(e.frame[0]*e.frame[1])).toFixed(2)):[1,1],unit=e=>e.round||Math.sqrt(e.frame[0]*e.frame[1]);
+  const framed=(e,c)=>lined(e)&&(c.fw!==base(e)[0]||c.fh!==base(e)[1]||c.gap!==0||!!e.round&&c.fr!==100);
+  // the line the effect stands on: the edge of the place plus the gap
+  const line=(e,c)=>{if(e.frame){const [a,b]=base(e);return{w:Math.max(.35,1+(c.fw-a+c.gap)/a),h:Math.max(.35,1+(c.fh-b+c.gap)/b),round:1}}const g=c.gap,w=Math.max(.35,c.fw+g),h=Math.max(.35,c.fh+g);return{w,h,round:e.round?Math.max(.08,Math.min(1,(Math.min(c.fw,c.fh)*c.fr/100+g)/Math.min(w,h))):1}};
+  // an effect that has no line of its own is enlarged; a long place stretches it only a little, so the drawing keeps its look
+  const grow=(e,c)=>{if(lined(e)||!fits(e)||c.fw===undefined)return[1,1];const u=Math.sqrt(c.fw*c.fh)*(1+c.gap),m=PLACE(e).most,q=Math.max(1/m,Math.min(m,c.fw/c.fh)),k=Math.sqrt(q);return[u*k,u/k]};
+  const PLACE=e=>({kind:"mid",half:.3,dx:0,dy:0,most:1.4,...e.place});
   // the interface language: ui.js keeps the words, {a} is filled in here
   const T_=(s,o)=>{let q=window.tr?window.tr(String(s)):String(s);for(const k in o||{})q=q.replace("{"+k+"}",()=>o[k]);return q};
   const GLOW=["glow","Сила свечения",0,2.5,.05,1],DETAIL=["detail","Детальность, %",10,100,5,100],FPS=["fps","FPS",6,60,1,60];
@@ -19,7 +29,7 @@ const Elements=(()=>{
   const fmt=v=>String(+(+v).toFixed(2)),big=v=>Math.round(v).toLocaleString("ru-RU"),dot=(v,n)=>v.toFixed(n).replace(".",T_("да")==="yes"?".":",");
   let wire=0,busyFor=null,busyT=0,infoT=0,wasT=0,wasC=null;
   // ----- settings: only what differs from the defaults is stored
-  const defs=e=>({common:Object.fromEntries([...COMMON,...FRAME,GLOW,DETAIL,FPS].map(c=>[c[0],c[5]]).concat([["flip",false],["bones",false]])),colors:Object.fromEntries(e.colors.map(c=>[c[0],c[2]])),shape:Object.fromEntries(e.shape.map(s=>[s[0],s[5]]).concat(e.text?[[e.text[0],e.text[2]]]:[]))});
+  const defs=e=>({common:Object.fromEntries([...COMMON,...FRAME,GLOW,DETAIL,FPS].map(c=>[c[0],c[5]]).concat([["flip",false],["bones",false],...(e.frame?[["fw",base(e)[0]],["fh",base(e)[1]]]:[])])),colors:Object.fromEntries(e.colors.map(c=>[c[0],c[2]])),shape:Object.fromEntries(e.shape.map(s=>[s[0],s[5]]).concat(e.text?[[e.text[0],e.text[2]]]:[]))});
   const ranges=e=>({common:[...COMMON,...FRAME,GLOW,DETAIL,FPS],colors:[],shape:e.shape});
   function read(e,text){
     const s=defs(e),R=ranges(e);let o={};try{o=JSON.parse(text||"{}")||{}}catch{}
@@ -53,7 +63,7 @@ const Elements=(()=>{
     const b=box(K),px=(b[2]-b[0])*.06,py=(b[3]-b[1])*.06;return[b[0]-px,b[1]-py,b[2]+px,b[3]+py]}
   // colour, glow, size and turn: no rebuilding
   function live(K,c,colors,e){
-    const B=K.bones[0];B.sx=c.size*c.w*(c.flip?-1:1);B.sy=c.size*c.h;B.r=K.root+c.rot;B.x=K.at[0]+c.x/100*K.span[0];B.y=K.at[1]+c.y/100*K.span[1];
+    const B=K.bones[0];const [gx,gy]=grow(e,c);B.sx=c.size*c.w*gx*(c.flip?-1:1);B.sy=c.size*c.h*gy;B.r=K.root+c.rot;B.x=K.at[0]+c.x/100*K.span[0];B.y=K.at[1]+c.y/100*K.span[1];
     K.el=K.role.map((r,i)=>{const h=r&&colors[r.k],d=r&&e.colors.find(q=>q[0]===r.k)[2],p=h&&h!==d?rgb(h):null;
       return p||K.glows[i]&&c.glow!==1?{c:p&&p.map((v,q)=>lim(v+r.b[q]-r.d[q])),a:K.glows[i]?c.glow:1}:null})}
   const neutral=(K,fn)=>{const B=K.bones[0],k=[B.sx,B.sy,B.r,K.el,K.ov,B.x,B.y];B.sx=B.sy=1;B.r=K.root;[B.x,B.y]=K.at;K.el=K.ov=null;try{return fn()}finally{[B.sx,B.sy,B.r,K.el,K.ov,B.x,B.y]=k}};
@@ -100,10 +110,10 @@ const Elements=(()=>{
   // the same drawing along a frame: baked from the finished skeleton, so it needs no new shape
   // while its slider moves only the moment on screen is baked (quick), the whole animation follows when the slider rests
   function bent(E,F,c,quick){
-    const e=E.el.e;if(!framed(e,c))return F;F.bent=F.bent||new Map();const key=[c.fw,c.fh,c.fr].join("/");
+    const e=E.el.e;if(!framed(e,c))return F;F.bent=F.bent||new Map();const key=[c.fw,c.fh,c.fr,c.gap].join("/"),l=line(e,c),[ha,hb]=e.frame||[e.round,e.round];
     if(!F.bent.has(key)){const only=quick&&!F.draft?quick:undefined;if(only!==undefined&&F.quick?.key===key+only)return F.quick.K;if(only===undefined&&F.bent.size>(F.draft?0:3))F.bent.delete(F.bent.keys().next().value);
-      let at=-1,st=null;const j=neutral(F,()=>Bend.make(F.json,{R:e.round,w:c.fw,h:c.fh,round:c.fr/100,root:{r:F.root,x:F.at[0],y:F.at[1]},dur:F.dur,only,verts:(t,i)=>{if(t!==at){st=SPL.pose(F,t);at=t}return st.att[i]&&SPL.verts(F,i,st)}})),K=make(E,j);
-      K.dur=F.dur;K.anims.forEach((a,i)=>{if(F.anims[i])a.dur=F.anims[i].dur});K.draft=F.draft;K.framed=true;const b=K.camera,x=Math.max(0,c.fw-1)*e.round,y=Math.max(0,c.fh-1)*e.round;K.camera=K.bounds=[b[0]-x,b[1]-y,b[2]+x,b[3]+y];if(only!==undefined){K.draft=true;F.quick={key:key+only,K};return K}F.quick=null;F.bent.set(key,K)}
+      let at=-1,st=null;const j=neutral(F,()=>Bend.make(F.json,{R:e.round||Math.min(ha,hb),half:e.frame,w:l.w,h:l.h,round:l.round,root:{r:F.root,x:F.at[0],y:F.at[1]},dur:F.dur,only,verts:(t,i)=>{if(t!==at){st=SPL.pose(F,t);at=t}return st.att[i]&&SPL.verts(F,i,st)}})),K=make(E,j);
+      K.dur=F.dur;K.anims.forEach((a,i)=>{if(F.anims[i])a.dur=F.anims[i].dur});K.draft=F.draft;K.framed=true;const b=K.camera,x=(l.w-1)*ha,y=(l.h-1)*hb;K.camera=K.bounds=[b[0]-x,b[1]-y,b[2]+x,b[3]+y];if(only!==undefined){K.draft=true;F.quick={key:key+only,K};return K}F.quick=null;F.bent.set(key,K)}
     return F.bent.get(key)}
   // ----- called before every build and draw of the effect: picks the skeleton for the settings in P.
   // te is the time to draw; while a shape is being computed it snaps to the nearest drawing that is ready (L.snap)
@@ -114,9 +124,19 @@ const Elements=(()=>{
     if(F){if(L.wait)drop(E);if(shape&&L.shown!==F){L.shapes.delete(shape);L.shapes.set(shape,F)}L.shown=F}
     else{want(E,shape,s.shape);F=L.shown||L.base}
     if(L.peek&&L.was){F=L.was.F;s=L.was.state}
-    const V=bent(E,pick(L,F,te),s.common,L.quick&&L.hold!=null&&!L.peek?Math.max(1e-3,L.hold):0),K=lite(E,V,s.common.detail,s.common.fps);live(K,s.common,s.colors,L.e);
+    const V=bent(E,pick(L,F,te),s.common,L.quick&&L.hold!=null&&!L.peek?Math.max(1e-3,L.hold):0),K=lite(E,V,s.common.detail,s.common.fps);live(K,s.common,s.colors,L.e);view(E,K,s.common);
     if(E.K!==K){E.K=K;E.ed=null;E.edSrc=null;if(!F.list){for(const k in FX)if(FX[k].sp===E.m.id)CTX[k].dirty=true;if(typeof cur!=="undefined"&&CTX[cur]&&FX[cur].sp===E.m.id)info(E)}}
     if(!F.list)L.full=F}
+  // what the camera shows: the drawing in its place, whatever the shape of the place is
+  function view(E,K,c){const e=E.el.e;if(lined(e)||!fits(e))return;K.cam0=K.cam0||K.camera;K.camera=K.bounds=seen(E,K.cam0,c)}
+  function seen(E,b,c){const e=E.el.e,[x,y]=grow(e,c),[u,v]=E.el.base.at;if(c.fw===1&&c.fh===1&&c.fr===100&&!c.gap)return b;const q=[u+(b[0]-u)*x,v+(b[1]-v)*y,u+(b[2]-u)*x,v+(b[3]-v)*y],p=place(E,c);return[Math.min(q[0],p.x-p.w*1.04),Math.min(q[1],p.y-p.h*1.04),Math.max(q[2],p.x+p.w*1.04),Math.max(q[3],p.y+p.h*1.04)]}
+  // the preview and the exported pictures take the shape of the place: a button is long, a tall symbol is tall
+  function canvas(E){if(!E?.el||!fits(E.el.e))return null;const e=E.el.e,c=read(e,P.elem).common,b=E.el.cam,W=b[2]-b[0],H=b[3]-b[1];let x,y;if(lined(e)){if(!framed(e,c))return null;const l=line(e,c),[a,h]=e.frame||[e.round,e.round];x=W+2*(l.w-1)*a;y=H+2*(l.h-1)*h}else{const q=seen(E,b,c);if(q===b)return null;x=q[2]-q[0];y=q[3]-q[1]}const m=Math.max(x,y);return[Math.max(.2,x/m),Math.max(.2,y/m)]}
+  // where the symbol, the cell or the button is, in the units of the effect: middle, half sizes, corner radius
+  function place(E,c){const e=E.el.e;if(e.round)return{x:0,y:0,w:e.round*c.fw,h:e.round*c.fh,r:e.round*Math.min(c.fw,c.fh)*c.fr/100};
+    if(e.frame){const u=unit(e),[x,y]=e.mid||[0,0],w=u*c.fw,h=u*c.fh;return{x,y,w,h,r:Math.min(w,h)*.16}}
+    const p=PLACE(e),b=E.el.cam,W=b[2]-b[0],H=b[3]-b[1],[gx,gy]=grow(e,{...c,gap:0}),[u,v]=E.el.base.at,R=p.half*Math.max(W,H),X=(b[0]+b[2])/2+p.dx*W,w=R*c.fw,h=R*c.fh;
+    const Y=p.kind==="base"?v+(b[1]+p.dy*H-v)*gy+h:v+((b[1]+b[3])/2+p.dy*H-v)*gy;return{x:u+(X-u)*gx,y:Y,w,h,r:Math.min(w,h)*(c.fr===100&&c.fw===c.fh?1:Math.min(c.fr,60)/100)}}
   // a draft is a list of small skeletons, each good for a few moments
   function pick(L,F,te){L.snap=null;if(!F.list)return F;const t=te===undefined?L.lastT||0:L.lastT=te;let m=1e9,V=F.list[0].K;for(const q of F.list)for(const u of q.t)if(Math.abs(u-t)<m){m=Math.abs(u-t);V=q.K;L.snap=u}return V}
   // the middle of every drawing of the effect
@@ -194,12 +214,23 @@ const Elements=(()=>{
     if(!out.length)out.push(even(E).length?T_("Полная сетка, {n} рисунков в секунду.",{n:n0}):T_("Полная сетка, движется плавно."));h.replaceChildren(...out)}
   // ----- the mesh over the preview; never drawn into an export
   function paint(ctx,render,s){
-    const E=FX[cur]?.sp&&SPFX[FX[cur].sp],L=E?.el;if(L){L.view=null;if(L.hold!=null&&PL.playing){PL.t=L.holdPL;PL.hold=0}}render();before(E,s);if(!wire||!L?.view)return;
+    const E=FX[cur]?.sp&&SPFX[FX[cur].sp],L=E?.el;if(L){L.view=null;if(L.hold!=null&&PL.playing){PL.t=L.holdPL;PL.hold=0}}render();plate(E,s);before(E,s);if(!wire||!L?.view)return;
     const [M,t]=E.el.view,K=E.K,w=cv.width,h=cv.height,ox=(padX()-P.pad)*s,oy=(padY()-P.pad)*s,st=SPL.pose(K,t),dpr=Math.min(2,devicePixelRatio||1);
     ctx.setTransform(1,0,0,1,0,0);if(wire===2)ctx.clearRect(0,0,w,h);const px=Math.abs(M[0])*(E.el.cam[2]-E.el.cam[0]),fine=Math.max(.3,Math.min(1,px/900));ctx.lineWidth=.5*dpr*fine;const pts=[];ctx.strokeStyle=wire===2?"#ffffffb0":"#0b0b1070";ctx.beginPath();
     for(const i of st.order){const a=st.att[i]&&K.atts[i][st.att[i]];if(!a||a.type!=="mesh"||st.col[i][3]<.004)continue;const V=SPL.verts(K,i,st),X=q=>M[0]*V[q*2]+M[4]+ox,Y=q=>M[3]*V[q*2+1]+M[5]+oy,T=a.tri,seen=new Set();
       for(let q=0;q<T.length;q+=3)for(let c=0;c<3;c++){const u=T[q+c],v=T[q+(c+1)%3],k=u<v?u*65536+v:v*65536+u;if(seen.has(k))continue;seen.add(k);ctx.moveTo(X(u),Y(u));ctx.lineTo(X(v),Y(v))}for(let q=0;q<a.nv;q++)pts.push(X(q),Y(q))}
     ctx.stroke();ctx.fillStyle="rgba(255,51,85,"+fine+")";const r=Math.min(2.4*dpr,Math.max(.7,px*.003));for(let i=0;i<pts.length;i+=2)ctx.fillRect(pts[i]-r/2,pts[i+1]-r/2,r,r)}
+  // ----- the place under the effect: a plain plate or the person's own picture. Preview only, never exported
+  let seat=true,own=null;
+  function plate(E,s){
+    const L=E?.el;if(!seat||tab!=="fit"||edit||!L?.view||!fits(L.e))return;const g=cx2,[M]=L.view,c=(L.peek&&L.was?L.was.state:L.state).common,p=place(E,c),k=M[0],ox=(padX()-P.pad)*s,oy=(padY()-P.pad)*s,x=k*(p.x-p.w)+M[4]+ox,y=M[3]*(p.y+p.h)+M[5]+oy,w=2*p.w*k,h=2*p.h*k,r=Math.min(p.r*k,w/2,h/2),d=Math.min(2,devicePixelRatio||1),path=n=>{g.beginPath();g.roundRect(x+n,y+n,w-2*n,h-2*n,Math.max(0,r-n))};
+    g.save();g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation="destination-over";
+    const n=Math.min(w,h)*.045;path(n*.5);g.setLineDash([5*d,4*d]);g.lineWidth=1.3*d;g.strokeStyle="#7fc4ff";g.stroke();g.setLineDash([]);
+    path(n);g.save();g.clip();if(own)g.drawImage(own,x+n,y+n,w-2*n,h-2*n);
+    else{const q=Math.min(w,h)*.2,X=x+w/2,Y=y+h/2;g.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,R=i%2?q*.45:q;g.lineTo(X+Math.cos(a)*R,Y+Math.sin(a)*R)}g.closePath();g.fillStyle="#5b6478";g.fill();const G=g.createLinearGradient(0,y,0,y+h);G.addColorStop(0,"#3d4557");G.addColorStop(1,"#262b38");g.fillStyle=G;g.fillRect(x,y,w,h)}
+    g.restore();g.restore()}
+  async function picture(E,file,done){try{const b=await createImageBitmap(file),m=Math.min(1,900/Math.max(b.width,b.height)),c=mk(Math.max(1,Math.round(b.width*m)),Math.max(1,Math.round(b.height*m)));c.getContext("2d").drawImage(b,0,0,c.width,c.height);own=c;const a=Math.sqrt(b.width/b.height),n=v=>+(Math.round(v*20)/20).toFixed(2);seat=true;
+      put(E,s=>Object.assign(s.common,{fw:Math.max(.5,Math.min(3,n(a))),fh:Math.max(.5,Math.min(2.5,n(1/a))),fr:s.common.fr===100?22:s.common.fr}),"common","form","Место","прежнее","своя картинка");done()}catch(e){toast(T_("Не удалось прочитать картинку"),1)}}
   // ----- the drawing before the last change, small and next to the new one; press it to see it full size
   function before(E,s){
     let b=$("elWas");const L=E?.el,w=L&&L.was;if(!w||!L.view){if(b)b.classList.remove("on");return}
@@ -227,11 +258,29 @@ const Elements=(()=>{
     const L=E.el,s=read(L.e,P.elem),now=performance.now();if(g&&k!=="detail"&&k!=="fps"){
       if(!L.edit||L.edit.k!==k||!L.drag&&now-L.edit.t>900){L.was={F:L.shown||L.base,state:read(L.e,P.elem),name,from};L.edit={k}}
       L.edit.t=now;L.was.to=to;L.was.drawn=false;if(g==="shape"){freeze(E);(L.pend=L.pend||new Map()).set(k,name)}
-      else if(L.e.round&&(k==="form"||FRAME.some(d=>d[0]===k))){freeze(E);L.quick=true;clearTimeout(L.quickT);L.quickT=setTimeout(()=>settle(E),260)}}
+      else if(lined(L.e)&&(k==="form"||FRAME.some(d=>d[0]===k))){freeze(E);L.quick=true;clearTimeout(L.quickT);L.quickT=setTimeout(()=>settle(E),260)}}
     fn(s);P.elem=write(L.e,s);changed()}
   const ramp=(R,u)=>{const x=u*3,i=Math.min(2,x|0),A=rgb(R[1+i]),B=rgb(R[2+i]);return"#"+A.map((v,k)=>h2(v+(B[k]-v)*(x-i))).join("")};
+  // the fit section: where the effect will stand
+  const PIC='<svg viewBox="0 0 40 28" aria-hidden="true">',shot=(w,h,r)=>PIC+'<rect x="'+(20-w/2)+'" y="'+(14-h/2)+'" width="'+w+'" height="'+h+'" rx="'+r+'"/></svg>',ICONS=[shot(20,20,10),shot(20,20,4.5),shot(25,19,2.8),shot(16,24,3.4),shot(34,12,5)];
+  function fitting(E,s){
+    const e=E.el.e,round=!!e.round,rows=FRAME.filter(d=>d[0]!=="fr"||!e.frame).map(d=>row(E,"common",e.frame&&d[0]==="fw"?[...d.slice(0,5),base(e)[0]]:e.frame&&d[0]==="fh"?[...d.slice(0,5),base(e)[1]]:d)),file=mkEl("input",{type:"file",accept:"image/*",hidden:true}),box=mkEl("div",{className:"el-places"}),same=(c,f)=>c.fw===f[1]&&c.fh===f[2]&&(e.frame||c.fr===f[3]);
+    const btn=(i,name,fn)=>{const b=mkEl("button",{type:"button",onclick:fn});b.innerHTML=i;b.append(mkEl("span",{textContent:name}));return b};
+    const show=()=>{const c=read(e,P.elem).common;FORMS.forEach((f,i)=>box.children[i].setAttribute("aria-pressed",!own&&same(c,f)));box.lastChild.setAttribute("aria-pressed",!!own);rows.forEach(q=>q.show())};
+    if(e.frame)box.classList.add("five");FORMS.forEach((f,i)=>box.append(btn(ICONS[i],f[0],()=>{own=null;seat=on.checked=true;put(E,s=>Object.assign(s.common,{fw:f[1],fh:f[2],fr:f[3]}),"common","form","Место","прежнее",f[0]);show()})));
+    box.append(btn(PIC+'<rect x="8" y="4" width="24" height="20" rx="3"/><path d="m9 20 7-7 5 5 3-3 7 6"/><circle cx="25" cy="10" r="1.8"/></svg>',"Картинка",()=>file.click()));file.onchange=()=>{if(file.files[0])picture(E,file.files[0],()=>{on.checked=true;show()});file.value=""};
+    const on=mkEl("input",{type:"checkbox",checked:seat}),chk=mkEl("label",{className:"chk"},on,mkEl("span",{textContent:"Показывать место под эффектом"}));on.onchange=()=>{seat=on.checked;if(!PL.playing)window.paint?.()};
+    box.setAttribute("role","group");box.setAttribute("aria-label","Куда ставим эффект");for(const r of rows)r.addEventListener("input",()=>requestAnimationFrame(show));show();
+    const d=mkEl("details",{className:"acc el-acc",open:true},mkEl("summary",{textContent:"Подогнать под"}),mkEl("div",{},box,file,...rows,chk,mkEl("p",{className:"hint",textContent:round?"Эффект ложится по краю и сам обходит углы. Подложка видна только здесь, в файл она не попадёт.":e.frame?"Углы рамки не меняются, тянутся только стороны. Подложка видна только здесь, в файл она не попадёт.":"Эффект меняет размер вместе с местом и почти не растягивается. Подложка видна только здесь, в файл она не попадёт."})));d.dataset.t="fit";return d}
+  // sections as tabs, one screen each
+  let tab="fit";const TABS=[["fit","Подгонка"],["shape","Форма"],["color","Цвет"],["load","Нагрузка"],["more","Ещё"]];
+  function tabs(E,noFit){
+    const pane=document.querySelector('.pane[data-pane=set]');let n=$("elTabs");if(!n){n=mkEl("div",{id:"elTabs"});n.setAttribute("role","tablist");n.setAttribute("aria-label","Разделы свойств");pane.prepend(n)}
+    n.hidden=!E;if(!E){delete pane.dataset.el;return}if(noFit&&tab==="fit")tab="shape";
+    const show=()=>{pane.dataset.el=tab;for(const b of n.children)b.setAttribute("aria-selected",b.dataset.t===tab);if(tab==="load")info(E);if(!PL.playing)window.paint?.()};
+    n.replaceChildren(...TABS.filter(t=>!noFit||t[0]!=="fit").map(([k,name])=>{const b=mkEl("button",{type:"button",textContent:name});b.setAttribute("role","tab");b.dataset.t=k;b.onclick=()=>{tab=k;show();n.closest(".insp").scrollTop=0};return b}));show()}
   function panel(host,layer){
-    const E=FX[P.fx].sp&&SPFX[FX[P.fx].sp],top=$("elTop"),keep=top.E===E&&E?.el?[".el-now","#elGraph",".el-hint"].map(q=>top.querySelector(q)):[];top.hidden=!E?.el;top.replaceChildren();top.E=E;if(!E?.el){if(busyFor)$("elBusy").classList.remove("on");return}
+    const E=FX[P.fx].sp&&SPFX[FX[P.fx].sp],top=$("elTop"),keep=top.E===E&&E?.el?[".el-now","#elGraph",".el-hint"].map(q=>top.querySelector(q)):[];top.hidden=!E?.el;top.replaceChildren();top.E=E;if(!E?.el){tabs(null);if(busyFor)$("elBusy").classList.remove("on");return}
     const e=E.el.e,s=read(e,P.elem),acc=(t,open,...k)=>{const d=mkEl("details",{className:"acc el-acc",open:t in ACC?ACC[t]:open});d.append(mkEl("summary",{textContent:t}),mkEl("div",{},...k));d.ontoggle=()=>{ACC[t]=d.open};return d};
     const sw=mkEl("div",{className:"el-sw"});sw.setAttribute("role","group");sw.setAttribute("aria-label","Показ сетки");["Эффект","С сеткой","Сетка"].forEach((t,i)=>{const b=mkEl("button",{type:"button",textContent:t});b.setAttribute("aria-pressed",wire===i);b.onclick=()=>{wire=i;[...sw.children].forEach((q,n)=>q.setAttribute("aria-pressed",n===i));if(!PL.playing)window.paint?.()};sw.append(b)});
     const rates=even(E),fr=mkEl("div",{className:"el-fr"},mkEl("span",{textContent:"Рисунков в секунду"}),mkEl("div",{className:"el-sw"},...rates.map((v,i)=>{const b=mkEl("button",{type:"button",textContent:String(Math.round(v))});b.setAttribute("aria-pressed",stride(E,s.common.fps)===i+1);b.onclick=()=>{put(E,q=>{q.common.fps=i?v:60},"common","fps");[...b.parentNode.children].forEach(q=>q.setAttribute("aria-pressed",q===b))};return b})));fr.hidden=!rates.length;
@@ -244,10 +293,11 @@ const Elements=(()=>{
     for(const d of e.shape)shape.push(d[0]==="loop"?chk(d[1],!!s.shape.loop,on=>put(E,s=>{s.shape.loop=+on},"shape","loop",d[1],yes(!on),yes(on))):row(E,"shape",d));
     const sd=e.shape.find(d=>d[0]==="seed");if(sd)shape.push(mkEl("button",{type:"button",className:"sec el-wide",textContent:"Другой рисунок",onclick:()=>{const v=1+Math.floor(Math.random()*sd[3]);put(E,s=>{s.shape.seed=v},"shape","seed",sd[1],read(e,P.elem).shape.seed,v);shape.find(r=>r.dataset.ek==="seed").show()}}));
     const list=[acc("Форма",true,...shape),acc("Цвет",true,pal,...cols,...(e.glow?[row(E,"common",GLOW)]:[]))];
-    if(e.round){const rows=FRAME.map(d=>row(E,"common",d)),b=mkEl("div",{className:"el-sw el-forms"},...FORMS.map(([n,w,h,r])=>mkEl("button",{type:"button",textContent:n,onclick:()=>{put(E,s=>{Object.assign(s.common,{fw:w,fh:h,fr:r})},"common","form","Форма рамки","прежняя",n);rows.forEach(q=>q.show())}})));b.setAttribute("role","group");b.setAttribute("aria-label","Форма рамки");list.unshift(acc("Рамка символа",true,b,...rows))}
-    if(!e.screen)list.push(acc("Размер и положение",true,...COMMON.map(c=>row(E,"common",c)),chk("Отразить по горизонтали",s.common.flip,on=>put(E,s=>{s.common.flip=on},"common","flip","Отразить",yes(!on),yes(on)))));
-    const first=layer?host.children[1]:host.firstChild;for(const d of list)host.insertBefore(d,first||null);if(E.el.pend)busy(E,label(E.el),.02);info(E);warm(E)}
+    const place=fits(e)?fitting(E,s):null;if(place)list.unshift(place);
+    if(!e.screen)list.splice(1,0,acc("Размер и положение",true,...COMMON.map(c=>row(E,"common",c)),chk("Отразить по горизонтали",s.common.flip,on=>put(E,s=>{s.common.flip=on},"common","flip","Отразить",yes(!on),yes(on)))));
+    list.forEach(d=>d.dataset.t=d.dataset.t||{"Форма":"shape","Цвет":"color"}[d.firstChild.textContent]||"fit");
+    const first=layer?host.children[1]:host.firstChild;for(const d of list)host.insertBefore(d,first||null);tabs(E,!fits(e));if(E.el.pend)busy(E,label(E.el),.02);info(E);warm(E)}
   // one drawing ahead of time: the workers are ready when the first slider moves
   function warm(E){const L=E.el;if(L.warm||L.wait)return;L.warm=true;const v=defs(L.e).shape,T=times(L);setTimeout(()=>{for(const u of [.4,.6])if(!L.wait)Pool.draft(L.e,v,[T[Math.floor(T.length*u)]]).catch(e=>console.warn(e))},600)}
-  return{attach,sync,ready,paint,panel,skip}
+  return{attach,sync,ready,paint,panel,skip,canvas}
 })();

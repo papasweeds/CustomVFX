@@ -10,7 +10,7 @@ let PQ=1,pqE=16,pqT=0,pqHold=0,edit=null;
 const VZ={auto:0,z:1,x:0,y:0},vzDef=()=>matchMedia("(max-width:860px)").matches?1:0.7;let vk=1;VZ.auto=vzDef();
 function fitK(){const v=$("view");return Math.max(0.05,Math.min((v.clientWidth-24)/FW(),(v.clientHeight-24)/FH()))}
 function fit(){
-  if(!IMG.src)return;const cw=FW(),ch=FH();
+  if(!IMG.src)return;const cw=FW(),ch=FH();fit.at=cw+"/"+ch;
   const k=VZ.auto?fitK()*VZ.auto:VZ.z,dpr=window.devicePixelRatio||1;if(VZ.auto&&vk>0&&k!==vk){VZ.x*=k/vk;VZ.y*=k/vk}vk=k;vs=Math.min(k*dpr*PQ,Math.sqrt(7e6/(cw*ch)));LAY={};
   cv.width=Math.max(1,Math.round(cw*vs));cv.height=Math.max(1,Math.round(ch*vs));
   cv.style.width=Math.round(cw*k)+"px";cv.style.height=Math.round(ch*k)+"px";cv.style.transform="translate("+VZ.x+"px,"+VZ.y+"px)";
@@ -25,7 +25,7 @@ function pqStep(now,raw){
   else if(pqE<17.4&&PQ<1&&now>pqHold){PQ=Math.min(1,PQ*1.15);pqT=now;pqHold=now+2500;pqE=17;fit();stats()}
 }
 function paint(){
-  if(!IMG.src)return;cx2.setTransform(1,0,0,1,0,0);cx2.clearRect(0,0,cv.width,cv.height);
+  if(!IMG.src)return;if(fit.at!==FW()+"/"+FH())fit();cx2.setTransform(1,0,0,1,0,0);cx2.clearRect(0,0,cv.width,cv.height);
   Elements.paint(cx2,()=>render(cx2,rt(PL.t),vs),vs);
   if($("guides").checked){
     cx2.lineWidth=Math.max(1,vs);cx2.setLineDash([3*vs,2*vs]);
@@ -137,7 +137,8 @@ chipsBuild();
 $("q").oninput=galFilter;galFilter();
 if(BOOT.error||BOOT.failed.length){const w=document.createElement("div");w.className="empty warn";w.textContent=BOOT.error?"Библиотека эффектов не загрузилась ("+BOOT.error.message+"). Доступны только встроенные эффекты.":"Не загрузились файлы: "+BOOT.failed.join(", ");$("gal").prepend(w)}
 function setTab(t){if(t==="exp")window.refreshExport?.();$("app").dataset.tab=t;if(hov&&t!=="lib"&&matchMedia("(max-width:860px)").matches){CTX[hov].poster=true;hov=null}document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===t||(t==="lib"&&b.dataset.tab==="set"&&!matchMedia("(max-width:860px)").matches)));requestAnimationFrame(fit)}
-document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
+// phone: a second press on the open section folds the sheet, any press on a folded one opens it
+document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{const a=$("app"),ph=matchMedia("(max-width:860px)").matches;a.classList.toggle("wide",ph&&!a.classList.contains("wide")&&a.dataset.tab===b.dataset.tab);setTab(b.dataset.tab)});
 $("libtg").onclick=()=>{const on=$("app").classList.toggle("nolib");$("libtg").setAttribute("aria-pressed",String(!on));const t0=performance.now(),loop=()=>{fit();if(performance.now()-t0<420)requestAnimationFrame(loop)};loop()};
 function frameCount(){return S.loop?Math.max(1,Math.round(S.duration*P.fps)):Math.max(1,Math.ceil(S.duration*P.fps-1e-6)+1)}
 // a loop is cut into a whole number of equal frames that add up to exactly its length, so it wraps without a jump; a one-shot keeps 1/fps steps and ends on its last moment
@@ -212,7 +213,7 @@ function addRow(host,it){
   host.appendChild(d);
 }
 const ACC={};
-function setFilter(){const q=$("sq").value.trim().toLowerCase();document.querySelectorAll("#ctrls .acc").forEach(a=>{let n=0;a.lastChild.childNodes.forEach(r=>{const ok=!q||r.textContent.toLowerCase().includes(q);r.hidden=!ok;if(ok)n++});a.hidden=!n;if(q&&n)a.open=true})}
+function setFilter(){const q=$("sq").value.trim().toLowerCase();$("sq").closest(".pane").classList.toggle("found",!!q);document.querySelectorAll("#ctrls .acc").forEach(a=>{let n=0;a.lastChild.childNodes.forEach(r=>{const ok=!q||r.textContent.toLowerCase().includes(q);r.hidden=!ok;if(ok)n++});a.hidden=!n;if(q&&n)a.open=true})}
 function buildPanel(){
   use(cur);if(edit&&!(FX[edit]&&layParse(P.lay).some(l=>l.fx===edit)))edit=null;if(edit){use(edit);padNorm()}
   const host=$("ctrls"),sc=host.closest(".insp"),at=host.fx===P.fx?sc.scrollTop:-1;host.fx=P.fx;host.innerHTML="";DEF=defaultsOf(P.fx);
@@ -261,7 +262,7 @@ $("fold").onclick=()=>{const ds=[...document.querySelectorAll("#ctrls .acc")],op
   const apply=()=>{for(const k in lim){const v=L[k];if(typeof v==="number")root.style.setProperty("--"+k,Math.max(lim[k][0],Math.min(lim[k][1],v))+(k==="vh"?"dvh":"px"));else root.style.removeProperty("--"+k)}fit()};
   const store=()=>{try{localStorage.setItem(LS,JSON.stringify(L))}catch(e){}},cl=(k,v)=>Math.max(lim[k][0],Math.min(lim[k][1],v));
   const hook=(el,key,sign)=>{el.onpointerdown=e=>{if(e.button)return;e.preventDefault();el.setPointerCapture(e.pointerId);el.classList.add("on");document.body.classList.add("drag");
-      const p0=key==="vh"?e.clientY:e.clientX,v0=typeof L[key]==="number"?L[key]:lim[key][2];
+      const p0=key==="vh"?e.clientY:e.clientX,v0=key==="vh"?$("view").offsetHeight/innerHeight*100:typeof L[key]==="number"?L[key]:lim[key][2];
       el.onpointermove=m=>{const d=(key==="vh"?m.clientY:m.clientX)-p0;L[key]=cl(key,key==="vh"?v0+d/innerHeight*100:v0+d*sign);apply()};
       el.onpointerup=el.onpointercancel=()=>{el.onpointermove=null;el.classList.remove("on");document.body.classList.remove("drag");store()}};
     el.ondblclick=()=>{delete L[key];apply();store()};
@@ -428,6 +429,11 @@ addEventListener("blur",()=>{spaceHeld=false;$("view").classList.remove("grab")}
     e.preventDefault();drag={x:e.clientX,y:e.clientY,ox:VZ.x,oy:VZ.y,m:0};v.setPointerCapture(e.pointerId);v.classList.add("panning")});
   v.addEventListener("pointermove",e=>{if(!drag)return;VZ.x=drag.ox+e.clientX-drag.x;VZ.y=drag.oy+e.clientY-drag.y;drag.m=1;spaceUsed=true;cv.style.transform="translate("+VZ.x+"px,"+VZ.y+"px)"});
   const up=()=>{drag=null;v.classList.remove("panning")};v.addEventListener("pointerup",up);v.addEventListener("pointercancel",up);
+  // two fingers zoom and move the picture
+  let pin=null;const two=e=>{const [a,b]=e.touches,p=at(a),q=at(b);return[Math.hypot(p[0]-q[0],p[1]-q[1]),(p[0]+q[0])/2,(p[1]+q[1])/2]};
+  v.addEventListener("touchstart",e=>{if(e.touches.length===2)pin=[...two(e),vk]},{passive:true});
+  v.addEventListener("touchmove",e=>{if(!pin||e.touches.length!==2)return;e.preventDefault();const [d,x,y]=two(e);VZ.x+=x-pin[1];VZ.y+=y-pin[2];zoomTo(pin[3]*d/Math.max(1,pin[0]),x,y);pin[1]=x;pin[2]=y},{passive:false});
+  for(const n of ["touchend","touchcancel"])v.addEventListener(n,()=>{pin=null});
   v.addEventListener("mousedown",e=>{if(e.button===1)e.preventDefault()});v.addEventListener("dblclick",e=>{if(!e.target.closest(".zoomc"))zoomReset()});
   $("zin").onclick=()=>zoomTo(vk*1.25);$("zout").onclick=()=>zoomTo(vk/1.25);$("zfit").onclick=()=>zoomReset(1);$("zreset").onclick=()=>zoomReset();
   const zv=$("zv"),zm=$("zmenu");zv.onfocus=()=>zv.select();zv.onchange=()=>{const n=parseFloat(zv.value.replace(",","."));if(n>0)zoomTo(n/100);zv.blur();fit()};zv.onkeydown=e=>{if(e.key==="Enter")zv.blur();else if(e.key==="Escape"){zv.value="";zv.blur();fit()}};
@@ -1025,14 +1031,3 @@ $("ex_json").onclick=()=>run(async()=>{if(FX[P.fx].sp)return spExport();await sa
 loadImage(DEFAULT_IMG,"high_chip_spade",576).then(()=>{requestAnimationFrame(t=>{last=t;tick(t)});histRec(); // the effect that opens first gets its starting point for undo too
 return Promise.race([USERS,new Promise(r=>setTimeout(r,5000))])}).then(()=>{let raw=location.hash.slice(1);try{raw=decodeURIComponent(raw)}catch(e){}const cut=raw.indexOf("~"),h=cut<0?raw:raw.slice(0,cut);if(own(FX,h)&&h!==cur){selectFx(h);if(SPFX[FX[h].sp]?.m.element)setTab("set")}else if(h&&!own(FX,h)&&/^[\w.-]{1,80}$/.test(h))toast("Эффекта из ссылки здесь нет — возможно, он свой у автора ссылки",1);
   if(cut>=0&&own(FX,h)){try{const o=JSON.parse(decodeURIComponent(escape(atob(raw.slice(cut+1).replace(/-/g,"+").replace(/_/g,"/")))));if(o&&typeof o==="object"){applySnap(o);toast("Настройки из ссылки применены")}}catch(e){toast("Ссылка с настройками повреждена",1)}}histRec()});
-
-// Keep zoom controls out of the artwork while using a narrow viewport.
-(()=>{
-  const mobile=matchMedia("(max-width:860px)"),zoom=$("zoomc");
-  function place(){
-    if(mobile.matches)document.querySelector(".stage .bar").before(zoom);
-    else $("view").append(zoom);
-    requestAnimationFrame(fit);
-  }
-  mobile.addEventListener("change",place);place();
-})();

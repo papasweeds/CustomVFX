@@ -263,3 +263,12 @@
 .fl-screen-x{position:absolute;right:0;top:-44px;width:38px;height:38px;border:0;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;font:400 24px/1 system-ui;cursor:pointer}
 .fl-screen-x:hover{background:rgba(255,255,255,.3)}
 @media(max-width:600px){#fxlib .fl-films{grid-template-columns:1fr 1fr;gap:8px}#fxlib .fl-film{display:flex;flex-direction:column}#fxlib .fl-film-go{position:static;order:3;margin:0 10px 10px;justify-content:center;height:36px}#fxlib .fl-film-cap{align-items:flex-start;flex-direction:column;gap:2px;padding:8px 10px;flex:1}}
+
+/* the editor on a phone needs the height: the logo and the captions go, one row stays */
+@media(max-width:620px){
+  body:has(header nav button[data-tab=editor][aria-selected=true]) header{flex-wrap:nowrap;min-height:40px;padding-block:3px}
+  body:has(header nav button[data-tab=editor][aria-selected=true]) header .logo{display:none}
+  body:has(header nav button[data-tab=editor][aria-selected=true]) header nav{order:0;width:auto;flex:1;min-width:0}
+  body:has(header nav button[data-tab=editor][aria-selected=true]) header :is(#lookLbl,#mpLbl){display:none}
+  body:has(header nav button[data-tab=editor][aria-selected=true]) header #lookBtn{width:34px;padding:0;justify-content:center}
+}

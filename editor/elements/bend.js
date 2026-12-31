@@ -16,6 +16,8 @@ window.Bend = (() => {
       else { X = (a - cc) * ((L - s) / lt); Y = b; n = Q }
       const from = Math.atan2(y, x), to = Math.atan2(sy * Math.sin(n), sx * Math.cos(n)); let t = to - from; t -= Math.round(t / (2 * Math.PI)) * 2 * Math.PI;
       return [sx * X, sy * Y, t] } }
+  // рамка: углы остаются как есть и разъезжаются, тянутся только прямые стороны
+  function slice([a, b], w, h) { const lim = v => v < -1 ? -1 : v > 1 ? 1 : v; return (x, y) => [x + lim(x / a) * a * (w - 1), y + lim(y / b) * b * (h - 1), 0] }
   // сетка для большой картинки: сначала край, потом середина
   const N = 6, GRID = (() => { const id = new Map(), P = [], put = (i, j) => { id.set(i + ',' + j, P.length); P.push([i / N, j / N]) }; for (let i = 0; i < N; i++) put(i, 0); for (let j = 0; j < N; j++) put(N, j); for (let i = N; i > 0; i--) put(i, N); for (let j = N; j > 0; j--) put(0, j); const hull = P.length;
     for (let j = 1; j < N; j++) for (let i = 1; i < N; i++) put(i, j); const T = [], q = (i, j) => id.get(i + ',' + j); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) T.push(q(i, j), q(i + 1, j), q(i + 1, j + 1), q(i, j), q(i + 1, j + 1), q(i, j + 1)); return { P, T, hull } })(), QUAD = { P: [[0, 0], [1, 0], [1, 1], [0, 1]], T: [0, 1, 2, 0, 2, 3], hull: 4 };
@@ -76,7 +78,7 @@ window.Bend = (() => {
     return { W: Y, uvs: uv, triangles: T, hull: uv.length / 2 } }
   /* o: { R, w, h, round, root: {r, x, y}, dur, verts(t, slot) -> положения точек сетки или углов картинки } */
   function make(json, o) {
-    const an = Object.values(json.animations)[0], name = Object.keys(json.animations)[0], sk = json.skins[0].attachments, D = o.dur, f = map(o.R, o.w, o.h, o.round), cs = Math.cos(o.root.r * Math.PI / 180), sn = Math.sin(o.root.r * Math.PI / 180), dg = o.R > 200 ? 1 : 2, rd = v => +v.toFixed(dg), R0 = json.bones[0].name;
+    const an = Object.values(json.animations)[0], name = Object.keys(json.animations)[0], sk = json.skins[0].attachments, D = o.dur, f = o.half ? slice(o.half, o.w, o.h) : map(o.R, o.w, o.h, o.round), cs = Math.cos(o.root.r * Math.PI / 180), sn = Math.sin(o.root.r * Math.PI / 180), dg = o.R > 200 ? 1 : 2, rd = v => +v.toFixed(dg), R0 = json.bones[0].name;
     const loc = (x, y) => { const a = x - o.root.x, b = y - o.root.y; return [a * cs + b * sn, -a * sn + b * cs] };
     const up = {}, bk = {}; json.bones.forEach(b => up[b.name] = b.parent); for (const b in an.bones || {}) { const T = new Set(); for (const q of Object.values(an.bones[b])) q.forEach(k => T.add(k.time || 0)); bk[b] = T }
     const S = {}, DF = {}, AT = {}, B0 = {}, stat = { all: 0, old: 0 };
@@ -112,7 +114,7 @@ window.Bend = (() => {
     let end = 0; const walk = q => { if (Array.isArray(q)) q.forEach(walk); else if (q && typeof q === 'object') { if (typeof q.time === 'number') end = Math.max(end, q.time); Object.values(q).forEach(walk) } }; walk(an);
     const slots = { ...an.slots }; for (const n in AT) slots[n] = { ...slots[n], attachment: AT[n] };
     const { bones, attachments, ik, transform, path, physics, ...rest } = an, j = { ...json, bones: [json.bones[0]], slots: json.slots.map(({ attachment, ...s }) => ({ ...s, bone: R0, ...(B0[s.name] ? { attachment: B0[s.name] } : {}) })), skins: json.skins.map((q, i) => i ? q : { ...q, attachments: S }) }; for (const k of ['ik', 'transform', 'path', 'physics']) delete j[k];
-    const k0 = json.skeleton, gx = Math.max(0, o.w - 1) * o.R, gy = Math.max(0, o.h - 1) * o.R; if (gx || gy) j.skeleton = { ...k0, x: rd(k0.x - gx), y: rd(k0.y - gy), width: rd(k0.width + gx * 2), height: rd(k0.height + gy * 2) };
+    const k0 = json.skeleton, [ha, hb] = o.half || [o.R, o.R], gx = Math.max(0, o.w - 1) * ha, gy = Math.max(0, o.h - 1) * hb; if (gx || gy) j.skeleton = { ...k0, x: rd(k0.x - gx), y: rd(k0.y - gy), width: rd(k0.width + gx * 2), height: rd(k0.height + gy * 2) };
     j.animations = { ...json.animations, [name]: { ...rest, slots, bones: { [R0]: { translate: [{ time: 0 }, { time: end }] } }, ...(Object.keys(DF).length ? { attachments: { [json.skins[0].name]: DF } } : {}) } };
     make.stat = stat; return j }
   return { map, make };

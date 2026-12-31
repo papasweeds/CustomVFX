@@ -166,6 +166,14 @@
   // круговые эффекты: радиус линии, по которой они стоят
   const ROUND = {'fire-ring': 285, 'water-ring': 46, 'lightning-orb': 60, 'energy-nova': 140, 'wind-swirl': 55, 'wind-vortex': 60, 'fire-spiral': 430, 'lightning-spiral': 62, 'fire-burst': 420, 'fire-slash': 440, 'spark-halo': 115, 'energy-slash': 140};
   for (const e of G.EFFECTS) if (ROUND[e.id]) e.round = ROUND[e.id];
+  /* где у эффекта символ, ячейка или кнопка. frame: полуразмеры рамки, mid: её середина.
+     place: kind base значит, что место стоит на земле эффекта; half: половина места в долях большей стороны кадра; dx, dy: сдвиг в долях кадра; most: предел растяжения */
+  const PLACE = {
+    'fire-frame': { frame: [467, 293], mid: [0, 12] },
+    'dust-landing': { kind: 'base', half: .2 }, 'fire-strip': { kind: 'base', half: .4, most: 2 }, 'fire-wave': { kind: 'base' }, 'fire-camp': { kind: 'base' }, 'fire-pillar': { kind: 'base', dy: .1 }, 'fire-bowl': { kind: 'base' }, 'fire-vortex': { kind: 'base' },
+    'water-crown': { kind: 'base' }, 'energy-ground': { kind: 'base' }, 'spark-fountain': { kind: 'base' }, 'spark-tristar': { dy: -.15 }
+  };
+  for (const e of G.EFFECTS) { const q = PLACE[e.id]; if (q) q.frame ? Object.assign(e, q) : e.place = q }
   /* файлы, которые загружает поток */
   G.SOURCES = ['par', 'fx/mass', 'fx/cloud', 'fx/spark', 'fx/nova', 'fx/flow', 'fx/screen', 'fx/batch2', 'fx/letters', 'fx/merge', 'fx/comic2', 'fx/bangers.json', 'fx/cyrillic.json', 'el/keep', 'el/rigfield', 'el/relight', 'el/strands', 'el/warp', 'el/rig', 'el/wring', 'el/orb', 'el/wind', 'el/foot', 'el/crown', 'el/fall', 'el/cres', 'el/gale', 'el/wisp', 'el/spiral', 'fx2/cloud', 'fx2/flow', 'fx2/mass', 'fx2/merge', 'fx2/kit', 'fx2/batch8', 'fx2/batch9', 'fx2/batch10', 'fx2/batch11', 'fire/lobe', 'fire/mass_ref', 'fire/warp', 'fire/smooth', 'fire/line', 'fire/limit', 'fire/brig', 'fire/shot', 'fire/forms', 'fire/kit', 'fire/dash', 'fire/bowl', 'fire/jet', 'fire/spiral', 'fire/slash', 'fire/burst', 'fire/camp', 'fire/pillar', 'fire/holes', 'fire/vortex', 'fire/shot.json', 'fire/claw.json', 'fire/wave.json', 'fire/ground.json'];
 })(typeof window !== 'undefined' ? window : typeof self !== 'undefined' ? self : globalThis);

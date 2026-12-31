@@ -1,5 +1,5 @@
 /* Neutral dark UI in the spirit of Figma: grey surfaces, one blue accent, dense 11–12px controls. */
-:root{--r:6px;--h:28px;--lw:264px;--rw:330px;--vh:38dvh;interpolate-size:allow-keywords}
+:root{--r:6px;--h:28px;--lw:264px;--rw:330px;interpolate-size:allow-keywords}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:12px/1.35 var(--font);-webkit-font-smoothing:antialiased}
 svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round;flex:none}
@@ -167,7 +167,7 @@ button.wide small{font-weight:400;font-size:11px;opacity:.75}
   :root{--h:36px}
   html,body{font-size:13px}
   .app,.app.nolib{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr)}
-  .stage{grid-row:1;grid-column:1}.view{flex:none;height:var(--vh);min-height:120px}
+  .stage{grid-row:1;grid-column:1}.view{flex:none;height:var(--vh,var(--vhd,38dvh));min-height:110px}
   .side{display:contents}.rz{display:none}
   .rzv{display:block;grid-row:2;grid-column:1;height:14px;margin-bottom:-14px;z-index:6;cursor:row-resize;touch-action:none;position:relative}
   .rzv::after{content:"";position:absolute;left:50%;top:5px;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:var(--b2)}
@@ -548,10 +548,6 @@ svg.fill{fill:currentColor;stroke:none}
 #app.exporting .lib,#app.exporting .pane,#app.exporting .tl,#app.exporting .fxsel{pointer-events:none}
 #app.exporting{cursor:progress}
 
-@media(max-width:860px){
-  .stage>.zoomc{position:relative;inset:auto;flex:none;justify-content:center;border-radius:0;z-index:4}
-  .stage:not(:fullscreen) .view{height:max(120px,calc(var(--vh) - 34px))}
-}
 .exports .xc[hidden]{display:none}
 .export-for{display:flex;gap:4px;padding:6px 12px 0}
 .export-for button{flex:1;font-size:11px;padding:0 4px}
@@ -726,3 +722,36 @@ summary:hover::before{opacity:1}
 .pre-pop>b{display:block;padding:0 12px 4px;font-size:12px}
 .pre-pop .duo{display:flex;flex-wrap:wrap;gap:6px;padding:4px 12px 0}.pre-pop .duo>*{flex:1 1 auto;padding:0 10px;margin:0;justify-content:center;font-size:12px}
 .gsub{grid-column:1/-1;margin:8px 2px 0;font-size:11px;font-weight:600;color:var(--dim)}.gsub[hidden]{display:none}.gsub:first-child{margin-top:0}
+
+/* ===== phone: the effect on top, one sheet under it, three fixed buttons at the bottom edge ===== */
+.tabs button{gap:6px}.tabs button svg{display:none}
+@media(max-width:860px){
+  .app,.app.nolib{grid-template-rows:auto minmax(0,1fr) auto}
+  .app{--vhd:40dvh}.app[data-tab=lib]{--vhd:32dvh}
+  .stage{position:relative}
+  .rzv{grid-row:2;height:18px;margin-bottom:-18px;align-self:start}.rzv::after{top:6px}
+  .lib,.insp{grid-row:2;padding-top:12px;border-top:1px solid var(--line)}
+  .tabs{grid-row:3;height:auto;margin:0;padding:4px 8px calc(4px + env(safe-area-inset-bottom));gap:4px;background:var(--panel);border-top:1px solid var(--line);z-index:8}
+  .tabs button{flex-direction:column;gap:2px;height:44px;padding:0;border-radius:12px;background:transparent;font-size:11px;line-height:1.1;color:var(--mut)}
+  .tabs button svg{display:block;width:21px;height:21px;stroke-width:1.6}
+  .tabs button[aria-selected=true],.tabs button[aria-selected=true]:hover{background:var(--sel);color:var(--acc-tx,var(--acc))}
+  /* the active button pressed again: the sheet goes away and the effect takes the whole screen */
+  .app.wide{grid-template-rows:minmax(0,1fr) 0 auto}.app.wide .lib,.app.wide .insp,.app.wide .rzv{display:none!important}
+  .app.wide .stage{display:flex;flex-direction:column;min-height:0}.app.wide .stage .view{flex:1 1 0;height:auto;min-height:0}
+  .app.wide .tabs button[aria-selected=true]{background:transparent;color:var(--mut)}
+  /* name, picture and background lie over the empty corners of the view */
+  .top{position:absolute;left:0;right:0;top:0;z-index:4;height:38px;padding:0 4px 0 10px;gap:2px;background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;pointer-events:none}
+  .top>*{pointer-events:auto}.top .fxname{pointer-events:none;font-size:12.5px;text-shadow:0 1px 3px var(--bg)}
+  .top .btn,.top .ic,.top .tog,.top select{height:32px;min-width:32px}
+  .top #bgsel{width:34px;padding:0;color:transparent;background:conic-gradient(var(--mut) 25%,var(--field) 0 50%,var(--mut) 0 75%,var(--field) 0) center/10px 10px no-repeat content-box;padding:9px;border-radius:50%}
+  .zoomc{left:auto;right:6px;bottom:6px;padding:2px}.zoomc #zout,.zoomc #zin,.zoomc .zbox,.zoomc>i{display:none}.zoomc button{width:32px;height:32px}
+  .bar{height:38px;padding:0 6px;gap:4px}.bar #restart{display:none}.bar .mini{height:30px;padding-left:6px}.bar #play,.bar .ic{width:32px;height:32px;min-width:32px}
+  #elBusy{top:42px!important}#elWas{top:40px!important}
+  /* library: search and view in one row, categories and type in the next */
+  .lib-h{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 8px;padding:4px 10px 6px}.lib-top{grid-column:1/-1}.search{height:34px}.viewsw button{width:34px;height:34px}
+  .lib .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.lib .chips::-webkit-scrollbar{display:none}.lib .chips>*{flex:none}
+  .lib #galType{height:30px;width:auto;max-width:130px}
+  .grid{gap:4px}
+  #toast{bottom:calc(66px + env(safe-area-inset-bottom))}
+}
+@media(max-width:860px) and (max-height:560px){.tabs button{height:36px}.tabs button svg{width:18px;height:18px}}
