@@ -2,7 +2,7 @@
 // Packs are optional. Catalog-only deployments still support manual folder selection.
 // File objects stay in this tab; neither images nor directory handles are persisted.
 window.cvfxSources = (() => {
-  const V="12310222";
+  const V="12310227";
   const media = (d,ext) => "bonegyre/media/"+encodeURIComponent(d.id)+"."+ext+"?v="+V;
   const category = d => "bg-"+d.cat.toLowerCase().replace(/[^a-z0-9]+/g,"-");
   const localId = d => "bg_"+d.id.replace(/-/g,"_");
