@@ -12,7 +12,8 @@ function fitK(){const v=$("view");return Math.max(0.05,Math.min((v.clientWidth-2
 function fit(){
   if(!IMG.src)return;const cw=FW(),ch=FH();fit.at=cw+"/"+ch;
   const k=VZ.auto?fitK()*VZ.auto:VZ.z,dpr=window.devicePixelRatio||1;if(VZ.auto&&vk>0&&k!==vk){VZ.x*=k/vk;VZ.y*=k/vk}vk=k;vs=Math.min(k*dpr*PQ,Math.sqrt(7e6/(cw*ch)));LAY={};
-  cv.width=Math.max(1,Math.round(cw*vs));cv.height=Math.max(1,Math.round(ch*vs));
+  // a new size wipes the canvas, so it is drawn again before the frame is shown
+  const pw=Math.max(1,Math.round(cw*vs)),ph=Math.max(1,Math.round(ch*vs));if(cv.width!==pw||cv.height!==ph){cv.width=pw;cv.height=ph;if(!fit.wiped){fit.wiped=true;queueMicrotask(()=>{if(fit.wiped)try{use(cur);paint()}catch(e){fit.wiped=false}})}}
   cv.style.width=Math.round(cw*k)+"px";cv.style.height=Math.round(ch*k)+"px";cv.style.transform="translate("+VZ.x+"px,"+VZ.y+"px)";
   const zv=$("zv");if(zv&&document.activeElement!==zv)zv.value=Math.round(k*100)+"%";
 }
@@ -25,7 +26,7 @@ function pqStep(now,raw){
   else if(pqE<17.4&&PQ<1&&now>pqHold){PQ=Math.min(1,PQ*1.15);pqT=now;pqHold=now+2500;pqE=17;fit();stats()}
 }
 function paint(){
-  if(!IMG.src)return;if(fit.at!==FW()+"/"+FH())fit();cx2.setTransform(1,0,0,1,0,0);cx2.clearRect(0,0,cv.width,cv.height);
+  if(!IMG.src)return;if(fit.at!==FW()+"/"+FH())fit();fit.wiped=false;cx2.setTransform(1,0,0,1,0,0);cx2.clearRect(0,0,cv.width,cv.height);
   Elements.paint(cx2,()=>render(cx2,rt(PL.t),vs),vs);
   if($("guides").checked){
     cx2.lineWidth=Math.max(1,vs);cx2.setLineDash([3*vs,2*vs]);
@@ -44,6 +45,7 @@ function tick(now){try{tickBody(now)}catch(e){if(!tick.err){tick.err=1;console.e
 let SHELL_HID=false;addEventListener("message",e=>{if(e.origin===location.origin&&e.source===parent&&e.data&&e.data.cvfx==="vis")SHELL_HID=!e.data.on});
 function tickBody(now){
   if(busy||SHELL_HID){last=now;return}
+  flush();
   const raw=now-last,dt=Math.min(0.1,raw/1000);last=now;pqStep(now,raw);
   use(cur);if(PL.playing&&IMG.src){
     if(PL.hold>0){PL.hold-=dt;if(PL.hold<=0)PL.t=0}
@@ -162,7 +164,9 @@ function stats(){
 
 /* ---------- controls ---------- */
 let dirty=false;
-function changed(){if(typeof histMark==="function")histMark();CTX[cur].dirty=true;CTX[cur].poster=true;if(typeof edit!=="undefined"&&edit&&CTX[edit]){CTX[edit].dirty=true;CTX[edit].poster=true}if(dirty)return;dirty=true;requestAnimationFrame(()=>{dirty=false;ensure(cur);stats();fit();if(typeof tlBuild==="function")tlBuild()})}
+function changed(){if(typeof histMark==="function")histMark();CTX[cur].dirty=true;CTX[cur].poster=true;if(typeof edit!=="undefined"&&edit&&CTX[edit]){CTX[edit].dirty=true;CTX[edit].poster=true}if(dirty)return;dirty=true;requestAnimationFrame(flush)}
+// runs before the picture of the same frame is drawn
+function flush(){if(!dirty)return;dirty=false;ensure(cur);stats();fit();if(typeof tlBuild==="function")tlBuild()}
 const nice=v=>Math.abs(v)>=10?Math.round(v):Math.round(v*10)/10;
 function fitScale(){if(FX[cur]?.sp)return;let g=0;while(P.scale>0.25&&g++<40){const L=sheetLayout();if(L.w<=8192&&L.h<=8192)break;P.scale-=0.25}}
 function applyFx(fx){

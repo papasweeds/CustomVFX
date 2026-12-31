@@ -14,7 +14,7 @@
 .el-word{width:100%;min-height:34px;margin:4px 0}
 .el-wide{width:100%;margin:6px 0 10px}
 #elBusy{position:absolute;right:10px;top:10px;z-index:5;max-width:min(58%,320px);padding:6px 10px 8px;border-radius:10px;background:#111d;color:#fff;font-size:12px;text-align:center;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .5s ease,visibility 0s .5s}
-#elBusy.on,#elWas.on{opacity:1;visibility:visible;transition:opacity .18s ease}
+#elBusy.on{opacity:1;visibility:visible;transition:opacity .18s ease}
 #elBusy i{transition:width .3s ease;display:block;height:3px;margin-top:6px;border-radius:2px;background:var(--acc);width:0}
 @media(max-width:860px){.el-sw button,.el-pal button{min-height:36px}#elTop .row{min-height:34px}}
 .el-sw button{text-align:center;justify-content:center;display:flex;align-items:center}
@@ -29,14 +29,7 @@
 @media(prefers-reduced-motion:reduce){.row.calc>label::after{animation:none;opacity:1}}
 .el-now{transition:opacity .4s ease}.el-now.old{opacity:.45}
 /* the drawing before the last change */
-#elWas{position:absolute;left:10px;top:10px;z-index:4;width:min(32%,190px);opacity:0;visibility:hidden;transition:opacity .4s ease,visibility 0s .4s}
-#elWas .see{display:block;width:100%;height:auto;min-height:0;white-space:normal;padding:0 0 6px;border:1px solid #ffffff30;border-radius:10px;background:#0d0d12e6;color:#fff;font:inherit;font-size:11px;line-height:1.25;text-align:center;cursor:zoom-in;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden}
-#elWas canvas{display:block;width:100%;height:auto;max-height:130px;object-fit:contain;pointer-events:none}
-#elWas span,#elWas small{display:block;padding:0 6px;font-size:11px;overflow:hidden;text-overflow:ellipsis}
-#elWas small{color:#c9c9d2}
-#elWas .see>*{position:static}#elWas .off{position:absolute;right:0;top:0;width:28px;height:28px;border:0;border-radius:10px;background:none;color:#fff;font-size:18px;line-height:1;cursor:pointer}
-#elWas.big .see{border-color:var(--acc)}
-@media(max-width:860px){#elWas{left:6px;top:6px;width:31%}#elWas canvas{max-height:84px}#elBusy{right:6px;top:6px;font-size:11px}#elWas span,#elWas small{font-size:10px}}
+@media(max-width:860px){#elBusy{right:6px;top:6px;font-size:11px}}
 .el-fr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:8px;align-items:center;font-size:11.5px;color:var(--mut)}.el-fr[hidden]{display:none}
 #elTop .el-rig{margin:0 -12px;min-height:30px}
 .el-wl{display:block;margin:4px 12px 0;font-size:12px;font-weight:600}

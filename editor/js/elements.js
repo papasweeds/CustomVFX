@@ -27,7 +27,7 @@ const Elements=(()=>{
   const skip=(E,k)=>["kSize","spTint","kC1","kGlow"].includes(k)||!E.m.screen&&["spX","spY"].includes(k);
   const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255),lim=v=>v<0?0:v>1?1:v,h2=v=>Math.round(lim(v)*255).toString(16).padStart(2,"0");
   const fmt=v=>String(+(+v).toFixed(2)),big=v=>Math.round(v).toLocaleString("ru-RU"),dot=(v,n)=>v.toFixed(n).replace(".",T_("да")==="yes"?".":",");
-  let wire=0,busyFor=null,busyT=0,infoT=0,wasT=0,wasC=null;
+  let wire=0,busyFor=null,busyT=0,infoT=0;
   // ----- settings: only what differs from the defaults is stored
   const defs=e=>({common:Object.fromEntries([...COMMON,...FRAME,GLOW,DETAIL,FPS].map(c=>[c[0],c[5]]).concat([["flip",false],["bones",false],...(e.frame?[["fw",base(e)[0]],["fh",base(e)[1]]]:[])])),colors:Object.fromEntries(e.colors.map(c=>[c[0],c[2]])),shape:Object.fromEntries(e.shape.map(s=>[s[0],s[5]]).concat(e.text?[[e.text[0],e.text[2]]]:[]))});
   const ranges=e=>({common:[...COMMON,...FRAME,GLOW,DETAIL,FPS],colors:[],shape:e.shape});
@@ -126,8 +126,7 @@ const Elements=(()=>{
     let F=shape?L.shapes.get(shape):L.base;
     if(F){if(L.wait)drop(E);if(shape&&L.shown!==F){L.shapes.delete(shape);L.shapes.set(shape,F)}L.shown=F}
     else{want(E,shape,s.shape);F=L.shown||L.base}
-    if(L.peek&&L.was){F=L.was.F;s=L.was.state}
-    const Q=pick(L,F,te);L.room=Q.cam0||null;const V=bent(E,Q,s.common,L.quick&&L.hold!=null&&!L.peek?Math.max(1e-3,L.hold):0),K=lite(E,V,s.common.detail,s.common.fps);live(K,s.common,s.colors,L.e);view(E,K,s.common);
+    const Q=pick(L,F,te);L.room=Q.cam0||null;const V=bent(E,Q,s.common,L.quick&&L.hold!=null?Math.max(1e-3,L.hold):0),K=lite(E,V,s.common.detail,s.common.fps);live(K,s.common,s.colors,L.e);view(E,K,s.common);
     if(E.K!==K){E.K=K;E.ed=null;E.edSrc=null;if(!F.list){for(const k in FX)if(FX[k].sp===E.m.id)CTX[k].dirty=true;if(typeof cur!=="undefined"&&CTX[cur]&&FX[cur].sp===E.m.id)info(E)}}
     if(!F.list)L.full=F}
   // what the camera shows: the drawing in its place, whatever the shape of the place is
@@ -222,19 +221,21 @@ const Elements=(()=>{
     if(!out.length)out.push(even(E).length?T_("Полная сетка, {n} рисунков в секунду.",{n:n0}):T_("Полная сетка, движется плавно."));h.replaceChildren(...out)}
   // ----- the mesh over the preview; never drawn into an export
   function paint(ctx,render,s){
-    const E=FX[cur]?.sp&&SPFX[FX[cur].sp],L=E?.el;if(L){L.view=null;if(L.hold!=null&&PL.playing){PL.t=L.holdPL;PL.hold=0}}render();if(!L)under();plate(E,s);before(E,s);if(!wire||!L?.view)return;
+    const E=FX[cur]?.sp&&SPFX[FX[cur].sp],L=E?.el;if(L){L.view=null;if(L.hold!=null&&PL.playing){PL.t=L.holdPL;PL.hold=0}}render();if(!L)under();plate(E,s);if(!wire||!L?.view)return;
     const [M,t]=E.el.view,K=E.K,w=cv.width,h=cv.height,ox=(padX()-P.pad)*s,oy=(padY()-P.pad)*s,st=SPL.pose(K,t),dpr=Math.min(2,devicePixelRatio||1);
     ctx.setTransform(1,0,0,1,0,0);if(wire===2)ctx.clearRect(0,0,w,h);const px=Math.abs(M[0])*(E.el.cam[2]-E.el.cam[0]),fine=Math.max(.3,Math.min(1,px/900));ctx.lineWidth=.5*dpr*fine;const pts=[];ctx.strokeStyle=wire===2?"#ffffffb0":"#0b0b1070";ctx.beginPath();
     for(const i of st.order){const a=st.att[i]&&K.atts[i][st.att[i]];if(!a||a.type!=="mesh"||st.col[i][3]<.004)continue;const V=SPL.verts(K,i,st),X=q=>M[0]*V[q*2]+M[4]+ox,Y=q=>M[3]*V[q*2+1]+M[5]+oy,T=a.tri,seen=new Set();
       for(let q=0;q<T.length;q+=3)for(let c=0;c<3;c++){const u=T[q+c],v=T[q+(c+1)%3],k=u<v?u*65536+v:v*65536+u;if(seen.has(k))continue;seen.add(k);ctx.moveTo(X(u),Y(u));ctx.lineTo(X(v),Y(v))}for(let q=0;q<a.nv;q++)pts.push(X(q),Y(q))}
     ctx.stroke();ctx.fillStyle="rgba(255,51,85,"+fine+")";const r=Math.min(2.4*dpr,Math.max(.7,px*.003));for(let i=0;i<pts.length;i+=2)ctx.fillRect(pts[i]-r/2,pts[i+1]-r/2,r,r)}
   // ----- the place under the effect: a plain plate or the person's own picture. Preview only, never exported
-  let seat=true,own=null;
+  let art=false,own=null;
+  // the edge of the place, always above the effect
+  function dash(g,d){g.globalCompositeOperation="source-over";g.setLineDash([5*d,4*d]);g.lineWidth=3.2*d;g.strokeStyle="#0b1430b0";g.stroke();g.lineWidth=1.5*d;g.strokeStyle="#7fc4ff";g.stroke();g.setLineDash([]);g.globalCompositeOperation="destination-over"}
   function plate(E,s){
-    const L=E?.el;if(!seat||tab!=="fit"||$("app").dataset.tab!=="set"||edit||!L?.view||!fits(L.e))return;const g=cx2,[M]=L.view,c=(L.peek&&L.was?L.was.state:L.state).common,p=place(E,c),k=M[0],ox=(padX()-P.pad)*s,oy=(padY()-P.pad)*s,x=k*(p.x-p.w)+M[4]+ox,y=M[3]*(p.y+p.h)+M[5]+oy,w=2*p.w*k,h=2*p.h*k,r=Math.min(p.r*k,w/2,h/2),d=Math.min(2,devicePixelRatio||1),path=n=>{g.beginPath();g.roundRect(x+n,y+n,w-2*n,h-2*n,Math.max(0,r-n))};
+    const L=E?.el;if(tab!=="fit"||$("app").dataset.tab!=="set"||edit||!L?.view||!fits(L.e))return;const g=cx2,[M]=L.view,c=L.state.common,p=place(E,c),k=M[0],ox=(padX()-P.pad)*s,oy=(padY()-P.pad)*s,x=k*(p.x-p.w)+M[4]+ox,y=M[3]*(p.y+p.h)+M[5]+oy,w=2*p.w*k,h=2*p.h*k,r=Math.min(p.r*k,w/2,h/2),d=Math.min(2,devicePixelRatio||1),path=n=>{g.beginPath();g.roundRect(x+n,y+n,w-2*n,h-2*n,Math.max(0,r-n))};
     g.save();g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation="destination-over";
-    const n=Math.min(w,h)*.045;path(n*.5);g.setLineDash([5*d,4*d]);g.lineWidth=1.3*d;g.strokeStyle="#7fc4ff";g.stroke();g.setLineDash([]);
-    path(n);g.save();g.clip();if(own)g.drawImage(own,x+n,y+n,w-2*n,h-2*n);else{const W=Math.round(w-2*n),H=Math.round(h-2*n),R=Math.round(r-n),key=W+"/"+H+"/"+R;if(W>1&&H>1){if(seatKey!==key){seatKey=key;seatArt=symbol(W,H,Math.max(0,R),mk(W,H))}g.drawImage(seatArt,x+n,y+n,w-2*n,h-2*n)}}
+    const n=Math.min(w,h)*.045;path(n*.5);dash(g,d);
+    if(!art)return g.restore();path(n);g.save();g.clip();if(own)g.drawImage(own,x+n,y+n,w-2*n,h-2*n);else{const W=Math.round(w-2*n),H=Math.round(h-2*n),R=Math.round(r-n),key=W+"/"+H+"/"+R;if(W>1&&H>1){if(seatKey!==key){seatKey=key;seatArt=symbol(W,H,Math.max(0,R),mk(W,H))}g.drawImage(seatArt,x+n,y+n,w-2*n,h-2*n)}}
     g.restore();g.restore()}
   // a neutral symbol of any shape: a rim, a field and a star
   let seatKey="",seatArt=null;
@@ -258,29 +259,16 @@ const Elements=(()=>{
   function stand(fx,on){const F=FX[fx],p=CTX[fx].P;if(!(F.sp||F.kit)||SPFX[F.sp]?.m.element||SPFX[F.sp]?.m.coin)return;use(fx);const pad=defaultsOf(fx).pad,m=Math.sqrt(IMG.W*IMG.H)+2*pad,q=on&&F.sp?spWide():[1,1];p.spFit=on;p.padLink=!on;p.padX=on?Math.max(pad,Math.ceil((m*q[0]-IMG.W)/2)):pad;p.padY=on?Math.max(pad,Math.ceil((m*q[1]-IMG.H)/2)):pad;p.pad=Math.max(p.padX,p.padY)}
   function pull(){const d=mkEl("div");addRow(d,["spPull","Растянуть вдоль места, %",0,100,5]);const r=d.firstChild;r.addEventListener("input",()=>stand(P.fx,true));r.addEventListener("click",()=>stand(P.fx,true));return r}
   // an effect without its picture still shows the place while it is being fitted
-  function under(){const f=FX[cur],p=CTX[cur].P;if(!seat||edit||!(f.sp||f.kit)||!p.kOnly||SPFX[f.sp]?.m.element||SPFX[f.sp]?.m.coin||!p.spFit&&!(IMG.place>0))return;const g=cx2;g.save();g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation="destination-over";g.globalAlpha=1;g.drawImage(IMG.src,padX()*vs,padY()*vs,S.W*vs,S.H*vs);g.restore()}
+  function under(){const f=FX[cur],p=CTX[cur].P;if(edit||!(f.sp||f.kit)||!p.kOnly||SPFX[f.sp]?.m.element||SPFX[f.sp]?.m.coin||!p.spFit&&!(IMG.place>0))return;const g=cx2;g.save();g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation="destination-over";g.globalAlpha=1;const x=padX()*vs,y=padY()*vs,w=S.W*vs,h=S.H*vs;if(art)g.drawImage(IMG.src,x,y,w,h);const q=FORMS[IMG.place];if(q){g.beginPath();g.roundRect(x,y,w,h,Math.min(w,h)/2*q[3]/100);dash(g,Math.min(2,devicePixelRatio||1))}g.restore()}
   function places(host){
     const f=FX[P.fx];if(!f||SPFX[f.sp]?.m.coin||SPFX[f.sp]?.m.element)return;const box=mkEl("div",{className:"el-places"});
     FORMS.forEach((q,i)=>{const b=mkEl("button",{type:"button",onclick:()=>sit(i).catch(e=>toast(e.message,1))});b.innerHTML=ICONS[i];b.append(mkEl("span",{textContent:q[0]}));b.setAttribute("aria-pressed",seatOf()===i);box.append(b)});
-    const b=mkEl("button",{type:"button",onclick:()=>$("file").click()});b.innerHTML=PHOTO;b.append(mkEl("span",{textContent:"Картинка"}));b.setAttribute("aria-pressed",seatOf()<0);box.append(b);box.setAttribute("role","group");box.setAttribute("aria-label","Куда ставим эффект");
+    const b=mkEl("button",{type:"button",onclick:()=>{art=true;$("file").click()}});b.innerHTML=PHOTO;b.append(mkEl("span",{textContent:"Картинка"}));b.setAttribute("aria-pressed",seatOf()<0);box.append(b);box.setAttribute("role","group");box.setAttribute("aria-label","Куда ставим эффект");
     const kids=[box];if((f.sp||f.kit)&&IMG.W!==IMG.H){const i=mkEl("input",{type:"checkbox",checked:!!P.spFit});i.onchange=()=>{stand(P.fx,i.checked);buildPanel();changed()};kids.push(mkEl("label",{className:"chk"},i,mkEl("span",{textContent:"Увеличить эффект под место"})));if(P.spFit&&f.sp)kids.push(pull())}
-    if((f.sp||f.kit)&&P.kOnly&&(P.spFit||IMG.place>0)){const i=mkEl("input",{type:"checkbox",checked:seat});i.onchange=()=>{seat=i.checked;if(!PL.playing)window.paint?.()};kids.push(mkEl("label",{className:"chk"},i,mkEl("span",{textContent:"Показывать место под эффектом"})))}
+    if((f.sp||f.kit)&&P.kOnly&&(P.spFit||IMG.place>0)){const i=mkEl("input",{type:"checkbox",checked:art});i.onchange=()=>{art=i.checked;if(!PL.playing)window.paint?.()};kids.push(mkEl("label",{className:"chk"},i,mkEl("span",{textContent:"Показывать картинку под эффектом"})))}
     const d=mkEl("details",{className:"acc el-acc",open:!("Подогнать под" in ACC)||ACC["Подогнать под"]},mkEl("summary",{textContent:"Подогнать под"}),mkEl("div",{},...kids));d.ontoggle=()=>{ACC["Подогнать под"]=d.open};const at=host.querySelector(".edbar");at?at.after(d):host.prepend(d)}
-  async function picture(E,file,done){try{const b=await createImageBitmap(file),m=Math.min(1,900/Math.max(b.width,b.height)),c=mk(Math.max(1,Math.round(b.width*m)),Math.max(1,Math.round(b.height*m)));c.getContext("2d").drawImage(b,0,0,c.width,c.height);own=c;const a=Math.sqrt(b.width/b.height),n=v=>+(Math.round(v*20)/20).toFixed(2);seat=true;
+  async function picture(E,file,done){try{const b=await createImageBitmap(file),m=Math.min(1,900/Math.max(b.width,b.height)),c=mk(Math.max(1,Math.round(b.width*m)),Math.max(1,Math.round(b.height*m)));c.getContext("2d").drawImage(b,0,0,c.width,c.height);own=c;const a=Math.sqrt(b.width/b.height),n=v=>+(Math.round(v*20)/20).toFixed(2);art=true;
       put(E,s=>Object.assign(s.common,{fw:Math.max(.5,Math.min(3,n(a))),fh:Math.max(.5,Math.min(2.5,n(1/a))),fr:s.common.fr===100?22:s.common.fr}),"common","form","Место","прежнее","своя картинка");done()}catch(e){toast(T_("Не удалось прочитать картинку"),1)}}
-  // ----- the drawing before the last change, small and next to the new one; press it to see it full size
-  function before(E,s){
-    let b=$("elWas");const L=E?.el,w=L&&L.was;if(!w||!L.view){if(b)b.classList.remove("on");return}
-    if(!b){b=mkEl("div",{id:"elWas"});const see=mkEl("button",{type:"button",className:"see",title:"Нажмите и держите, чтобы увидеть крупно"},mkEl("canvas"),mkEl("span"),mkEl("small")),x=mkEl("button",{type:"button",className:"off",textContent:"×",title:"Убрать сравнение"});x.setAttribute("aria-label","Убрать сравнение");b.append(see,x);$("view").append(b);
-      const now=()=>FX[cur]?.sp&&SPFX[FX[cur].sp]?.el,on=v=>{const L=now();if(L&&!!L.peek!==v){L.peek=v;b.classList.toggle("big",v);if(!PL.playing)window.paint?.()}};
-      see.onpointerdown=e=>{e.stopPropagation();see.setPointerCapture?.(e.pointerId);on(true)};see.onpointerup=see.onpointercancel=see.onlostpointercapture=()=>on(false);see.oncontextmenu=e=>e.preventDefault();see.onkeydown=e=>{if(e.key===" "||e.key==="Enter"){e.preventDefault();on(true)}};see.onkeyup=see.onblur=()=>on(false);
-      x.onpointerdown=e=>e.stopPropagation();x.onclick=()=>{const L=now();if(L)L.was=L.edit=null;b.classList.remove("on")}}
-    if(!b.classList.contains("on"))requestAnimationFrame(()=>b.classList.add("on"));const see=b.firstChild;see.children[1].textContent=T_(w.name);see.children[2].textContent=L.peek?T_("сейчас крупно: было {a}",{a:T_(w.from)}):T_("было {a}, стало {b}",{a:T_(w.from),b:T_(w.to)});
-    if(PL.playing&&++wasT%3&&w.drawn)return;w.drawn=true;
-    const W=cv.width,H=cv.height,c=see.firstChild,[M,t,B]=L.view,mx=(B[2]-B[0])*M[0]*.12,my=(B[3]-B[1])*M[0]*.12,x0=Math.max(0,M[0]*B[0]+M[4]-mx),y0=Math.max(0,M[3]*B[3]+M[5]-my),x1=Math.min(W,M[0]*B[2]+M[4]+mx),y1=Math.min(H,M[3]*B[1]+M[5]+my),iw=Math.max(1,x1-x0),ih=Math.max(1,y1-y0),k=Math.min(1,340/iw,260/ih),cw=Math.round(iw*k),ch=Math.round(ih*k);wasC=wasC||mk(W,H);if(wasC.width!==W||wasC.height!==H){wasC.width=W;wasC.height=H}if(c.width!==cw||c.height!==ch){c.width=cw;c.height=ch}
-    const g=wasC.getContext("2d");g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,H);const snap=L.snap,K=lite(E,bent(E,pick(L,w.F,t),w.state.common),w.state.common.detail,w.state.common.fps),tt=L.snap??t,N=[M[0],0,0,M[3],M[4],M[5]];L.snap=snap;
-    live(K,w.state.common,w.state.colors,L.e);if(!meshPreview.draw(g,K,tt,N))SPL.draw(g,K,tt,N,1);const x=c.getContext("2d");x.clearRect(0,0,cw,ch);x.imageSmoothingQuality="high";x.drawImage(wasC,x0,y0,iw,ih,0,0,cw,ch);
-    if(K===E.K)live(K,L.state.common,L.state.colors,L.e)}
   // ----- panel
   const mkEl=(tag,o={},...k)=>{const e=Object.assign(document.createElement(tag),o);e.append(...k);return e};
   function row(E,g,d){
@@ -289,12 +277,11 @@ const Elements=(()=>{
     const lb=r.children[0],rg=r.children[1],nm=r.querySelector(".num"),n=(max-min)/step,big=Math.max(step,Math.round(n/40)*step);lb.textContent=name;lb.htmlFor=rg.id=id;for(const i of [rg,nm])Object.assign(i,{min,max,step});nm.setAttribute("aria-label",name);
     const get=()=>read(E.el.e,P.elem)[g][k],show=()=>{const v=get(),q=(v-min)/(max-min);rg.value=v;nm.value=fmt(v);rg.style.setProperty("--p",q*100+"%");rg.style.setProperty("--pn",q);r.classList.toggle("mod",Math.abs(v-def)>1e-9)};
     const set=v=>{if(!isFinite(v))return show();v=+Math.max(min,Math.min(max,v)).toFixed(3);if(v!==get())put(E,s=>{s[g][k]=v},g,k,name,fmt(get()),fmt(v));show()};
-    rg.oninput=()=>{E.el.drag=true;set(+rg.value)};rg.onchange=()=>{E.el.drag=false;E.el.edit=null};nm.onchange=()=>set(parseFloat(nm.value));r.querySelector(".dec").onclick=()=>set(get()-big);r.querySelector(".inc").onclick=()=>set(get()+big);r.querySelector(".rst").onclick=lb.ondblclick=()=>set(def);r.show=show;show();return r}
+    rg.oninput=()=>{E.el.drag=true;set(+rg.value)};rg.onchange=()=>{E.el.drag=false};nm.onchange=()=>set(parseFloat(nm.value));r.querySelector(".dec").onclick=()=>set(get()-big);r.querySelector(".inc").onclick=()=>set(get()+big);r.querySelector(".rst").onclick=lb.ondblclick=()=>set(def);r.show=show;show();return r}
   // name, from and to describe the change for the comparison and for the "being computed" label
   function put(E,fn,g,k,name,from,to){
     const L=E.el,s=read(L.e,P.elem),now=performance.now();if(g&&k!=="detail"&&k!=="fps"){
-      if(!L.edit||L.edit.k!==k||!L.drag&&now-L.edit.t>900){L.was={F:L.shown||L.base,state:read(L.e,P.elem),name,from};L.edit={k}}
-      L.edit.t=now;L.was.to=to;L.was.drawn=false;if(g==="shape"){freeze(E);(L.pend=L.pend||new Map()).set(k,name)}
+      if(g==="shape"){freeze(E);(L.pend=L.pend||new Map()).set(k,name)}
       else if(lined(L.e)&&(k==="form"||FRAME.some(d=>d[0]===k))){freeze(E);L.quick=true;clearTimeout(L.quickT);L.quickT=setTimeout(()=>settle(E),260)}}
     fn(s);P.elem=write(L.e,s);changed()}
   const ramp=(R,u)=>{const x=u*3,i=Math.min(2,x|0),A=rgb(R[1+i]),B=rgb(R[2+i]);return"#"+A.map((v,k)=>h2(v+(B[k]-v)*(x-i))).join("")};
@@ -304,11 +291,11 @@ const Elements=(()=>{
     const e=E.el.e,round=!!e.round,rows=FRAME.filter(d=>d[0]!=="fr"||!e.frame).map(d=>row(E,"common",e.frame&&d[0]==="fw"?[...d.slice(0,5),base(e)[0]]:e.frame&&d[0]==="fh"?[...d.slice(0,5),base(e)[1]]:d)),file=mkEl("input",{type:"file",accept:"image/*",hidden:true}),box=mkEl("div",{className:"el-places"}),same=(c,f)=>c.fw===f[1]&&c.fh===f[2]&&(e.frame||c.fr===f[3]);
     const btn=(i,name,fn)=>{const b=mkEl("button",{type:"button",onclick:fn});b.innerHTML=i;b.append(mkEl("span",{textContent:name}));return b};
     const show=()=>{const c=read(e,P.elem).common;FORMS.forEach((f,i)=>box.children[i].setAttribute("aria-pressed",!own&&same(c,f)));box.lastChild.setAttribute("aria-pressed",!!own);rows.forEach(q=>q.show())};
-    if(e.frame)box.classList.add("five");FORMS.forEach((f,i)=>box.append(btn(ICONS[i],f[0],()=>{own=null;seat=on.checked=true;put(E,s=>Object.assign(s.common,{fw:f[1],fh:f[2],fr:f[3]}),"common","form","Место","прежнее",f[0]);show()})));
+    if(e.frame)box.classList.add("five");FORMS.forEach((f,i)=>box.append(btn(ICONS[i],f[0],()=>{own=null;put(E,s=>Object.assign(s.common,{fw:f[1],fh:f[2],fr:f[3]}),"common","form","Место","прежнее",f[0]);show()})));
     box.append(btn(PHOTO,"Картинка",()=>file.click()));file.onchange=()=>{if(file.files[0])picture(E,file.files[0],()=>{on.checked=true;show()});file.value=""};
-    const on=mkEl("input",{type:"checkbox",checked:seat}),chk=mkEl("label",{className:"chk"},on,mkEl("span",{textContent:"Показывать место под эффектом"}));on.onchange=()=>{seat=on.checked;if(!PL.playing)window.paint?.()};
+    const on=mkEl("input",{type:"checkbox",checked:art}),chk=mkEl("label",{className:"chk"},on,mkEl("span",{textContent:"Показывать картинку под эффектом"}));on.onchange=()=>{art=on.checked;if(!PL.playing)window.paint?.()};
     box.setAttribute("role","group");box.setAttribute("aria-label","Куда ставим эффект");for(const r of rows)r.addEventListener("input",()=>requestAnimationFrame(show));show();
-    const d=mkEl("details",{className:"acc el-acc",open:true},mkEl("summary",{textContent:"Подогнать под"}),mkEl("div",{},box,file,...rows,chk,mkEl("p",{className:"hint",textContent:round?"Эффект ложится по краю и сам обходит углы. Подложка видна только здесь, в файл она не попадёт.":e.frame?"Углы рамки не меняются, тянутся только стороны. Подложка видна только здесь, в файл она не попадёт.":"Эффект меняет размер вместе с местом и почти не растягивается. Подложка видна только здесь, в файл она не попадёт."})));d.dataset.t="fit";return d}
+    const d=mkEl("details",{className:"acc el-acc",open:true},mkEl("summary",{textContent:"Подогнать под"}),mkEl("div",{},box,file,...rows,chk,mkEl("p",{className:"hint",textContent:round?"Эффект ложится по краю и сам обходит углы. Пунктир виден только здесь, в файл он не попадёт.":e.frame?"Углы рамки не меняются, тянутся только стороны. Пунктир виден только здесь, в файл он не попадёт.":"Эффект меняет размер вместе с местом и почти не растягивается. Пунктир виден только здесь, в файл он не попадёт."})));d.dataset.t="fit";return d}
   // sections as tabs, one screen each
   let tab="fit";const TABS=[["fit","Подгонка"],["shape","Форма"],["color","Цвет"],["load","Нагрузка"],["more","Ещё"]];
   function tabs(E,noFit){

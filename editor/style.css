@@ -746,7 +746,7 @@ summary:hover::before{opacity:1}
   .top #bgsel{width:34px;padding:0;color:transparent;background:conic-gradient(var(--mut) 25%,var(--field) 0 50%,var(--mut) 0 75%,var(--field) 0) center/10px 10px no-repeat content-box;padding:9px;border-radius:50%}
   .zoomc{left:auto;right:6px;bottom:6px;padding:2px}.zoomc #zout,.zoomc #zin,.zoomc .zbox,.zoomc>i{display:none}.zoomc button{width:32px;height:32px}
   .bar{height:38px;padding:0 6px;gap:4px}.bar #restart{display:none}.bar .mini{height:30px;padding-left:6px}.bar #play,.bar .ic{width:32px;height:32px;min-width:32px}
-  #elBusy{top:42px!important}#elWas{top:40px!important}
+  #elBusy{top:42px!important}
   /* library: search and view in one row, categories and type in the next */
   .lib-h{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 8px;padding:4px 10px 6px}.lib-top{grid-column:1/-1}.search{height:34px}.viewsw button{width:34px;height:34px}
   .lib .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.lib .chips::-webkit-scrollbar{display:none}.lib .chips>*{flex:none}

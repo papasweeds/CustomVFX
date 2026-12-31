@@ -763,8 +763,8 @@
   }
   // Two short films open the Custom_VFX section. Nothing but the still is loaded until one is started.
   const FILMS=[
-    ["custom-vfx","1:10",["Как менять эффекты","How to change the effects","Як змінювати ефекти"]],
-    ["ready-effect","0:44",["Секвенция или готовый эффект","Image sequence or a ready effect","Секвенція чи готовий ефект"]]];
+    ["custom-vfx-3","0:27",["Как менять эффекты","How to change the effects","Як змінювати ефекти"]],
+    ["ready-effect-3","0:20",["Секвенция или готовый эффект","Image sequence or a ready effect","Секвенція чи готовий ефект"]]];
   function films(){
     const row=el("div","fl-films");
     for(const [id,time,names] of FILMS){
