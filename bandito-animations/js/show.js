@@ -9,6 +9,7 @@ const CELL={Bandito_Revolver:[.13388,0,-14.5],Bandito_GoldCart:[.22778,7.9,-18.7
 const J=[['grand',1000],['major',150],['minor',50],['mini',25]],cap=s=>s[0].toUpperCase()+s.slice(1);
 // раздел: id, название, столбцов, пропорция карточки, фон, карточки, общий скин
 const SEC=[
+ ['mascot','Бандит',2,1,BGC,[['bandit-win','Трюк','Bandito_Mascot',{act:['trickWin']}],['bandit-fail','Прострел шляпы','Bandito_Mascot',{act:['trickFail']}]]],
  ['symbols','Символы',3,1,BGC,[['revolver','Пистолет','Bandito_Revolver'],['cart','Вагонетка','Bandito_GoldCart'],['bag','Мешок','Bandito_GoldBag'],['pickaxe','Кирка','Bandito_Pickaxe'],['whiskey','Виски','Bandito_Whiskey'],['wild','WILD','Bandito_Wild',{act:['activation','activation2','activation3']}]]],
  ['letters','Буквы',4,1,BGC,['A','K','Q','J'].map(c=>['letter-'+c.toLowerCase(),'Буква '+c,'Letter_'+c,{after:'idle_damaged'}]),[['wood','Дерево'],['paint','В краске']]],
  ['jackpots','Таблички джекпотов',2,2,BGC,J.map(([k,v],i)=>['label-'+k,k.toUpperCase(),'Label_'+cap(k),{label:k,v,i}]),[['gold','Золотая надпись'],['color','Цветная надпись']]],
@@ -67,8 +68,8 @@ class Item{
    if(e)core.fx('glow',0,-34*PL,600*PL,380*PL,.85*e,[1,.6,.18],0,1);core.pic(n,{x:-i.w/2,y:-i.h/2,s:PL,c:1+.22*e});core.text(String(this.o.v),0,2*PL,42*PL);lay(-1);core.spine(this.a,.35*.963,LY,LS);lay(0);lay(1);
    for(const s of this.shots){const u=Math.min(1,s.t/.07),dx=s.b[0]-s.a[0],dy=s.b[1]-s.a[1],d=Math.hypot(dx,dy),r=Math.atan2(dy,dx),z=Math.max(0,u-.45),a=s.t<.07?1:1-(s.t-.07)/.06,m=(u+z)/2;core.fx('glow',s.a[0]+dx*m,s.a[1]+dy*m,d*(u-z)*1.5+20,34,.9*a,[1,.55,.12],r,1);core.fx('glow',s.a[0]+dx*m,s.a[1]+dy*m,d*(u-z)*1.3+14,12,a,[1,.95,.75],r,1)}}
   else if(this.o.reel)this.reel(W,H,w,h,cx,cy);
-  else{const t=this.e.trackTime;if(this.id==='cart'&&this.clip==='activation'&&t>.1&&t<2.1){const[k,X0,Y0]=CELL.Bandito_GoldCart,Q=1/k,u=(a,b)=>clamp((t-a)/(b-a)),X=v=>(v-X0)*Q; // вагонетка уезжает за мягкие края ячейки, золото так же мягко появляется сверху
-    core.fade={from:'cellEdge',to:'wheel_frontR',x:t<1.1?[X(1-CW/2),X(CW/2-1),(1+45*u(.1,.24)*(1-u(.6,.74)))*Q]:null,top:t>.9?[(85+Y0)*Q,(34-20*u(1.75,2))*Q]:null,topTo:'streak8'}}
+  else{const t=this.e.trackTime;if(this.id==='cart'&&this.clip==='activation'&&t>.1&&t<1.1){const[k,X0,Y0]=CELL.Bandito_GoldCart,Q=1/k,u=(a,b)=>clamp((t-a)/(b-a)),X=v=>(v-X0)*Q; // вагонетка уезжает за мягкие края ячейки
+    core.fade={from:'cellEdge',to:'wheel_frontR',x:[X(1-CW/2),X(CW/2-1),(1+45*u(.1,.24)*(1-u(.6,.74)))*Q],top:null}}
    core.spine(this.a,0,0,1);core.fade=null}
   core.end()}
  // поле 3 на 3: два барабана уже стоят, третий крутится под пулями
