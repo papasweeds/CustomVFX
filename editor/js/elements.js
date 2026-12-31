@@ -201,11 +201,16 @@ const Elements=(()=>{
   function info(E){
     const now=document.querySelector(".el-now");if(!now||!E.el||$("elTop").hidden)return;clearTimeout(infoT);
     infoT=setTimeout(()=>{if(!FX[cur]||FX[cur].sp!==E.m.id||E.K.draft||E.el.wait)return;const K0=E.el.base,K=E.K,a=use_(E,K0),b=use_(E,K);
-      const tile=(n,x,y,f=big)=>{const d=document.createElement("div"),v=document.createElement("b"),s=document.createElement("s");v.textContent=y==null?"…":f(y);s.textContent=x==null?"":x===y?T_("исходно"):T_("было {a}",{a:f(x)});d.append(v,n,document.createElement("br"),s);return d};
-      const draw=(x,y)=>now.replaceChildren(tile("вершин в кадре",Math.round(a.avg),Math.round(b.avg)),tile("костей",a.bones,b.bones),tile("вершин в файле",a.pts,b.pts),tile("КБ файл",Math.round(a.kb),Math.round(b.kb)),tile("мс процессор",x,y,v=>dot(v,v<.01?3:2)));
+      // one figure: what it is, how much now, how it changed, and a bar against the original
+      const span=(c,t)=>mkEl("span",{className:c,textContent:t}),part=(x,y)=>{const i=mkEl("i",{className:"el-bar"}),q=mkEl("u");q.style.width=Math.max(2,Math.min(100,x&&y!=null?y/Math.max(x,y)*100:0))+"%";i.append(q);return i};
+      const delta=(x,y)=>{const n=x&&y!=null?Math.round((y/x-1)*100):0,d=span("el-dl",n?(n>0?"+":"−")+Math.abs(n)+"%":T_("без изменений"));d.classList.add(n<0?"good":n>0?"bad":"same");return d};
+      const tile=(n,x,y,unit="",f=big)=>mkEl("div",{className:"el-card"},span("el-nm",T_(n)),mkEl("div",{className:"el-vl"},mkEl("b",{textContent:y==null?"…":f(y)}),span("el-un",unit&&T_(unit)),delta(x,y)),part(x,y),mkEl("s",{textContent:T_("исходно {a}",{a:x==null?"…":f(x)})}));
+      const g=$("elGraph")||mkEl("canvas",{id:"elGraph"}),x0=Math.round(a.avg),y0=Math.round(b.avg),lv=y0<=1000?0:y0<=3000?1:2,peak=Math.max(...b.v);
+      const head=mkEl("div",{className:"el-card el-main"},mkEl("div",{className:"el-hd"},span("el-nm",T_("Вершин в кадре")),(()=>{const q=span("el-lv l"+lv,T_(["Лёгкий","Средний","Тяжёлый"][lv]));return q})()),mkEl("div",{className:"el-vl"},mkEl("b",{textContent:big(y0)}),delta(x0,y0),mkEl("s",{textContent:T_("исходно {a}",{a:big(x0)})})),g,mkEl("div",{className:"el-ax"},span("",T_("начало")),span("",T_("больше всего {a}",{a:big(peak)})),span("",T_("конец"))));
+      const ms=v=>dot(v,v<.01?3:2),draw=(x,y)=>{const L=[tile("Вершин в файле",a.pts,b.pts),tile("Размер файла",Math.round(a.kb),Math.round(b.kb),"КБ"),tile("Костей",a.bones,b.bones),tile("Расчёт кадра",x,y,"мс",ms)];now.replaceChildren(head,...L)};
       draw(K0.ms,K.ms);graph(a.v,b.v);
       infoT=setTimeout(()=>{if(E.K!==K)return;const x=cost(K0);draw(x,cost(K));hint(E,K)},200)},30)}
-  function graph(a,b){const c=$("elGraph"),d=Math.min(2,devicePixelRatio||1),W=c.width=c.clientWidth*d,H=c.height=c.clientHeight*d,x=c.getContext("2d"),mx=Math.max(...a,...b,1),acc=getComputedStyle(document.documentElement).getPropertyValue("--acc").trim()||"#2bb8ff";
+  function graph(a,b){const c=$("elGraph");if(!c||!c.clientWidth)return;const d=Math.min(2,devicePixelRatio||1),W=c.width=c.clientWidth*d,H=c.height=c.clientHeight*d,x=c.getContext("2d"),mx=Math.max(...a,...b,1),acc=getComputedStyle(document.documentElement).getPropertyValue("--acc").trim()||"#2bb8ff";
     for(const [v,k] of [[a,"#8a8a94"],[b,acc]]){x.beginPath();v.forEach((q,i)=>{const X=i/(v.length-1)*W,Y=H-d-q/mx*(H-3*d);i?x.lineTo(X,Y):x.moveTo(X,Y)});x.strokeStyle=x.fillStyle=k;x.lineWidth=1.5*d;x.stroke();x.lineTo(W,H);x.lineTo(0,H);x.globalAlpha=.22;x.fill();x.globalAlpha=1}}
   function hint(E,K){
     const h=document.querySelector(".el-hint"),c=E.el.state.common,F=bent(E,E.el.full,c),n0=rate(E.el.base),st=stride(E,c.fps),out=[];if(!h)return;
@@ -214,7 +219,7 @@ const Elements=(()=>{
     if(!out.length)out.push(even(E).length?T_("Полная сетка, {n} рисунков в секунду.",{n:n0}):T_("Полная сетка, движется плавно."));h.replaceChildren(...out)}
   // ----- the mesh over the preview; never drawn into an export
   function paint(ctx,render,s){
-    const E=FX[cur]?.sp&&SPFX[FX[cur].sp],L=E?.el;if(L){L.view=null;if(L.hold!=null&&PL.playing){PL.t=L.holdPL;PL.hold=0}}render();plate(E,s);before(E,s);if(!wire||!L?.view)return;
+    const E=FX[cur]?.sp&&SPFX[FX[cur].sp],L=E?.el;if(L){L.view=null;if(L.hold!=null&&PL.playing){PL.t=L.holdPL;PL.hold=0}}render();if(!L)under();plate(E,s);before(E,s);if(!wire||!L?.view)return;
     const [M,t]=E.el.view,K=E.K,w=cv.width,h=cv.height,ox=(padX()-P.pad)*s,oy=(padY()-P.pad)*s,st=SPL.pose(K,t),dpr=Math.min(2,devicePixelRatio||1);
     ctx.setTransform(1,0,0,1,0,0);if(wire===2)ctx.clearRect(0,0,w,h);const px=Math.abs(M[0])*(E.el.cam[2]-E.el.cam[0]),fine=Math.max(.3,Math.min(1,px/900));ctx.lineWidth=.5*dpr*fine;const pts=[];ctx.strokeStyle=wire===2?"#ffffffb0":"#0b0b1070";ctx.beginPath();
     for(const i of st.order){const a=st.att[i]&&K.atts[i][st.att[i]];if(!a||a.type!=="mesh"||st.col[i][3]<.004)continue;const V=SPL.verts(K,i,st),X=q=>M[0]*V[q*2]+M[4]+ox,Y=q=>M[3]*V[q*2+1]+M[5]+oy,T=a.tri,seen=new Set();
@@ -226,9 +231,35 @@ const Elements=(()=>{
     const L=E?.el;if(!seat||tab!=="fit"||edit||!L?.view||!fits(L.e))return;const g=cx2,[M]=L.view,c=(L.peek&&L.was?L.was.state:L.state).common,p=place(E,c),k=M[0],ox=(padX()-P.pad)*s,oy=(padY()-P.pad)*s,x=k*(p.x-p.w)+M[4]+ox,y=M[3]*(p.y+p.h)+M[5]+oy,w=2*p.w*k,h=2*p.h*k,r=Math.min(p.r*k,w/2,h/2),d=Math.min(2,devicePixelRatio||1),path=n=>{g.beginPath();g.roundRect(x+n,y+n,w-2*n,h-2*n,Math.max(0,r-n))};
     g.save();g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation="destination-over";
     const n=Math.min(w,h)*.045;path(n*.5);g.setLineDash([5*d,4*d]);g.lineWidth=1.3*d;g.strokeStyle="#7fc4ff";g.stroke();g.setLineDash([]);
-    path(n);g.save();g.clip();if(own)g.drawImage(own,x+n,y+n,w-2*n,h-2*n);
-    else{const q=Math.min(w,h)*.2,X=x+w/2,Y=y+h/2;g.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,R=i%2?q*.45:q;g.lineTo(X+Math.cos(a)*R,Y+Math.sin(a)*R)}g.closePath();g.fillStyle="#5b6478";g.fill();const G=g.createLinearGradient(0,y,0,y+h);G.addColorStop(0,"#3d4557");G.addColorStop(1,"#262b38");g.fillStyle=G;g.fillRect(x,y,w,h)}
+    path(n);g.save();g.clip();if(own)g.drawImage(own,x+n,y+n,w-2*n,h-2*n);else{const W=Math.round(w-2*n),H=Math.round(h-2*n),R=Math.round(r-n),key=W+"/"+H+"/"+R;if(W>1&&H>1){if(seatKey!==key){seatKey=key;seatArt=symbol(W,H,Math.max(0,R),mk(W,H))}g.drawImage(seatArt,x+n,y+n,w-2*n,h-2*n)}}
     g.restore();g.restore()}
+  // a neutral symbol of any shape: a rim, a field and a star
+  let seatKey="",seatArt=null;
+  function symbol(w,h,r,c){
+    const g=c.getContext("2d"),m=Math.min(w,h),lin=(a,b,...C)=>{const q=g.createLinearGradient(0,a,0,b);C.forEach((v,i)=>q.addColorStop(i/(C.length-1),v));return q},box=(d,f)=>{g.beginPath();g.roundRect(d,d,w-2*d,h-2*d,Math.max(0,Math.min(r,m/2)-d));g.fillStyle=f;g.fill()};
+    box(0,lin(0,h,"#8c9cc9","#46527e"));box(m*.035,lin(0,h,"#2b3354","#1e2440"));box(m*.06,lin(0,h,"#4b5a8c","#2c3559"));
+    const X=w/2,Y=h/2,q=g.createRadialGradient(X,Y,0,X,Y,m*.55);q.addColorStop(0,"#7f92d055");q.addColorStop(1,"#7f92d000");box(m*.06,q);
+    const R=m*.27,star=(k,dy,f)=>{g.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,z=(i%2?R*.5:R)*k;g.lineTo(X+Math.cos(a)*z,Y+dy+Math.sin(a)*z)}g.closePath();g.lineJoin="round";g.lineWidth=m*.035;g.strokeStyle=g.fillStyle=f;g.stroke();g.fill()};
+    star(1,m*.02,"#1a2038");star(1,0,lin(Y-R,Y+R,"#eef2ff","#a9b6de"));star(.62,-m*.005,lin(Y-R*.6,Y+R*.6,"#ffffff","#d5ddf5"));return c}
+  // the same places for the other effects: they follow the picture, so a place is a picture of that shape
+  const seatOf=()=>typeof IMG.place==="number"?IMG.place:-1;
+  async function sit(i){
+    const f=FORMS[i],fx=P.fx;IMG.next=i;
+    if(!i)await loadImage(DEFAULT_IMG,"high_chip_spade",576);
+    else{const m=Math.max(f[1],f[2]),w=Math.round(576*f[1]/m),h=Math.round(576*f[2]/m);await loadImage(symbol(w,h,Math.min(w,h)/2*f[3]/100,mk(w,h)).toDataURL(),"symbol",576)}
+    IMG.place=i;IMG.next=null;use(fx);stand(fx,!!i);buildPanel();changed()}
+  // Spine effects and presets grow with the place; the margins grow too, so nothing is cut
+  function stand(fx,on){const F=FX[fx],p=CTX[fx].P;if(!(F.sp||F.kit)||SPFX[F.sp]?.m.element||SPFX[F.sp]?.m.coin)return;use(fx);const pad=defaultsOf(fx).pad,m=Math.sqrt(IMG.W*IMG.H)+2*pad,q=on&&F.sp?spWide():[1,1];p.spFit=on;p.padLink=!on;p.padX=on?Math.max(pad,Math.ceil((m*q[0]-IMG.W)/2)):pad;p.padY=on?Math.max(pad,Math.ceil((m*q[1]-IMG.H)/2)):pad;p.pad=Math.max(p.padX,p.padY)}
+  function pull(){const d=mkEl("div");addRow(d,["spPull","Растянуть вдоль места, %",0,100,5]);const r=d.firstChild;r.addEventListener("input",()=>stand(P.fx,true));r.addEventListener("click",()=>stand(P.fx,true));return r}
+  // an effect without its picture still shows the place while it is being fitted
+  function under(){const f=FX[cur],p=CTX[cur].P;if(!seat||edit||!(f.sp||f.kit)||!p.kOnly||SPFX[f.sp]?.m.element||SPFX[f.sp]?.m.coin||!p.spFit&&!(IMG.place>0))return;const g=cx2;g.save();g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation="destination-over";g.globalAlpha=1;g.drawImage(IMG.src,padX()*vs,padY()*vs,S.W*vs,S.H*vs);g.restore()}
+  function places(host){
+    const f=FX[P.fx];if(!f||SPFX[f.sp]?.m.coin||SPFX[f.sp]?.m.element)return;const box=mkEl("div",{className:"el-places"});
+    FORMS.forEach((q,i)=>{const b=mkEl("button",{type:"button",onclick:()=>sit(i).catch(e=>toast(e.message,1))});b.innerHTML=ICONS[i];b.append(mkEl("span",{textContent:q[0]}));b.setAttribute("aria-pressed",seatOf()===i);box.append(b)});
+    const b=mkEl("button",{type:"button",onclick:()=>$("file").click()});b.innerHTML=PHOTO;b.append(mkEl("span",{textContent:"Картинка"}));b.setAttribute("aria-pressed",seatOf()<0);box.append(b);box.setAttribute("role","group");box.setAttribute("aria-label","Куда ставим эффект");
+    const kids=[box];if((f.sp||f.kit)&&IMG.W!==IMG.H){const i=mkEl("input",{type:"checkbox",checked:!!P.spFit});i.onchange=()=>{stand(P.fx,i.checked);buildPanel();changed()};kids.push(mkEl("label",{className:"chk"},i,mkEl("span",{textContent:"Увеличить эффект под место"})));if(P.spFit&&f.sp)kids.push(pull())}
+    if((f.sp||f.kit)&&P.kOnly){const i=mkEl("input",{type:"checkbox",checked:seat});i.onchange=()=>{seat=i.checked;if(!PL.playing)window.paint?.()};kids.push(mkEl("label",{className:"chk"},i,mkEl("span",{textContent:"Показывать место под эффектом"})))}
+    const d=mkEl("details",{className:"acc el-acc",open:!("Подогнать под" in ACC)||ACC["Подогнать под"]},mkEl("summary",{textContent:"Подогнать под"}),mkEl("div",{},...kids));d.ontoggle=()=>{ACC["Подогнать под"]=d.open};const at=host.querySelector(".edbar");at?at.after(d):host.prepend(d)}
   async function picture(E,file,done){try{const b=await createImageBitmap(file),m=Math.min(1,900/Math.max(b.width,b.height)),c=mk(Math.max(1,Math.round(b.width*m)),Math.max(1,Math.round(b.height*m)));c.getContext("2d").drawImage(b,0,0,c.width,c.height);own=c;const a=Math.sqrt(b.width/b.height),n=v=>+(Math.round(v*20)/20).toFixed(2);seat=true;
       put(E,s=>Object.assign(s.common,{fw:Math.max(.5,Math.min(3,n(a))),fh:Math.max(.5,Math.min(2.5,n(1/a))),fr:s.common.fr===100?22:s.common.fr}),"common","form","Место","прежнее","своя картинка");done()}catch(e){toast(T_("Не удалось прочитать картинку"),1)}}
   // ----- the drawing before the last change, small and next to the new one; press it to see it full size
@@ -262,13 +293,13 @@ const Elements=(()=>{
     fn(s);P.elem=write(L.e,s);changed()}
   const ramp=(R,u)=>{const x=u*3,i=Math.min(2,x|0),A=rgb(R[1+i]),B=rgb(R[2+i]);return"#"+A.map((v,k)=>h2(v+(B[k]-v)*(x-i))).join("")};
   // the fit section: where the effect will stand
-  const PIC='<svg viewBox="0 0 40 28" aria-hidden="true">',shot=(w,h,r)=>PIC+'<rect x="'+(20-w/2)+'" y="'+(14-h/2)+'" width="'+w+'" height="'+h+'" rx="'+r+'"/></svg>',ICONS=[shot(20,20,10),shot(20,20,4.5),shot(25,19,2.8),shot(16,24,3.4),shot(34,12,5)];
+  const PIC='<svg viewBox="0 0 40 28" aria-hidden="true">',shot=(w,h,r)=>PIC+'<rect x="'+(20-w/2)+'" y="'+(14-h/2)+'" width="'+w+'" height="'+h+'" rx="'+r+'"/></svg>',ICONS=[shot(20,20,10),shot(20,20,4.5),shot(25,19,2.8),shot(16,24,3.4),shot(34,12,5)],PHOTO=PIC+'<rect x="8" y="4" width="24" height="20" rx="3"/><path d="m9 20 7-7 5 5 3-3 7 6"/><circle cx="25" cy="10" r="1.8"/></svg>';
   function fitting(E,s){
     const e=E.el.e,round=!!e.round,rows=FRAME.filter(d=>d[0]!=="fr"||!e.frame).map(d=>row(E,"common",e.frame&&d[0]==="fw"?[...d.slice(0,5),base(e)[0]]:e.frame&&d[0]==="fh"?[...d.slice(0,5),base(e)[1]]:d)),file=mkEl("input",{type:"file",accept:"image/*",hidden:true}),box=mkEl("div",{className:"el-places"}),same=(c,f)=>c.fw===f[1]&&c.fh===f[2]&&(e.frame||c.fr===f[3]);
     const btn=(i,name,fn)=>{const b=mkEl("button",{type:"button",onclick:fn});b.innerHTML=i;b.append(mkEl("span",{textContent:name}));return b};
     const show=()=>{const c=read(e,P.elem).common;FORMS.forEach((f,i)=>box.children[i].setAttribute("aria-pressed",!own&&same(c,f)));box.lastChild.setAttribute("aria-pressed",!!own);rows.forEach(q=>q.show())};
     if(e.frame)box.classList.add("five");FORMS.forEach((f,i)=>box.append(btn(ICONS[i],f[0],()=>{own=null;seat=on.checked=true;put(E,s=>Object.assign(s.common,{fw:f[1],fh:f[2],fr:f[3]}),"common","form","Место","прежнее",f[0]);show()})));
-    box.append(btn(PIC+'<rect x="8" y="4" width="24" height="20" rx="3"/><path d="m9 20 7-7 5 5 3-3 7 6"/><circle cx="25" cy="10" r="1.8"/></svg>',"Картинка",()=>file.click()));file.onchange=()=>{if(file.files[0])picture(E,file.files[0],()=>{on.checked=true;show()});file.value=""};
+    box.append(btn(PHOTO,"Картинка",()=>file.click()));file.onchange=()=>{if(file.files[0])picture(E,file.files[0],()=>{on.checked=true;show()});file.value=""};
     const on=mkEl("input",{type:"checkbox",checked:seat}),chk=mkEl("label",{className:"chk"},on,mkEl("span",{textContent:"Показывать место под эффектом"}));on.onchange=()=>{seat=on.checked;if(!PL.playing)window.paint?.()};
     box.setAttribute("role","group");box.setAttribute("aria-label","Куда ставим эффект");for(const r of rows)r.addEventListener("input",()=>requestAnimationFrame(show));show();
     const d=mkEl("details",{className:"acc el-acc",open:true},mkEl("summary",{textContent:"Подогнать под"}),mkEl("div",{},box,file,...rows,chk,mkEl("p",{className:"hint",textContent:round?"Эффект ложится по краю и сам обходит углы. Подложка видна только здесь, в файл она не попадёт.":e.frame?"Углы рамки не меняются, тянутся только стороны. Подложка видна только здесь, в файл она не попадёт.":"Эффект меняет размер вместе с местом и почти не растягивается. Подложка видна только здесь, в файл она не попадёт."})));d.dataset.t="fit";return d}
@@ -280,12 +311,12 @@ const Elements=(()=>{
     const show=()=>{pane.dataset.el=tab;for(const b of n.children)b.setAttribute("aria-selected",b.dataset.t===tab);if(tab==="load")info(E);if(!PL.playing)window.paint?.()};
     n.replaceChildren(...TABS.filter(t=>!noFit||t[0]!=="fit").map(([k,name])=>{const b=mkEl("button",{type:"button",textContent:name});b.setAttribute("role","tab");b.dataset.t=k;b.onclick=()=>{tab=k;show();n.closest(".insp").scrollTop=0};return b}));show()}
   function panel(host,layer){
-    const E=FX[P.fx].sp&&SPFX[FX[P.fx].sp],top=$("elTop"),keep=top.E===E&&E?.el?[".el-now","#elGraph",".el-hint"].map(q=>top.querySelector(q)):[];top.hidden=!E?.el;top.replaceChildren();top.E=E;if(!E?.el){tabs(null);if(busyFor)$("elBusy").classList.remove("on");return}
+    const E=FX[P.fx].sp&&SPFX[FX[P.fx].sp],top=$("elTop"),keep=top.E===E&&E?.el?[".el-now",".el-hint"].map(q=>top.querySelector(q)):[];top.hidden=!E?.el;top.replaceChildren();top.E=E;if(!E?.el){tabs(null);if(!layer)places(host);if(busyFor)$("elBusy").classList.remove("on");return}
     const e=E.el.e,s=read(e,P.elem),acc=(t,open,...k)=>{const d=mkEl("details",{className:"acc el-acc",open:t in ACC?ACC[t]:open});d.append(mkEl("summary",{textContent:t}),mkEl("div",{},...k));d.ontoggle=()=>{ACC[t]=d.open};return d};
     const sw=mkEl("div",{className:"el-sw"});sw.setAttribute("role","group");sw.setAttribute("aria-label","Показ сетки");["Эффект","С сеткой","Сетка"].forEach((t,i)=>{const b=mkEl("button",{type:"button",textContent:t});b.setAttribute("aria-pressed",wire===i);b.onclick=()=>{wire=i;[...sw.children].forEach((q,n)=>q.setAttribute("aria-pressed",n===i));if(!PL.playing)window.paint?.()};sw.append(b)});
     const rates=even(E),fr=mkEl("div",{className:"el-fr"},mkEl("span",{textContent:"Рисунков в секунду"}),mkEl("div",{className:"el-sw"},...rates.map((v,i)=>{const b=mkEl("button",{type:"button",textContent:String(Math.round(v))});b.setAttribute("aria-pressed",stride(E,s.common.fps)===i+1);b.onclick=()=>{put(E,q=>{q.common.fps=i?v:60},"common","fps");[...b.parentNode.children].forEach(q=>q.setAttribute("aria-pressed",q===b))};return b})));fr.hidden=!rates.length;
     const bn=mkEl("input",{type:"checkbox",checked:s.common.bones}),rig=mkEl("label",{className:"chk el-rig",title:"Нужны, только если править рисунок руками в Spine. Картинка с ними и без них одинаковая."},bn,mkEl("span",{textContent:"Кости для ручной правки в Spine"}));bn.onchange=()=>put(E,q=>{q.common.bones=bn.checked},"common","fps");
-    top.append(row(E,"common",DETAIL),fr,keep[0]||mkEl("div",{className:"el-now"}),keep[1]||mkEl("canvas",{id:"elGraph"}),keep[2]||mkEl("p",{className:"el-hint"}),sw,rig);
+    top.append(row(E,"common",DETAIL),fr,keep[0]||mkEl("div",{className:"el-now"}),keep[1]||mkEl("p",{className:"el-hint"}),sw,rig);
     const pal=mkEl("div",{className:"el-pal"},...[["Свои",...[0,.33,.66,1].map(u=>e.colors.reduce((a,c)=>Math.abs(c[4]-u)<Math.abs(a[4]-u)?c:a)[2])],...RAMPS].map((R,n)=>{const i=mkEl("i");i.style.background="linear-gradient(135deg,"+R.slice(1).join()+")";return mkEl("button",{type:"button",onclick:()=>{put(E,s=>{for(const c of e.colors)s.colors[c[0]]=n?ramp(R,c[4]):c[2]},"colors","pal"+n,"Цвета","прежние",R[0]);const now=read(e,P.elem).colors;for(const d of cols)d.show(now)}},i,R[0])}));
     const cols=e.colors.map(c=>{const d=mkEl("div",{className:"line col"});d.innerHTML="<label></label><span class='colbox'><input type='color'><code></code></span>";const i=d.querySelector("input"),t=d.querySelector("code"),id="e_color_"+c[0];d.firstChild.textContent=c[1];d.firstChild.htmlFor=i.id=id;i.value=s.colors[c[0]];t.textContent=i.value.toUpperCase();i.oninput=()=>{t.textContent=i.value.toUpperCase();put(E,s=>{s.colors[c[0]]=i.value})};d.show=q=>{i.value=q[c[0]];t.textContent=i.value.toUpperCase()};return d});
     const yes=v=>v?"да":"нет",chk=(name,on,fn)=>{const i=mkEl("input",{type:"checkbox",checked:on}),d=mkEl("label",{className:"chk"},i,mkEl("span",{textContent:name}));i.onchange=()=>fn(i.checked);return d};

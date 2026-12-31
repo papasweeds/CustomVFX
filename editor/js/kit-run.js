@@ -5,7 +5,7 @@ function buildKit(){const K=KIT[P.kit];S.loop=!!K.loop;S.tail=K.loop?0:Math.max(
   const f=mk(W+2*m,H+2*m),fx=f.getContext("2d");for(let a=0;a<16;a++)fx.drawImage(t,m+Math.cos(a*Math.PI/8)*g,m+Math.sin(a*Math.PI/8)*g);S.sil=f;S.silM=m}
 let KSOLO=null; // export: a layer index draws only that layer, -2 only the symbol
 function renderKit(ctx,t,s,fw,fh){
-  const K=KIT[P.kit],pad=P.pad,W=S.W,H=S.H,T=P.kT,U=Math.min(W,H)/2*P.kSize,X=(pad+W/2)*s,Y=(pad+H/2)*s,D=K.d*T,tt=K.loop?t:Math.min(t,D+0.0001);
+  const K=KIT[P.kit],pad=P.pad,W=S.W,H=S.H,T=P.kT,U=(P.spFit?Math.sqrt(W*H):Math.min(W,H))/2*P.kSize,X=(pad+W/2)*s,Y=(pad+H/2)*s,D=K.d*T,tt=K.loop?t:Math.min(t,D+0.0001);
   const st={sc:P.kit==="swordBuff"?.73:1,fl:0,tint:0,tc:"#fff",glow:0,hide:0,sx:0};
   const prog=L=>{if(L.loop)return K.loop?((tt/D)%1+1)%1:0;let u=tt/T;if(K.loop&&!L.loop)u=((tt/D)%1)*K.d;const f=(u-L.a)/L.d;return f>=0&&f<1?f:-1};
   for(const L of K.L){if(L.y!=="sym")continue;const f=prog(L);if(f<0)continue;

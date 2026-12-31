@@ -121,7 +121,7 @@ function spEdits(E){if(E.edSrc!==P.spEd||!E.ed){E.edSrc=P.spEd;let ed={};try{ed=
 function spDur(E){const K=E.K;if(!K)return E.m.duration||2;const edd=spEdits(E),an=edd.an||{};if(E.ov&&E.ov.solo){const A=K.anims.find(a=>a.name===E.ov.solo),o=an[A.name];return Math.max(0.05,A.dur/((o&&o.sp)||1)+((o&&o.sh)||0))}let d=0,any=false;for(const A of K.anims){const o=an[A.name];if(o&&o.off)continue;any=true;d=Math.max(d,A.dur/((o&&o.sp)||1)+((o&&o.sh)||0))}// a skeleton whose animations are all of zero length (a still picture, one key at 0) still plays as a still for the library's length or 1 s
   return any&&d>0?d:K.dur>0?K.dur:(E.m&&E.m.duration)||1}
 // writes the edits into a copy of the original skeleton JSON
-function spBake(E){const j=JSON.parse(JSON.stringify(E.K.raw)),ed=spEdits(E),r4=v=>Math.round(v*1e4)/1e4,mul=(hex,c,a)=>{const v=SPL.hex(hex||"ffffffff"),q=c?SPL.hex(c.replace("#","")+"ff"):[1,1,1,1],h=x=>Math.max(0,Math.min(255,Math.round(x*255))).toString(16).padStart(2,"0");return h(v[0]*q[0])+h(v[1]*q[1])+h(v[2]*q[2])+h(v[3]*(a==null?1:a))};
+function spBake(E){const j=JSON.parse(JSON.stringify(E.K.raw)),wide=P.spFit&&!E.el?spWide():null,ed=spEdits(E),r4=v=>Math.round(v*1e4)/1e4,mul=(hex,c,a)=>{const v=SPL.hex(hex||"ffffffff"),q=c?SPL.hex(c.replace("#","")+"ff"):[1,1,1,1],h=x=>Math.max(0,Math.min(255,Math.round(x*255))).toString(16).padStart(2,"0");return h(v[0]*q[0])+h(v[1]*q[1])+h(v[2]*q[2])+h(v[3]*(a==null?1:a))};
   // the panel's speed and shift of each animation, and «Растяжение времени ×» for all of them, go into the key times (and a sequence's frame delay)
   const kT=P.kT>0&&isFinite(P.kT)?P.kT:1;
   for(const n in j.animations||{}){const o=(ed.an&&SPL.own(ed.an,n))||{},A=j.animations[n];if(o.off){delete j.animations[n];continue}const sp=(o.sp||1)/kT,sh=(o.sh||0)*kT;if(Math.abs(sp-1)<1e-9&&!sh)continue;
@@ -135,6 +135,7 @@ function spBake(E){const j=JSON.parse(JSON.stringify(E.K.raw)),ed=spEdits(E),r4=
     if(o.hide){delete s.attachment;for(const an in j.animations||{}){const T=j.animations[an].slots&&j.animations[an].slots[n];if(T)delete T.attachment}}
     if(o.c||o.a!=null){s.color=mul(s.color,o.c,o.a);for(const an in j.animations||{}){const T=j.animations[an].slots&&j.animations[an].slots[n];if(!T)continue;
       (T.rgba||[]).forEach(k=>{k.color=mul(k.color,o.c,o.a)});(T.rgb||[]).forEach(k=>{k.color=mul((k.color||"ffffff")+"ff",o.c,1).slice(0,6)});(T.rgba2||[]).forEach(k=>{k.light=mul(k.light,o.c,o.a)});(T.rgb2||[]).forEach(k=>{k.light=mul((k.light||"ffffff")+"ff",o.c,1).slice(0,6)});if(o.a!=null)(T.alpha||[]).forEach(k=>{k.value=r4((k.value??0)*o.a)})}}}
+  if(wide&&j.bones&&j.bones[0]){const b=j.bones[0];b.scaleX=r4((b.scaleX??1)*wide[0]);b.scaleY=r4((b.scaleY??1)*wide[1])}
   return j}
 // Skin a round mesh with the current symbol. Trim only transparent margins, keeping
 // the user's source intact. The editor and per-card library images can be different.
@@ -160,6 +161,8 @@ function spFace(E,src){
   }
 }
 function buildSp(){const E=SPFX[P.sp];if(E.el){Elements.sync(E);const q=Elements.canvas(E);if(q){S.W=Math.round(IMG.W*q[0]);S.H=Math.round(IMG.H*q[1])}}E.dur=spDur(E);const d=E.dur*P.kT;S.loop=!(P.kPause>0);S.tail=P.kPause>0?P.kPause:0;S.duration=Math.max(0.2,d+S.tail)}
+// a long or a tall place: the effect takes its size from the area of the picture and stretches a little along it
+function spWide(){if(!IMG.src)return[1,1];const q=Math.pow(Math.max(.2,Math.min(5,IMG.W/IMG.H)),Math.max(0,Math.min(100,P.spPull))/200);return[q,1/q]}
 function renderSp(ctx,t,s,fw,fh,preview){
   const E=SPFX[P.sp],pad=P.pad,W=S.W,H=S.H,X=(pad+W/2)*s,Y=(pad+H/2)*s;
   if((E.state===0||E.state===3)&&(P.fx===cur||(typeof hov!=="undefined"&&P.fx===hov)))loadSp(P.sp);
@@ -167,7 +170,7 @@ function renderSp(ctx,t,s,fw,fh,preview){
   if(E.state!==2){sym();if(E.poster){const m=Math.min(fw,fh)*0.92;ctx.globalAlpha=E.state===1?0.45:1;ctx.drawImage(E.poster,X-m/2,Y-m/2,m,m);ctx.globalAlpha=1}return}
   if(E.el){Elements.sync(E,t/P.kT);preview=meshPreview.draw}
   spFace(E,S.src);spEdits(E);
-  const K=E.K,b=(!E.el&&E.bnd||K.bounds),bw=Math.max(1,b[2]-b[0]),bh=Math.max(1,b[3]-b[1]),k=Math.min((W+2*pad)/bw,(H+2*pad)/bh)*0.96*P.kSize*s;
+  const K=E.K,b=(!E.el&&E.bnd||K.bounds),bw=Math.max(1,b[2]-b[0]),bh=Math.max(1,b[3]-b[1]),k=Math.min((W+2*pad)/bw,(H+2*pad)/bh)*0.96*P.kSize*s,[gx,gy]=P.spFit&&!E.el?spWide().map(v=>v*Math.sqrt(W*H)*1.063/Math.max(bw,bh)*P.kSize*s/k):[1,1];
   const cx=(b[0]+b[2])/2,cy=(b[1]+b[3])/2,own=E.el&&!E.m.screen,ox=own?0:P.spX/100*(W+2*pad)*s,oy=own?0:P.spY/100*(H+2*pad)*s,te=t/P.kT;
   // A guide for the vortex sits between the original back and front passes.
   // It is preview-only, so the Spine archive always contains the isolated effect.
@@ -180,7 +183,7 @@ function renderSp(ctx,t,s,fw,fh,preview){
   K.ov=E.ov||null;const ED=spDur(E);
   if(te<=ED+1e-6){
     const L=layer("SP",fw,fh);L.imageSmoothingEnabled=true;
-    const M=[k,0,0,-k,X+ox-k*cx,Y+oy+k*cy],time=E.el?.snap??Math.min(te,ED);
+    const M=[k*gx,0,0,-k*gy,X+ox-k*gx*cx,Y+oy+k*gy*cy],time=E.el?.snap??Math.min(te,ED);
     if(!preview?.(L,K,time,M,guide))SPL.draw(L,K,time,M,1,guide);
     if(E.el){E.el.view=[M,time,b];if(E.m.screen){const a=Math.round(M[0]*b[0]+M[4]),z=Math.round(M[0]*b[2]+M[4]),u=Math.round(M[3]*b[3]+M[5]),d=Math.round(M[3]*b[1]+M[5]);L.setTransform(1,0,0,1,0,0);L.clearRect(0,0,a,fh);L.clearRect(z,0,fw-z,fh);L.clearRect(0,0,fw,u);L.clearRect(0,d,fw,fh-d)}}
     if(P.spTint>0){const T=layer("SPT",fw,fh);T.drawImage(L.canvas,0,0);T.globalCompositeOperation="color";T.fillStyle=P.kC1;T.fillRect(0,0,fw,fh);T.globalCompositeOperation="destination-in";T.drawImage(L.canvas,0,0);
