@@ -334,7 +334,7 @@ LAYS.side={s:.9,sl:.85,m:.88,jp:[[238,104],[1202,104],[238,246],[1202,246]]};
 let LAYK='p5',LAY=LAYS.p5,TALL=null,SPIN=SPIN0;const HUD0=HUD;
 const SIDE=()=>!TALL&&LAYK==='side';
 const lpos=i=>TALL?TALL.jp[i]:LAY.jp?LAY.jp[i]:[LAY.x,LAY.y+i*LAY.step];
-const layout=k=>{LAYK=k;LAY=TALL?{...LAYS[k],s:LAYS[k].s*TALL.js,sl:LAYS[k].sl*TALL.js}:LAYS[k]};
+const layout=k=>{LAYK=k;LAY=TALL?{...LAYS.p5,s:LAYS.p5.s*TALL.js,sl:LAYS.p5.sl*TALL.js}:LAYS[k]};
 // вертикальный экран: q = ширина/высота. Сверху джекпоты двумя столбиками по бокам от шляпы (на коротком экране мельче), маскот, поле, управление
 const tall=q=>{if(!q||q>=.8){TALL=null;SPIN=SPIN0;HUD=HUD0;layout(LAYK);return}
  const two=q<.53,top=two?-205:-150,bot=1392,H=Math.max(bot-top,812/q),W=H*q,ex=H-(bot-top),y0=top-ex*.4,u=ex*.22,J=two?.88:.69,BX=96,BY=46;
@@ -735,7 +735,7 @@ mk('wn',[['big','Big Win'],['mega','Mega Win'],['super','Super Win'],['epic','Ep
 core.loadWin(WIN,createBanditoWin3).then(async w=>{G.W=w;for(const[n,k]of[['W_Smoke_Burst',20],['W_fire_dash',5]])for(let i=0;i<k;i++){(G.pool[n]??=[]).push(core.make(n));await new Promise(r=>setTimeout(r))}window.WINREADY=1}).catch(e=>console.error(e));
 mk('bn',[['go','Запустить бонуску'],['end','Итог'],['max','Итог с MAX WIN']],id=>id==='go'?G.buy(0):G.previewEnd(id==='max'?1:0));mk('jl',JP.slice().reverse().map(([k])=>[k,SYM[k].name]),id=>G.jackpot(id));
 for(const[el,f,d]of[['lc',id=>G.labelsTo(id)||G.labels===G.labSet[id],1],['lm',id=>{G.titles(id==='c'?'color':'gold');return true},0],['lx',id=>{G.xs=id==='c'?'color':'gold';return true},0]]){const b=mk(el,[['c','Цветные'],['g','Золотые']],id=>{if(f(id))b.forEach(x=>x.classList.toggle('on',x.dataset.id===id))});b[d].classList.add('on')}
-const lb=mk('ly',[['side','По бокам от бандита'],['p5','Слева от доски']],id=>{layout(id);lb.forEach(b=>b.classList.toggle('on',b.dataset.id===id))});lb[1].click();
+const lb=mk('ly',[['side','По бокам от бандита'],['p5','Слева от доски']],id=>{layout(id);lb.forEach(b=>b.classList.toggle('on',b.dataset.id===id))});lb[0].click();
 const pan=()=>{const b=document.body;if(b.classList.contains('tall')){b.classList.remove('clean');const p=$('pn');scrollTo({top:scrollY>40?0:p.offsetTop,behavior:'smooth'})}else b.classList.toggle('clean')};$('pn').addEventListener('click',e=>{const g=e.target.closest('button')?.parentNode.id||e.target.id;if(document.body.classList.contains('tall')&&e.target.closest('button')&&g!=='ly')scrollTo({top:0,behavior:'smooth'})});$('tg').onclick=e=>{pan();e.target.blur()};
 // окно правил: картинки символов берём из уже отрисованных снимков
 const icon=k=>{const g=core.gl,W=600,H=460,f=g.createFramebuffer(),a=g.getParameter(g.ACTIVE_TEXTURE);G.snap(k);core.img['snap_'+k].tex.bind(0);const t=g.getParameter(g.TEXTURE_BINDING_2D);g.bindFramebuffer(g.FRAMEBUFFER,f);g.framebufferTexture2D(g.FRAMEBUFFER,g.COLOR_ATTACHMENT0,g.TEXTURE_2D,t,0);const p=new Uint8Array(W*H*4);g.readPixels(0,0,W,H,g.RGBA,g.UNSIGNED_BYTE,p);g.bindFramebuffer(g.FRAMEBUFFER,null);g.deleteFramebuffer(f);g.activeTexture(a);
