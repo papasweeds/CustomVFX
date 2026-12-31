@@ -51,6 +51,9 @@ const Elements=(()=>{
   // a shape setting that makes the drawing much bigger moves the camera away instead of cutting the drawing off
   function fit(E,json){const c=E.el.cam,b=E.el.base;if(!E.el.e.fit||!b)return c;const z=json.skeleton.width/b.json.skeleton.width/1.04;if(!(z>1))return c;
     const x=(c[0]+c[2])/2,y=(c[1]+c[3])/2,w=(c[2]-c[0])/2*z,h=(c[3]-c[1])/2*z;return[x-w,y-h,x+w,y+h]}
+  // the same for any setting that makes the drawing outgrow the usual frame: nothing is cut off, in the preview and in the pictures
+  function roomy(E,K,with_){if(E.m.screen)return K;const c=E.el.cam,b=box(K),px=(b[2]-b[0])*.05,py=(b[3]-b[1])*.05;let q=K.camera||c;for(const u of [[b[0]-px,b[1]-py,b[2]+px,b[3]+py],with_])if(u)q=[Math.min(q[0],u[0]),Math.min(q[1],u[1]),Math.max(q[2],u[2]),Math.max(q[3],u[3])];
+    const near=q.every((v,i)=>Math.abs(v-c[i])<(i%2?c[3]-c[1]:c[2]-c[0])*.02);K.camera=K.bounds=K.cam0=near?c:q;return K}
   function make(E,json){const K=SPL.parse(json);Object.assign(K.img,E.el.img);return wrap(E,json,K)}
   function attach(E,K){
     const j=K.rawFile||K.raw,{x=0,y=0,width,height}=j.skeleton,e=EFFECTS.find(q=>q.id===E.m.element);delete K.raw;
@@ -105,7 +108,7 @@ const Elements=(()=>{
     if(!F.lite.has(key)){if(F.lite.size>3)F.lite.delete(F.lite.keys().next().value);
       const b=F.box=F.box||neutral(F,()=>E.m.screen?E.el.cam:box(F)),tol=Math.sqrt((b[2]-b[0])*(b[3]-b[1]))*.012*((100-detail)/90)**1.6;let j=F.json;
       if(detail<100||!bones)sample(F);if(!bones)j=F.bare=F.bare||Lite.bare(j,F.poses,{r:F.root,x:F.at[0],y:F.at[1]},marks(F));if(st>1)j=Lite.slow(j,even(E)[0]/st,F.dur);if(detail<100)j=Lite.make(j,F.poses,tol);
-      const K=make(E,j);if(F.framed)K.camera=K.bounds=F.camera;K.dur=F.dur;K.anims.forEach((a,i)=>a.dur=F.anims[i].dur);F.lite.set(key,K)}
+      const K=make(E,j);if(F.framed)K.camera=K.bounds=F.camera;else if(F.cam0)K.camera=K.bounds=K.cam0=F.cam0;K.dur=F.dur;K.anims.forEach((a,i)=>a.dur=F.anims[i].dur);F.lite.set(key,K)}
     return F.lite.get(key)}
   // the same drawing along a frame: baked from the finished skeleton, so it needs no new shape
   // while its slider moves only the moment on screen is baked (quick), the whole animation follows when the slider rests
@@ -113,7 +116,7 @@ const Elements=(()=>{
     const e=E.el.e;if(!framed(e,c))return F;F.bent=F.bent||new Map();const key=[c.fw,c.fh,c.fr,c.gap].join("/"),l=line(e,c),[ha,hb]=e.frame||[e.round,e.round];
     if(!F.bent.has(key)){const only=quick&&!F.draft?quick:undefined;if(only!==undefined&&F.quick?.key===key+only)return F.quick.K;if(only===undefined&&F.bent.size>(F.draft?0:3))F.bent.delete(F.bent.keys().next().value);
       let at=-1,st=null;const j=neutral(F,()=>Bend.make(F.json,{R:e.round||Math.min(ha,hb),half:e.frame,w:l.w,h:l.h,round:l.round,root:{r:F.root,x:F.at[0],y:F.at[1]},dur:F.dur,only,verts:(t,i)=>{if(t!==at){st=SPL.pose(F,t);at=t}return st.att[i]&&SPL.verts(F,i,st)}})),K=make(E,j);
-      K.dur=F.dur;K.anims.forEach((a,i)=>{if(F.anims[i])a.dur=F.anims[i].dur});K.draft=F.draft;K.framed=true;const b=K.camera,x=(l.w-1)*ha,y=(l.h-1)*hb;K.camera=K.bounds=[b[0]-x,b[1]-y,b[2]+x,b[3]+y];if(only!==undefined){K.draft=true;F.quick={key:key+only,K};return K}F.quick=null;F.bent.set(key,K)}
+      K.dur=F.dur;K.anims.forEach((a,i)=>{if(F.anims[i])a.dur=F.anims[i].dur});K.draft=F.draft;K.framed=true;const b=F.cam0||K.camera,x=(l.w-1)*ha,y=(l.h-1)*hb;K.camera=K.bounds=[b[0]-x,b[1]-y,b[2]+x,b[3]+y];if(only!==undefined){K.draft=true;F.quick={key:key+only,K};return K}F.quick=null;F.bent.set(key,K)}
     return F.bent.get(key)}
   // ----- called before every build and draw of the effect: picks the skeleton for the settings in P.
   // te is the time to draw; while a shape is being computed it snaps to the nearest drawing that is ready (L.snap)
@@ -124,14 +127,14 @@ const Elements=(()=>{
     if(F){if(L.wait)drop(E);if(shape&&L.shown!==F){L.shapes.delete(shape);L.shapes.set(shape,F)}L.shown=F}
     else{want(E,shape,s.shape);F=L.shown||L.base}
     if(L.peek&&L.was){F=L.was.F;s=L.was.state}
-    const V=bent(E,pick(L,F,te),s.common,L.quick&&L.hold!=null&&!L.peek?Math.max(1e-3,L.hold):0),K=lite(E,V,s.common.detail,s.common.fps);live(K,s.common,s.colors,L.e);view(E,K,s.common);
+    const Q=pick(L,F,te);L.room=Q.cam0||null;const V=bent(E,Q,s.common,L.quick&&L.hold!=null&&!L.peek?Math.max(1e-3,L.hold):0),K=lite(E,V,s.common.detail,s.common.fps);live(K,s.common,s.colors,L.e);view(E,K,s.common);
     if(E.K!==K){E.K=K;E.ed=null;E.edSrc=null;if(!F.list){for(const k in FX)if(FX[k].sp===E.m.id)CTX[k].dirty=true;if(typeof cur!=="undefined"&&CTX[cur]&&FX[cur].sp===E.m.id)info(E)}}
     if(!F.list)L.full=F}
   // what the camera shows: the drawing in its place, whatever the shape of the place is
   function view(E,K,c){const e=E.el.e;if(lined(e)||!fits(e))return;K.cam0=K.cam0||K.camera;K.camera=K.bounds=seen(E,K.cam0,c)}
   function seen(E,b,c){const e=E.el.e,[x,y]=grow(e,c),[u,v]=E.el.base.at;if(c.fw===1&&c.fh===1&&c.fr===100&&!c.gap)return b;const q=[u+(b[0]-u)*x,v+(b[1]-v)*y,u+(b[2]-u)*x,v+(b[3]-v)*y],p=place(E,c);return[Math.min(q[0],p.x-p.w*1.04),Math.min(q[1],p.y-p.h*1.04),Math.max(q[2],p.x+p.w*1.04),Math.max(q[3],p.y+p.h*1.04)]}
   // the preview and the exported pictures take the shape of the place: a button is long, a tall symbol is tall
-  function canvas(E){if(!E?.el||!fits(E.el.e))return null;const e=E.el.e,c=read(e,P.elem).common,b=E.el.cam,W=b[2]-b[0],H=b[3]-b[1];let x,y;if(lined(e)){if(!framed(e,c))return null;const l=line(e,c),[a,h]=e.frame||[e.round,e.round];x=W+2*(l.w-1)*a;y=H+2*(l.h-1)*h}else{const q=seen(E,b,c);if(q===b)return null;x=q[2]-q[0];y=q[3]-q[1]}const m=Math.max(x,y);return[Math.max(.2,x/m),Math.max(.2,y/m)]}
+  function canvas(E){if(!E?.el||!fits(E.el.e))return null;const e=E.el.e,c=read(e,P.elem).common,b=E.el.room||E.el.cam,W=b[2]-b[0],H=b[3]-b[1];let x,y;if(lined(e)){if(!framed(e,c))return null;const l=line(e,c),[a,h]=e.frame||[e.round,e.round];x=W+2*(l.w-1)*a;y=H+2*(l.h-1)*h}else{const q=seen(E,b,c);if(q===b)return null;x=q[2]-q[0];y=q[3]-q[1]}const m=Math.max(x,y);return[Math.max(.2,x/m),Math.max(.2,y/m)]}
   // where the symbol, the cell or the button is, in the units of the effect: middle, half sizes, corner radius
   function place(E,c){const e=E.el.e;if(e.round)return{x:0,y:0,w:e.round*c.fw,h:e.round*c.fh,r:e.round*Math.min(c.fw,c.fh)*c.fr/100};
     if(e.frame){const u=unit(e),[x,y]=e.mid||[0,0],w=u*c.fw,h=u*c.fh;return{x,y,w,h,r:Math.min(w,h)*.16}}
@@ -162,7 +165,7 @@ const Elements=(()=>{
       if(L.wait===w)busy(E,label(L),.05);if(L.wait===w)L.timer=setTimeout(()=>fill(E,w),Math.max(0,200-(performance.now()-w.at)));pump(E)})}
   function arrive(E,w,t,r){
     const L=E.el;if(!r)return;if(r.exact)return store(E,w,r.json);let K;try{K=make(E,r.json)}catch(e){console.warn(e);return}
-    const B=L.base;K.dur=B.dur;K.anims.forEach((a,i)=>{if(B.anims[i])a.dur=B.anims[i].dur});K.box=neutral(B,()=>E.m.screen?L.cam:B.box||(B.box=box(B)));K.draft=true;w.list.push({t,K});
+    const B=L.base;K.dur=B.dur;K.anims.forEach((a,i)=>{if(B.anims[i])a.dur=B.anims[i].dur});K.box=neutral(B,()=>E.m.screen?L.cam:B.box||(B.box=box(B)));K.draft=true;neutral(K,()=>roomy(E,K,(L.full?.cam0)||null));w.list.push({t,K});
     if(w===L.wait||L.wait&&!L.wait.list.length&&w.n>(L.shown?.n||0))L.shown=w;redraw(E)}
   const redraw=E=>{if(typeof cur!=="undefined"&&FX[cur].sp===E.m.id&&!PL.playing){use(cur);window.paint?.()}};
   async function fill(E,w){
@@ -174,7 +177,7 @@ const Elements=(()=>{
     catch(e){if(on()){console.error(e);L.fail=w.key;L.shown=L.full||L.base;L.pend=null;drop(E);toast(T_("С этими значениями рисунок не собрался. Нажмите «Отменить»."),1);fresh(E)}}}
   // computed shapes stay in memory: going back to a value is instant
   function store(E,w,j){
-    const L=E.el,mine=L.wait===w;if(L.shapes.size>=(matchMedia("(max-width:860px)").matches?8:16))L.shapes.delete(L.shapes.keys().next().value);L.shapes.set(w.key,make(E,j));
+    const L=E.el,mine=L.wait===w;if(L.shapes.size>=(matchMedia("(max-width:860px)").matches?8:16))L.shapes.delete(L.shapes.keys().next().value);{const K=make(E,j);neutral(K,()=>roomy(E,K));L.shapes.set(w.key,K)}
     if(mine){L.wait=null;L.pend=null;clearTimeout(L.timer);busy(E,"");const h=L.hold;setTimeout(()=>{if(L.hold===h&&!L.wait)L.hold=null},L.e.heavy?0:500);w.ok();fresh(E)}}
   function fresh(E){for(const k in FX)if(FX[k].sp===E.m.id)CTX[k].dirty=CTX[k].poster=true;if(typeof cur!=="undefined"&&FX[cur].sp===E.m.id){ensure(cur);stats();redraw(E)}}
   // exports wait for the shape that is still being computed
@@ -228,7 +231,7 @@ const Elements=(()=>{
   // ----- the place under the effect: a plain plate or the person's own picture. Preview only, never exported
   let seat=true,own=null;
   function plate(E,s){
-    const L=E?.el;if(!seat||tab!=="fit"||edit||!L?.view||!fits(L.e))return;const g=cx2,[M]=L.view,c=(L.peek&&L.was?L.was.state:L.state).common,p=place(E,c),k=M[0],ox=(padX()-P.pad)*s,oy=(padY()-P.pad)*s,x=k*(p.x-p.w)+M[4]+ox,y=M[3]*(p.y+p.h)+M[5]+oy,w=2*p.w*k,h=2*p.h*k,r=Math.min(p.r*k,w/2,h/2),d=Math.min(2,devicePixelRatio||1),path=n=>{g.beginPath();g.roundRect(x+n,y+n,w-2*n,h-2*n,Math.max(0,r-n))};
+    const L=E?.el;if(!seat||tab!=="fit"||$("app").dataset.tab!=="set"||edit||!L?.view||!fits(L.e))return;const g=cx2,[M]=L.view,c=(L.peek&&L.was?L.was.state:L.state).common,p=place(E,c),k=M[0],ox=(padX()-P.pad)*s,oy=(padY()-P.pad)*s,x=k*(p.x-p.w)+M[4]+ox,y=M[3]*(p.y+p.h)+M[5]+oy,w=2*p.w*k,h=2*p.h*k,r=Math.min(p.r*k,w/2,h/2),d=Math.min(2,devicePixelRatio||1),path=n=>{g.beginPath();g.roundRect(x+n,y+n,w-2*n,h-2*n,Math.max(0,r-n))};
     g.save();g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation="destination-over";
     const n=Math.min(w,h)*.045;path(n*.5);g.setLineDash([5*d,4*d]);g.lineWidth=1.3*d;g.strokeStyle="#7fc4ff";g.stroke();g.setLineDash([]);
     path(n);g.save();g.clip();if(own)g.drawImage(own,x+n,y+n,w-2*n,h-2*n);else{const W=Math.round(w-2*n),H=Math.round(h-2*n),R=Math.round(r-n),key=W+"/"+H+"/"+R;if(W>1&&H>1){if(seatKey!==key){seatKey=key;seatArt=symbol(W,H,Math.max(0,R),mk(W,H))}g.drawImage(seatArt,x+n,y+n,w-2*n,h-2*n)}}
@@ -247,7 +250,10 @@ const Elements=(()=>{
     const f=FORMS[i],fx=P.fx;IMG.next=i;
     if(!i)await loadImage(DEFAULT_IMG,"high_chip_spade",576);
     else{const m=Math.max(f[1],f[2]),w=Math.round(576*f[1]/m),h=Math.round(576*f[2]/m);await loadImage(symbol(w,h,Math.min(w,h)/2*f[3]/100,mk(w,h)).toDataURL(),"symbol",576)}
-    IMG.place=i;IMG.next=null;use(fx);stand(fx,!!i);buildPanel();changed()}
+    IMG.place=i;IMG.next=null;stand(fx,!!i);
+    // the rest of the library stands in the same place, except effects whose margins were set by hand
+    for(const k in FX)if(k!==fx&&(FX[k].sp||FX[k].kit)){const p=CTX[k].P,d=defaultsOf(k).pad;if(p.spFit||i&&p.padX===d&&p.padY===d){stand(k,!!i);CTX[k].dirty=CTX[k].poster=true}}
+    use(fx);buildPanel();changed()}
   // Spine effects and presets grow with the place; the margins grow too, so nothing is cut
   function stand(fx,on){const F=FX[fx],p=CTX[fx].P;if(!(F.sp||F.kit)||SPFX[F.sp]?.m.element||SPFX[F.sp]?.m.coin)return;use(fx);const pad=defaultsOf(fx).pad,m=Math.sqrt(IMG.W*IMG.H)+2*pad,q=on&&F.sp?spWide():[1,1];p.spFit=on;p.padLink=!on;p.padX=on?Math.max(pad,Math.ceil((m*q[0]-IMG.W)/2)):pad;p.padY=on?Math.max(pad,Math.ceil((m*q[1]-IMG.H)/2)):pad;p.pad=Math.max(p.padX,p.padY)}
   function pull(){const d=mkEl("div");addRow(d,["spPull","Растянуть вдоль места, %",0,100,5]);const r=d.firstChild;r.addEventListener("input",()=>stand(P.fx,true));r.addEventListener("click",()=>stand(P.fx,true));return r}

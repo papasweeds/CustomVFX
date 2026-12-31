@@ -86,3 +86,9 @@ html[data-theme=light] :is(.el-dl.good,.el-lv.l0){color:#1c7a40}html[data-theme=
  .el-acc .row,#elTop .row{gap:2px 8px;padding-top:4px;padding-bottom:6px}.el-acc .row .stp,.el-acc .stp .num,.el-acc .stp button,#elTop .row .stp,#elTop .stp .num,#elTop .stp button{height:30px}
  .el-acc>summary{height:38px}
 }
+@media(max-width:860px){
+ /* detail in one line: the figures stay on the same screen as the effect */
+ #elTop .row{grid-template-columns:92px minmax(0,1fr) 46px;grid-template-areas:"l r n";align-items:center}#elTop .row :is(.dec,.inc,.rst){display:none}
+ #elTop .row .stp,#elTop .row .num{width:46px;padding:0;text-align:center}#elTop .row .stp{grid-area:n}
+ #elTop{gap:6px}#elTop .row{padding-block:0}.el-card{padding:8px 11px 8px}.el-main{gap:2px}#elGraph{height:44px}
+}

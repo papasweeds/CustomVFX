@@ -160,7 +160,7 @@ function spFace(E,src){
     E.K.img[E.m.face]=img;E.K.tint.clear();E.K.tintPx=0;
   }
 }
-function buildSp(){const E=SPFX[P.sp];if(E.el){Elements.sync(E);const q=Elements.canvas(E);if(q){S.W=Math.round(IMG.W*q[0]);S.H=Math.round(IMG.H*q[1])}}E.dur=spDur(E);const d=E.dur*P.kT;S.loop=!(P.kPause>0);S.tail=P.kPause>0?P.kPause:0;S.duration=Math.max(0.2,d+S.tail)}
+function buildSp(){const E=SPFX[P.sp];if(E.el){Elements.sync(E);if(!E.m.screen){const q=Elements.canvas(E)||[1,1],m=Math.max(IMG.W,IMG.H);S.W=Math.round(m*q[0]);S.H=Math.round(m*q[1])}}E.dur=spDur(E);const d=E.dur*P.kT;S.loop=!(P.kPause>0);S.tail=P.kPause>0?P.kPause:0;S.duration=Math.max(0.2,d+S.tail)}
 // a long or a tall place: the effect takes its size from the area of the picture and stretches a little along it
 function spWide(){if(!IMG.src)return[1,1];const q=Math.pow(Math.max(.2,Math.min(5,IMG.W/IMG.H)),Math.max(0,Math.min(100,P.spPull))/200);return[q,1/q]}
 function renderSp(ctx,t,s,fw,fh,preview){
