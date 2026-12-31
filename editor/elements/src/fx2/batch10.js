@@ -36,7 +36,7 @@ function puff(o){const f=1/24/o.speed,E={speed:o.speed,pal:o.pal},a=C.make({...P
 /* ---- fountain: ground at y=150, arcs of light leap out of one point, droop and fall apart into dashes. [side, reach, height, start, half width] ---- */
 const JETS0=[[-1,56,74,-1.4,2.9],[1,60,98,3.6,3.1],[-1,58,60,7,2.7],[-1,56,84,10,3],[1,62,78,11.6,2.9],[1,60,112,15.4,3.2],[-1,64,90,16.6,2.9],[1,68,122,21.5,3.1]];
 let JETS=JETS0,FH=1,FW=1;
-function aim(o){FH=o.high||1;FW=o.wide||1;const n=o.jets||8;JETS=n>=8?JETS0:JETS0.filter((_,i)=>i===7||Math.floor(i*(n-1)/7)!==Math.floor((i-1)*(n-1)/7)||i===0)}
+function aim(o){FH=o.high||1;FW=o.wide||1;const n=o.jets||8;/* fewer jets: the starts spread over the same time, so the fountain never runs dry in between */JETS=n>=8?JETS0:[...Array(n)].map((_,m)=>{const z=m*7/(n-1),i=Math.min(6,Math.floor(z)),j=JETS0[Math.round(z)].slice();j[0]=m%2?1:-1;j[3]=lp(JETS0[i][3],JETS0[i+1][3],z-i);return j})}
 const jetAt=(j,u,b)=>{const far=1+.34*(1-Math.exp(-Math.max(0,b)/5));return[FW*j[0]*j[1]*far*(.1*u+.9*Math.pow(u,1.5)),FH*j[2]*(1-Math.pow(1-u/.76,2))+.35*Math.max(0,b)*(1-u)-.03*Math.pow(Math.max(0,b-4),2)*u*u]};
 function fountain(o){const Lf=32,X=[],ids=[];JETS.forEach((_,i)=>ids.push('jet_'+(i+1),'strand_'+(i+1)));ids.push('plume_1','plume_2','plume_3');const pt=(j,u,b)=>{const p=jetAt(j,u,b);return[128+p[0],150-p[1]]};
   for(let t=0;t<Lf;t++){const F=[];JETS.forEach((j,i)=>{const b=t-j[3],hd=eo(-.9,3.6,b,2),tl=lp(.02,.42,ss(1.6,8.5,b)),n=43,P=[],Q=[];

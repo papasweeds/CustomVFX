@@ -140,7 +140,7 @@
       build: more('batch11', 'halo') },
     { id: 'spark-fountain', name: 'Фонтан искр', group: 'Искры', heavy: 1, threads: 3, glow: /_glow/,
       colors: [['glow', 'Свечение', '#1c5dff', /^(jets_glow_|sparks_dash_.*_glow)/, .15], ['edge', 'Кромка струй', '#3aa0ff', /^jets_edge_/, .4], ['core', 'Струи и штрихи', '#ffffff', /^(jets_core_|sparks_dash_\d+_\d+$)/, 1], ['red', 'Красные искры', '#ff5a3c', /^sparks_red_/, .5], ['gold', 'Золотые искры', '#ffc552', /^sparks_gold_/, .75]],
-      shape: [['jets', 'Количество струй', 3, 8, 1, 8], ['high', 'Высота', .6, 1.4, .05, 1], ['wide', 'Разлёт в стороны', .5, 1.6, .05, 1], ['thickness', 'Толщина струй', .5, 1.7, .05, 1], ['sparks', 'Количество искр', .1, 1, .1, 1], seed(4)],
+      shape: [['jets', 'Количество струй', 5, 8, 1, 8], ['high', 'Высота', .6, 1.4, .05, 1], ['wide', 'Разлёт в стороны', .5, 1.6, .05, 1], ['thickness', 'Толщина струй', .5, 1.7, .05, 1], ['sparks', 'Количество искр', .1, 1, .1, 1], seed(4)],
       build: more('batch10', 'fountain') },
     { id: 'smoke-puff', name: 'Клуб дыма', group: 'Дым', heavy: 1, colors: smoke,
       shape: [['shade', 'Глубина тени', .4, 1.6, .05, 1], ['gap', 'Разрывы при распаде', .7, 1.5, .05, 1], ['drift', 'Разлёт кусков', 0, 4, .2, 1]],
