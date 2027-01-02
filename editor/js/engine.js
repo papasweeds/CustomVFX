@@ -463,10 +463,10 @@ function renderOne(out,t,s,preview){
   out.setTransform(1,0,0,1,0,0);out.globalAlpha=1;out.globalCompositeOperation="source-over";
   postFx(out,ow,oh,t,s);
 }
-// post-effects on the finished frame: pixelation, colour reduction, grain, scanlines
+// post-effects on the finished frame: pixelation, colour reduction, grain, scanlines, old-screen colour shift and curvature
 let NOISE=null;
 function postFx(ctx,fw,fh,t,s){
-  const px=P.fxPix,po=P.fxPoster,no=P.fxNoise,sc=P.fxScan;if(!(px>1||po>1||no>0||sc>0))return;
+  const px=P.fxPix,po=P.fxPoster,no=P.fxNoise,sc=P.fxScan,sh=P.fxShift,cu=P.fxCurve;if(!(px>1||po>1||no>0||sc>0||sh>0||cu>0))return;
   const cell=px>1?Math.max(1,px*s):1;
   if(px>1||po>1){const w=Math.max(1,Math.round(fw/cell)),h=Math.max(1,Math.round(fh/cell)),A=layer("PXA",w,h);A.imageSmoothingEnabled=true;A.imageSmoothingQuality="high";A.drawImage(ctx.canvas,0,0,fw,fh,0,0,w,h);
     if(po>1||px>1){const im=A.getImageData(0,0,w,h),d=im.data,q=po>1?255/(Math.round(po)-1):0;
@@ -477,6 +477,27 @@ function postFx(ctx,fw,fh,t,s){
     for(let y=0;y<fh;y+=g)for(let x=0;x<fw;x+=g)ctx.drawImage(tile,x,y,g,g);ctx.imageSmoothingEnabled=P.smooth}
   if(sc>0){const st=Math.max(2,Math.round(Math.max(cell,1.5*s)*2));ctx.globalCompositeOperation="source-atop";ctx.globalAlpha=1;ctx.fillStyle="rgba(0,0,0,"+Math.min(0.8,sc*0.7)+")";for(let y=0;y<fh;y+=st)ctx.fillRect(0,y,fw,Math.ceil(st/2))}
   ctx.globalCompositeOperation="source-over";ctx.globalAlpha=1;
+  if(sh>0||cu>0)crtWarp(ctx,fw,fh,Math.min(1,sh||0)*12*s,Math.min(1,cu||0));
+}
+// one pass over the pixels: the frame is bent like the glass of an old tube (its edges move inwards, nothing is cut off), red is read from the left, blue from the right.
+// Colours are mixed premultiplied, so transparent edges get a coloured fringe and no dark rim
+function crtWarp(ctx,fw,fh,shift,curve){
+  if(fw<2||fh<2)return;
+  const src=ctx.getImageData(0,0,fw,fh),a=src.data,out=ctx.createImageData(fw,fh),o=out.data,k=curve*0.45,cx=(fw-1)/2,cy=(fh-1)/2,stride=fw*4;
+  // one channel (ch) at a point between pixels, premultiplied; its alpha goes to TA
+  let TA=0;const tap=(x,y,ch)=>{
+    const x0=Math.floor(x),y0=Math.floor(y),fx=x-x0,fy=y-y0;let v=0;TA=0;
+    for(let j=0;j<2;j++){const yy=y0+j;if(yy<0||yy>=fh)continue;const wy=j?fy:1-fy;if(!wy)continue;
+      for(let i=0;i<2;i++){const xx=x0+i;if(xx<0||xx>=fw)continue;const n=yy*stride+xx*4,w=(i?fx:1-fx)*wy*a[n+3];if(w){TA+=w;v+=w*a[n+ch]}}}
+    return v};
+  for(let y=0,n=0;y<fh;y++){const ny=(y-cy)/cy;
+    for(let x=0;x<fw;x++,n+=4){const nx=(x-cx)/cx,sx=cx+nx*(1+k*ny*ny)*cx,sy=cy+ny*(1+k*nx*nx)*cy;
+      if(sx<-1-shift||sx>fw+shift||sy<-1||sy>fh)continue;
+      const g=tap(sx,sy,1),ga=TA;let r,b,ra=ga,ba=ga;
+      if(shift>0){r=tap(sx-shift,sy,0);ra=TA;b=tap(sx+shift,sy,2);ba=TA}else{r=tap(sx,sy,0);b=tap(sx,sy,2)}
+      const al=Math.max(ra,ga,ba);if(al<0.5)continue;
+      const d=(1-curve*0.28*Math.min(1,(nx*nx+ny*ny)/2))/al;o[n]=r*d;o[n+1]=g*d;o[n+2]=b*d;o[n+3]=al}}
+  ctx.putImageData(out,0,0);
 }
 function renderParts(ctx,t,s,fw,fh){
   const pad=P.pad,L=layer("L",fw,fh),tc=P.tintAmt>0?P.tintCol:null;L.imageSmoothingEnabled=P.smooth;let moving=false;
